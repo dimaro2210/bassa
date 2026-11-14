@@ -1,0 +1,7 @@
+Django>=5.2,<6
+djangorestframework>=3.16
+django-cors-headers>=4.7
+Pillow>=11
+argon2-cffi>=23.1
+# Production database (PostgreSQL). Install when DB_ENGINE=postgres:
+# psycopg[binary]>=3.2

@@ -1,0 +1,293 @@
+import { CheckCircle2, Send, ShieldCheck } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import PageHero from '../components/ui/PageHero'
+import SectionHeading from '../components/ui/SectionHeading'
+import { ApiError, apiPost } from '../lib/api'
+import { ICON } from '../lib/icons'
+
+// Update this date whenever the notice changes.
+const LAST_UPDATED = '12 November 2026'
+
+// Retention periods are Open Decision #7 in the blueprint. Replace
+// "To be confirmed" once the association agrees them.
+const DATA_MAP = [
+  {
+    what: 'Student Voice messages',
+    collected: 'Your message and its category. Your name and email only if you turn off "Send anonymously".',
+    why: 'So moderators can respond and fix the problem.',
+    who: 'BASSA moderators and super admins. Only the status and public reply are shown to anyone with the tracking ID.',
+    howLong: 'To be confirmed.',
+  },
+  {
+    what: 'Student leader profiles',
+    collected: 'Name, offices held, dates, the statement you wrote and, only with written consent, a photo.',
+    why: 'To keep a permanent public record of who has served BASSA.',
+    who: 'Everyone. The record is public.',
+    howLong: 'Kept as association history. Photos are removed on request.',
+  },
+  {
+    what: 'Staff directory',
+    collected: 'Name, office, department, official email and phone and, only with written consent, a photo.',
+    why: 'So students can find and contact the right person.',
+    who: 'Everyone. The directory is public.',
+    howLong: 'While the person holds the office.',
+  },
+  {
+    what: 'Staff and executive accounts',
+    collected: 'Name, email and role. Passwords are stored only as secure hashes.',
+    why: 'To let editors, moderators and administrators manage the site.',
+    who: 'Super admins.',
+    howLong: 'While the person holds the role.',
+  },
+  {
+    what: 'Guide ratings',
+    collected: 'Only "helpful" or "not helpful". Nothing that identifies you.',
+    why: 'To find guides that need fixing.',
+    who: 'BASSA editors and moderators.',
+    howLong: 'To be confirmed.',
+  },
+  {
+    what: 'Privacy requests',
+    collected: 'Your name, email and what you want removed or corrected.',
+    why: 'To act on your request and reply to you.',
+    who: 'Super admins only.',
+    howLong: 'To be confirmed.',
+  },
+]
+
+const ON_DEVICE = [
+  'A session cookie and a security (CSRF) cookie, only while you use the site or stay logged in.',
+  'Your Start Here checklist progress and your Data Saver choice, saved in your browser only.',
+  'Whether you closed the scam warning, for this browser session only.',
+]
+
+const RELATIONSHIPS = [
+  { value: 'STUDENT', label: 'Current student' },
+  { value: 'ALUMNI', label: 'Former student' },
+  { value: 'STAFF', label: 'Staff member' },
+  { value: 'OTHER', label: 'Someone else' },
+]
+
+const inputClass =
+  'min-h-12 w-full rounded-xl border-2 bg-card px-4 text-base text-fg outline-none transition-colors duration-150 focus:border-link'
+
+function RemovalForm() {
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [relationship, setRelationship] = useState('')
+  const [details, setDetails] = useState('')
+  const [website, setWebsite] = useState('')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [reference, setReference] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
+  const summaryRef = useRef<HTMLDivElement>(null)
+  const doneRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (Object.keys(errors).length > 0) summaryRef.current?.focus()
+  }, [errors])
+  useEffect(() => {
+    if (reference) doneRef.current?.focus()
+  }, [reference])
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const found: Record<string, string> = {}
+    if (!fullName.trim()) found.full_name = 'Enter your full name.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) found.email = 'Enter an email address so we can reply.'
+    if (!relationship) found.relationship = 'Choose how you are connected to the Faculty.'
+    if (details.trim().length < 10) found.details = 'Tell us what to remove or correct, and where it appears.'
+    setErrors(found)
+    if (Object.keys(found).length > 0) return
+
+    setSending(true)
+    try {
+      const result = await apiPost<{ reference: string }>('/privacy/requests/', {
+        full_name: fullName.trim(),
+        email: email.trim(),
+        relationship,
+        details: details.trim(),
+        website,
+      })
+      setReference(result?.reference ?? null)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 429) {
+        setErrors({ form: 'You have sent several requests in a short time. Wait an hour, then try again.' })
+      } else if (err instanceof ApiError && err.status === 400) {
+        const fieldErrors: Record<string, string> = {}
+        for (const [key, messages] of Object.entries(err.fields)) fieldErrors[key] = messages[0]
+        setErrors(Object.keys(fieldErrors).length > 0 ? fieldErrors : { form: err.message })
+      } else {
+        setErrors({ form: "Your request wasn't sent. Check your connection, then try again." })
+      }
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (reference) {
+    return (
+      <div ref={doneRef} tabIndex={-1} className="card space-y-3 p-6 outline-none sm:p-8" role="status">
+        <p className="flex items-center gap-2 text-lg font-bold text-success">
+          <CheckCircle2 size={ICON.lg} aria-hidden /> Request received
+        </p>
+        <p>
+          Your reference is <span className="select-all font-mono font-bold">{reference}</span>. A BASSA super admin
+          will reply to {email} once your request has been handled.
+        </p>
+      </div>
+    )
+  }
+
+  const errorText = (key: string) =>
+    errors[key] ? (
+      <p id={`${key}-error`} className="mt-1.5 text-sm font-semibold text-signal">
+        {errors[key]}
+      </p>
+    ) : null
+  const describedBy = (key: string) => (errors[key] ? `${key}-error` : undefined)
+  const border = (key: string) => (errors[key] ? 'border-signal' : 'border-line')
+
+  return (
+    <form onSubmit={submit} noValidate className="card space-y-5 p-6 sm:p-8">
+      {Object.keys(errors).length > 0 && (
+        <div ref={summaryRef} tabIndex={-1} role="alert" className="rounded-xl border-2 border-signal p-4">
+          <p className="font-bold text-signal">Please fix the following:</p>
+          <ul className="mt-1 list-disc pl-5 text-signal">
+            {Object.values(errors).map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="full-name" className="mb-1.5 block font-semibold">Full name</label>
+          <input id="full-name" autoComplete="name" maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} aria-describedby={describedBy('full_name')} aria-invalid={Boolean(errors.full_name)} className={`${inputClass} ${border('full_name')}`} />
+          {errorText('full_name')}
+        </div>
+        <div>
+          <label htmlFor="privacy-email" className="mb-1.5 block font-semibold">Email</label>
+          <input id="privacy-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} aria-describedby={describedBy('email')} aria-invalid={Boolean(errors.email)} className={`${inputClass} ${border('email')}`} />
+          {errorText('email')}
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="relationship" className="mb-1.5 block font-semibold">You are a</label>
+        <select id="relationship" value={relationship} onChange={(e) => setRelationship(e.target.value)} aria-describedby={describedBy('relationship')} aria-invalid={Boolean(errors.relationship)} className={`${inputClass} ${border('relationship')}`}>
+          <option value="">Choose one</option>
+          {RELATIONSHIPS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {errorText('relationship')}
+      </div>
+
+      <div>
+        <label htmlFor="details" className="mb-1 block font-semibold">What should we remove or correct?</label>
+        <p id="details-help" className="mb-2 text-sm text-fg-muted">For example: "My photo on the Treasurer history page."</p>
+        <textarea id="details" rows={4} maxLength={2000} value={details} onChange={(e) => setDetails(e.target.value)} aria-describedby={`details-help${errors.details ? ' details-error' : ''}`} aria-invalid={Boolean(errors.details)} className={`${inputClass} py-3 ${border('details')}`} />
+        {errorText('details')}
+      </div>
+
+      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor="privacy-website">Website</label>
+        <input id="privacy-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+      </div>
+
+      <button type="submit" disabled={sending} className="btn-maroon w-full sm:w-auto disabled:cursor-wait disabled:opacity-70">
+        <Send size={ICON.md} aria-hidden />
+        {sending ? 'Sending' : 'Send Request'}
+      </button>
+    </form>
+  )
+}
+
+/** S21: plain-language privacy notice with a removal request form. */
+export default function Privacy() {
+  return (
+    <>
+      <PageHero
+        title="Privacy Notice"
+        subtitle="What Bassa collects, why, who sees it, and how to have it removed."
+        crumbs={[{ label: 'Privacy Notice' }]}
+      />
+
+      <div className="mx-auto max-w-[1100px] space-y-16 px-4 py-12 sm:py-16">
+        <section aria-labelledby="summary" className="card flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+          <span className="icon-disc h-16 w-16">
+            <ShieldCheck size={ICON.xl} aria-hidden />
+          </span>
+          <div>
+            <h2 id="summary" className="text-2xl font-bold text-heading">The Short Version</h2>
+            <p className="mt-1 max-w-prose text-lg">
+              Bassa collects as little as it can, never sells or shares your data, shows no adverts and uses no
+              tracking cookies. You can ask for anything about you to be removed.
+            </p>
+            <p className="mt-2 text-sm text-fg-muted">Last updated {LAST_UPDATED}. Bassa follows the Nigeria Data Protection Act 2023.</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="data-map">
+          <SectionHeading id="data-map" title="What We Keep" subtitle="Every kind of personal data on Bassa, in plain words." align="left" />
+          <ul className="grid gap-5 md:grid-cols-2">
+            {DATA_MAP.map((item) => (
+              <li key={item.what} className="card p-6">
+                <h3 className="mb-3 text-lg font-bold text-success">{item.what}</h3>
+                <dl className="space-y-2 text-sm">
+                  {[
+                    ['What', item.collected],
+                    ['Why', item.why],
+                    ['Who sees it', item.who],
+                    ['How long', item.howLong],
+                  ].map(([term, value]) => (
+                    <div key={term}>
+                      <dt className="font-semibold">{term}</dt>
+                      <dd className="text-fg-muted">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm text-fg-muted">
+            "To be confirmed" means the association has not yet agreed how long to keep this data. This page will be
+            updated when it does.
+          </p>
+        </section>
+
+        <section aria-labelledby="device">
+          <SectionHeading id="device" title="On Your Device" align="left" />
+          <ul className="card max-w-prose list-disc space-y-2 p-6 pl-10">
+            {ON_DEVICE.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="rights">
+          <SectionHeading id="rights" title="Your Rights" align="left" />
+          <div className="card max-w-prose space-y-3 p-6">
+            <p>You can ask BASSA to show you, correct or remove personal data about you. You can also withdraw consent for a photo at any time.</p>
+            <p>
+              Use the form below, or email{' '}
+              <a href="mailto:info@bassa.uat.com" className="font-semibold text-link hover:underline">info@bassa.uat.com</a>.
+            </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="removal">
+          <SectionHeading id="removal" title="Request Removal or Correction" subtitle="Only BASSA super admins can read these requests." align="left" />
+          <div className="max-w-2xl">
+            <RemovalForm />
+          </div>
+        </section>
+      </div>
+    </>
+  )
+}

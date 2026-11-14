@@ -1,0 +1,12 @@
+{
+  "name": "Bassa | Basic and Applied Sciences Student Association",
+  "short_name": "Bassa",
+  "description": "Knowledge, Research & Service. University of Africa, Toru-Orua.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fffd",
+  "theme_color": "#399067",
+  "icons": [
+    { "src": "/images/uat.jpeg", "sizes": "384x384", "type": "image/jpeg", "purpose": "any" }
+  ]
+}

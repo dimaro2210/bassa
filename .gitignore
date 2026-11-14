@@ -1,0 +1,27 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+backend/db.sqlite3
+backend/media/
+backend/staticfiles/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Environment
+.env
+.env.*
+
+# Local test login, never commit
+backend/dev-credentials.txt
+
+# Local editor and dev-server settings (machine-specific paths)
+.claude/
+
+# Test and OS leftovers
+backend/test-media*/
+*.log
+.DS_Store
+Thumbs.db

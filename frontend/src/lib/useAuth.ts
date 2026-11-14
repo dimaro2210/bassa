@@ -1,0 +1,21 @@
+import { createContext, useContext } from 'react'
+import type { Me } from './types'
+
+export interface AuthState {
+  me: Me | null // null while the first check is loading
+  login: (email: string, password: string) => Promise<void>
+  logout: () => Promise<void>
+}
+
+export const AuthContext = createContext<AuthState | null>(null)
+
+export function useAuth(): AuthState {
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuth must be used inside <AuthProvider>')
+  return context
+}
+
+/** First name for the header, for example "Ada" from "Ada Okafor". */
+export function firstName(me: Me | null): string | null {
+  return me?.authenticated ? me.name.split(' ')[0] || me.name : null
+}

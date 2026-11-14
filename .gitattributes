@@ -1,0 +1,7 @@
+# Store text files with LF line endings for every contributor.
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary

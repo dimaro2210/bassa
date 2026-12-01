@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/layout/Layout'
+import GreetingPreloader from './components/ui/components-preloaders-greetings'
 import About from './pages/About'
 import Account from './pages/Account'
 import Blog from './pages/Blog'
@@ -28,7 +29,9 @@ import VoiceSubmitted from './pages/VoiceSubmitted'
 // Routes follow the screen list in the BASSA blueprint (section 2).
 export default function App() {
   return (
-    <Routes>
+    <>
+      <GreetingPreloader />
+      <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} /> {/* S1 */}
         <Route path="start" element={<StartHere />} /> {/* S2 */}
@@ -58,5 +61,6 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </>
   )
 }

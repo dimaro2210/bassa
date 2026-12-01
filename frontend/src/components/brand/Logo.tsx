@@ -15,11 +15,11 @@ export default function Logo({ variant = 'light', compact = false }: LogoProps) 
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2.5" aria-label="Bassa home">
       <img
-        src="/images/uat.jpeg"
+        src="/images/bassa-logo.webp"
         alt=""
         width={48}
         height={48}
-        className={`h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12 ${dark ? 'bg-white p-0.5' : ''}`}
+        className={`h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-0.5 sm:h-12 sm:w-12 ${dark ? 'shadow-sm' : ''}`}
       />
       <span className="flex flex-col leading-none">
         <span

@@ -1,17 +1,22 @@
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowRight,
   Award,
   BadgeCheck,
   Building2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   History,
   MessageCircle,
   Phone,
   Quote,
   Star,
   UserRound,
+  X,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { TouchEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar'
 import PageHero from '../components/ui/PageHero'
@@ -31,7 +36,29 @@ function initials(name: string): string {
     .toUpperCase()
 }
 
-function ConnectDropdown({ leader }: { leader: LeaderRef }) {
+const DEFAULT_OFFICE_QUOTES: Record<string, string> = {
+  president: 'Transforming followers into leaders and leaders into agents of positive change.',
+  'vice-president': 'Standing beside every student to turn academic challenges into shared progress.',
+  'general-secretary': 'Clear records, faithful minutes, and transparent communication keep the association accountable.',
+  'asst-general-secretary': 'Consistent secretariat coordination ensures no student request or notice is ever overlooked.',
+  'financial-secretary': 'Every naira received is documented accurately and accounted for with student trust in mind.',
+  treasurer: 'Prudent stewardship of BASSA funds turns student dues into measurable impact.',
+  'public-relations-officer': 'Keeping every student informed accurately, promptly, and truthfully across all 8 departments.',
+  'director-of-welfare': 'Student wellbeing comes first—listening with empathy and acting swiftly on campus concerns.',
+  'director-of-socials': 'Building vibrant campus memories that unite Basic and Applied Sciences beyond the lecture hall.',
+  'director-of-sports': 'Teamwork, discipline, and healthy competition bring energy and unity to our faculty.',
+  provost: 'Order, respect, and protocol give every assembly and decision the dignity it deserves.',
+}
+
+function getOfficeQuote(office: CurrentOffice): string {
+  return (
+    office.current?.philosophy ||
+    DEFAULT_OFFICE_QUOTES[office.slug] ||
+    'Dedicated to serving Basic and Applied Sciences students with integrity.'
+  )
+}
+
+function ConnectDropdown({ leader, label = 'Connect' }: { leader: LeaderRef; label?: string }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -69,7 +96,7 @@ function ConnectDropdown({ leader }: { leader: LeaderRef }) {
         aria-haspopup="menu"
         className="btn-connect"
       >
-        Connect
+        {label}
         <ChevronDown
           size={ICON.sm}
           aria-hidden
@@ -80,8 +107,8 @@ function ConnectDropdown({ leader }: { leader: LeaderRef }) {
       {open && (
         <div
           role="menu"
-          aria-label={`Connect with ${leader.full_name}`}
-          className="absolute bottom-full right-0 z-20 mb-2 w-56 rounded-2xl border border-card-border bg-card p-1.5 shadow-float"
+          aria-label={`Contact ${leader.full_name}`}
+          className="absolute bottom-full right-0 z-30 mb-2 w-56 rounded-2xl border border-card-border bg-card p-1.5 shadow-float"
         >
           {whatsappUrl ? (
             <a
@@ -144,10 +171,16 @@ function ConnectDropdown({ leader }: { leader: LeaderRef }) {
 
 /**
  * Portrait card matching the Executive Leadership UI mockup:
- * white rounded outer frame, inset rounded portrait with top-right star pill,
+ * clickable inset rounded portrait with top-right star pill,
  * bottom mini-avatar + active dot + verified name + dark "Connect" dropdown CTA.
  */
-function ExecutiveSpotlightCard({ office }: { office: CurrentOffice }) {
+function ExecutiveSpotlightCard({
+  office,
+  onSelect,
+}: {
+  office: CurrentOffice
+  onSelect: (office: CurrentOffice) => void
+}) {
   const tenure = office.current
 
   if (!tenure) {
@@ -175,13 +208,18 @@ function ExecutiveSpotlightCard({ office }: { office: CurrentOffice }) {
 
   return (
     <li className="exec-card">
-      {/* Inset portrait container */}
-      <div className="exec-photo-frame">
+      {/* Clickable inset portrait container */}
+      <button
+        type="button"
+        onClick={() => onSelect(office)}
+        aria-label={`Open ${tenure.leader.full_name} spotlight card`}
+        className="exec-photo-frame group block cursor-pointer text-left focus-visible:outline-none"
+      >
         {tenure.leader.photo_url ? (
           <img
             src={tenure.leader.photo_url}
             alt={tenure.leader.full_name}
-            className="h-full w-full object-cover object-top"
+            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-white">
@@ -198,12 +236,23 @@ function ExecutiveSpotlightCard({ office }: { office: CurrentOffice }) {
           <Star size={13} className="fill-white text-white" aria-hidden />
           {tenure.session_label}
         </span>
-      </div>
+      </button>
 
-      {/* Footer row: mini avatar + verified name + Connect dropdown */}
+      {/* Office-specific quote */}
+      <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
+        <Quote size={14} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
+        <span>{getOfficeQuote(office)}</span>
+      </blockquote>
+
+      {/* Footer row: mini avatar + verified name + Contact dropdown */}
       <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3.5">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => onSelect(office)}
+            aria-label={`View ${tenure.leader.full_name} card`}
+            className="relative shrink-0 rounded-full transition-transform hover:scale-105"
+          >
             {tenure.leader.photo_url ? (
               <img
                 src={tenure.leader.photo_url}
@@ -223,7 +272,7 @@ function ExecutiveSpotlightCard({ office }: { office: CurrentOffice }) {
               aria-hidden
               className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-success ring-2 ring-card"
             />
-          </div>
+          </button>
 
           <div className="min-w-0">
             <p className="flex items-center gap-1 truncate text-sm font-bold text-fg sm:text-base">
@@ -236,14 +285,22 @@ function ExecutiveSpotlightCard({ office }: { office: CurrentOffice }) {
           </div>
         </div>
 
-        <ConnectDropdown leader={tenure.leader} />
+        <ConnectDropdown leader={tenure.leader} label="Contact" />
       </div>
     </li>
   )
 }
 
-function ExecutiveCard({ office }: { office: CurrentOffice }) {
+function ExecutiveCard({
+  office,
+  onSelect,
+}: {
+  office: CurrentOffice
+  onSelect: (office: CurrentOffice) => void
+}) {
   const tenure = office.current
+  const quote = getOfficeQuote(office)
+
   return (
     <li
       className={`card flex flex-col p-6 sm:p-7 ${
@@ -262,7 +319,15 @@ function ExecutiveCard({ office }: { office: CurrentOffice }) {
       {tenure ? (
         <>
           <div className="flex items-center gap-4">
-            <Avatar name={tenure.leader.full_name} photoUrl={tenure.leader.photo_url} size="md" />
+            <button
+              type="button"
+              onClick={() => onSelect(office)}
+              aria-label={`Expand ${tenure.leader.full_name} spotlight card`}
+              className="group relative shrink-0 cursor-pointer rounded-full transition-transform duration-200 hover:scale-105 focus-visible:ring-2"
+            >
+              <Avatar name={tenure.leader.full_name} photoUrl={tenure.leader.photo_url} size="md" />
+              <span className="sr-only">Open spotlight portrait</span>
+            </button>
             <div className="min-w-0">
               <Link
                 to={`/leadership/students/people/${tenure.leader.id}`}
@@ -278,12 +343,10 @@ function ExecutiveCard({ office }: { office: CurrentOffice }) {
 
           {office.description && <p className="mt-4 text-sm leading-relaxed text-fg">{office.description}</p>}
 
-          {tenure.philosophy && (
-            <blockquote className="mt-4 flex gap-2 rounded-xl bg-sunken p-3.5 text-sm text-fg-muted">
-              <Quote size={ICON.sm} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
-              <span>{tenure.philosophy}</span>
-            </blockquote>
-          )}
+          <blockquote className="mt-4 flex gap-2 rounded-xl bg-sunken p-3.5 text-sm text-fg-muted">
+            <Quote size={ICON.sm} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
+            <span>{quote}</span>
+          </blockquote>
         </>
       ) : (
         <>
@@ -296,21 +359,235 @@ function ExecutiveCard({ office }: { office: CurrentOffice }) {
         <Link to={`/leadership/students/${office.slug}`} className="link-underline">
           Office History <ArrowRight size={ICON.sm} aria-hidden />
         </Link>
-        {tenure && (
-          <Link to={`/leadership/students/people/${tenure.leader.id}`} className="text-sm font-semibold text-link hover:underline">
-            View Profile
-          </Link>
-        )}
+        {tenure && <ConnectDropdown leader={tenure.leader} label="Contact" />}
       </div>
     </li>
+  )
+}
+
+/** Popup matching the President & Vice President spotlight card with desktop arrows, mobile swipe, and Cancel. */
+function ExecutiveSpotlightModal({
+  office,
+  offices,
+  onSelect,
+  onClose,
+}: {
+  office: CurrentOffice
+  offices: CurrentOffice[]
+  onSelect: (office: CurrentOffice) => void
+  onClose: () => void
+}) {
+  const prefersReduced = useReducedMotion()
+  const [direction, setDirection] = useState(1)
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null)
+  const tenure = office.current
+  const currentIndex = offices.findIndex((o) => o.slug === office.slug)
+  const total = offices.length
+
+  const goPrev = useCallback(() => {
+    if (total <= 1 || currentIndex < 0) return
+    setDirection(-1)
+    const prevIdx = (currentIndex - 1 + total) % total
+    onSelect(offices[prevIdx])
+  }, [currentIndex, offices, onSelect, total])
+
+  const goNext = useCallback(() => {
+    if (total <= 1 || currentIndex < 0) return
+    setDirection(1)
+    const nextIdx = (currentIndex + 1) % total
+    onSelect(offices[nextIdx])
+  }, [currentIndex, offices, onSelect, total])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      else if (e.key === 'ArrowLeft') goPrev()
+      else if (e.key === 'ArrowRight') goNext()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [goNext, goPrev, onClose])
+
+  function handleTouchStart(e: TouchEvent<HTMLDivElement>) {
+    const touch = e.changedTouches[0]
+    if (!touch) return
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY }
+  }
+
+  function handleTouchEnd(e: TouchEvent<HTMLDivElement>) {
+    const start = touchStartRef.current
+    touchStartRef.current = null
+    const touch = e.changedTouches[0]
+    if (!start || !touch) return
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) goNext()
+      else goPrev()
+    }
+  }
+
+  if (!tenure) return null
+
+  return (
+    <div
+      className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="exec-popup-name"
+        className="flex w-full max-w-2xl items-center justify-center gap-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Desktop Left Navigation Arrow */}
+        {total > 1 && (
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous executive"
+            className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white shadow-float backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:bg-black/85 md:flex"
+          >
+            <ChevronLeft size={22} aria-hidden />
+          </button>
+        )}
+
+        <div
+          className="exec-card relative w-full max-w-md touch-pan-y select-none overflow-hidden"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cancel and close executive popup"
+            className="absolute right-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/80"
+          >
+            <X size={18} aria-hidden />
+          </button>
+
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={office.slug}
+              custom={direction}
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: direction * 36 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: direction * -36 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="exec-photo-frame">
+                {tenure.leader.photo_url ? (
+                  <img
+                    src={tenure.leader.photo_url}
+                    alt={tenure.leader.full_name}
+                    draggable={false}
+                    className="h-full w-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-white">
+                    <span className="text-6xl font-extrabold tracking-tight drop-shadow">
+                      {initials(tenure.leader.full_name)}
+                    </span>
+                    <span className="mt-2 text-xs font-semibold uppercase tracking-widest text-white/85">
+                      {office.name}
+                    </span>
+                  </div>
+                )}
+
+                <span className="exec-pill absolute left-3 top-3">
+                  <Star size={13} className="fill-white text-white" aria-hidden />
+                  {tenure.session_label}
+                </span>
+              </div>
+
+              <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
+                <Quote size={14} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
+                <span>{getOfficeQuote(office)}</span>
+              </blockquote>
+
+              <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="relative shrink-0">
+                    {tenure.leader.photo_url ? (
+                      <img
+                        src={tenure.leader.photo_url}
+                        alt=""
+                        aria-hidden
+                        className="h-10 w-10 rounded-full object-cover object-top"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
+                      >
+                        {initials(tenure.leader.full_name)}
+                      </span>
+                    )}
+                    <span
+                      aria-hidden
+                      className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-success ring-2 ring-card"
+                    />
+                  </div>
+
+                  <div className="min-w-0">
+                    <p id="exec-popup-name" className="flex items-center gap-1 truncate text-base font-bold text-fg">
+                      <span className="truncate">{tenure.leader.full_name}</span>
+                      <BadgeCheck size={16} className="shrink-0 text-success" aria-label="Verified executive" />
+                    </p>
+                    <p className="truncate text-xs text-fg-muted">
+                      {[office.name, tenure.leader.level, tenure.leader.department].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                </div>
+
+                <ConnectDropdown leader={tenure.leader} label="Contact" />
+              </div>
+            </motion.div>
+          </AnimatePresence>
+
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-line px-1 pt-3">
+            <div className="text-xs font-medium text-fg-muted">
+              {total > 1 && (
+                <span>
+                  {currentIndex + 1} / {total}
+                  <span className="ml-2 md:hidden">· Swipe left or right</span>
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-canvas px-4 py-2 text-sm font-semibold text-fg transition-colors hover:bg-line/40"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop Right Navigation Arrow */}
+        {total > 1 && (
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next executive"
+            className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white shadow-float backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:bg-black/85 md:flex"
+          >
+            <ChevronRight size={22} aria-hidden />
+          </button>
+        )}
+      </div>
+    </div>
   )
 }
 
 /** Dedicated page to meet all current BASSA Faculty Executives. */
 export default function Executives() {
   const { data, error, loading, retry } = useApi<CurrentOffice[]>('/leadership/current/')
+  const [selectedOffice, setSelectedOffice] = useState<CurrentOffice | null>(null)
 
   const activeSession = data?.find((o) => o.current)?.current?.session_label
+  const activeOffices = data?.filter((o) => o.current !== null) ?? []
   const leadOffices = data?.filter((o) => o.slug === 'president' || o.slug === 'vice-president') ?? []
   const councilOffices = data?.filter((o) => o.slug !== 'president' && o.slug !== 'vice-president') ?? []
 
@@ -363,7 +640,11 @@ export default function Executives() {
                 />
                 <ul className="mx-auto grid max-w-[820px] gap-8 sm:grid-cols-2">
                   {leadOffices.map((office) => (
-                    <ExecutiveSpotlightCard key={office.slug} office={office} />
+                    <ExecutiveSpotlightCard
+                      key={office.slug}
+                      office={office}
+                      onSelect={setSelectedOffice}
+                    />
                   ))}
                 </ul>
               </div>
@@ -375,12 +656,16 @@ export default function Executives() {
               <div className="mx-auto max-w-[1400px]">
                 <SectionHeading
                   title="Executive Council"
-                  subtitle="Secretariat, finance, publicity, student welfare, and sports"
+                  subtitle="Secretariat, finance, publicity, student welfare, socials, sports, and protocol"
                   align="left"
                 />
                 <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {councilOffices.map((office) => (
-                    <ExecutiveCard key={office.slug} office={office} />
+                    <ExecutiveCard
+                      key={office.slug}
+                      office={office}
+                      onSelect={setSelectedOffice}
+                    />
                   ))}
                 </ul>
               </div>
@@ -431,6 +716,15 @@ export default function Executives() {
           </Link>
         </div>
       </section>
+
+      {selectedOffice && (
+        <ExecutiveSpotlightModal
+          office={selectedOffice}
+          offices={activeOffices}
+          onSelect={setSelectedOffice}
+          onClose={() => setSelectedOffice(null)}
+        />
+      )}
     </>
   )
 }

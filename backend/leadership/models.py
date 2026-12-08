@@ -42,9 +42,18 @@ class Leader(models.Model):
     department = models.ForeignKey(
         "faculty.Department", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    level = models.CharField(max_length=20, blank=True, help_text="Academic level, for example 400L")
     photo = models.ImageField(upload_to="leaders/", blank=True)
     photo_consent = models.BooleanField(
         default=False, help_text="The photo is only shown publicly when this is ticked."
+    )
+    phone = models.CharField(
+        max_length=30, blank=True, help_text="Official call number, for example +2348012345678"
+    )
+    whatsapp = models.CharField(
+        max_length=30,
+        blank=True,
+        help_text="WhatsApp number in international format, for example 2348012345678",
     )
     bio = models.TextField(blank=True)
 
@@ -85,3 +94,34 @@ class Tenure(models.Model):
     @property
     def is_current(self) -> bool:
         return self.end_date is None
+
+
+class Alumnus(models.Model):
+    """A graduated BASSA member showcased in the Faculty alumni directory."""
+
+    full_name = models.CharField(max_length=200)
+    department = models.ForeignKey(
+        "faculty.Department", on_delete=models.SET_NULL, null=True, blank=True, related_name="alumni"
+    )
+    graduation_year = models.PositiveIntegerField(help_text="Year graduated, for example 2024")
+    current_role = models.CharField(max_length=160, help_text="Current job title or postgraduate programme")
+    organization = models.CharField(max_length=160, blank=True)
+    former_office = models.CharField(
+        max_length=160, blank=True, help_text="Optional former BASSA or departmental leadership role"
+    )
+    advice = models.TextField(blank=True, help_text="Short message or advice for current BASSA students.")
+    photo = models.ImageField(upload_to="alumni/", blank=True)
+    photo_consent = models.BooleanField(
+        default=False, help_text="The photo is only shown publicly when this is ticked (NDPA 2023)."
+    )
+    linkedin_url = models.URLField(blank=True)
+    is_featured = models.BooleanField(default=False)
+    is_published = models.BooleanField(default=True)
+    is_sample = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name_plural = "Alumni"
+        ordering = ["-is_featured", "-graduation_year", "full_name"]
+
+    def __str__(self) -> str:
+        return f"{self.full_name} (Class of {self.graduation_year})"

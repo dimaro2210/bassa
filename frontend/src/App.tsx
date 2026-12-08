@@ -3,11 +3,13 @@ import Layout from './components/layout/Layout'
 import GreetingPreloader from './components/ui/components-preloaders-greetings'
 import About from './pages/About'
 import Account from './pages/Account'
+import Alumni from './pages/Alumni'
 import Blog from './pages/Blog'
 import BlogPost from './pages/BlogPost'
 import Constitution from './pages/Constitution'
 import DepartmentDetail from './pages/DepartmentDetail'
 import Departments from './pages/Departments'
+import Executives from './pages/Executives'
 import Guide from './pages/Guide'
 import Guides from './pages/Guides'
 import Home from './pages/Home'
@@ -25,6 +27,7 @@ import StartHere from './pages/StartHere'
 import Voice from './pages/Voice'
 import VoiceStatus from './pages/VoiceStatus'
 import VoiceSubmitted from './pages/VoiceSubmitted'
+import Voting from './pages/Voting'
 
 // Routes follow the screen list in the BASSA blueprint (section 2).
 export default function App() {
@@ -43,6 +46,9 @@ export default function App() {
         <Route path="leadership/staff/:id" element={<StaffProfile />} /> {/* S8 */}
         <Route path="search" element={<Search />} /> {/* S18 */}
 
+        <Route path="executives" element={<Executives />} />
+        <Route path="voting" element={<Voting />} />
+        <Route path="alumni" element={<Alumni />} />
         <Route path="leadership/students" element={<Leaders />} /> {/* S9 */}
         <Route path="leadership/students/people/:id" element={<LeaderProfile />} /> {/* S11 */}
         <Route path="leadership/students/:office" element={<OfficeHistory />} /> {/* S10 */}

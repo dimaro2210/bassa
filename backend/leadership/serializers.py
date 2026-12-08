@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from faculty.serializers import consented_photo_url
 
-from .models import Leader, Office, Tenure
+from .models import Alumnus, Leader, Office, Tenure
 
 
 class LeaderRefSerializer(serializers.ModelSerializer):
@@ -11,7 +11,7 @@ class LeaderRefSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Leader
-        fields = ["id", "full_name", "department", "photo_url"]
+        fields = ["id", "full_name", "department", "level", "photo_url", "phone", "whatsapp"]
 
     def get_photo_url(self, obj):
         return consented_photo_url(self.context.get("request"), obj.photo, obj.photo_consent)
@@ -58,3 +58,33 @@ class LeaderDetailSerializer(LeaderRefSerializer):
 
     class Meta(LeaderRefSerializer.Meta):
         fields = LeaderRefSerializer.Meta.fields + ["bio", "tenures"]
+
+
+class AlumnusSerializer(serializers.ModelSerializer):
+    photo_url = serializers.SerializerMethodField()
+    department = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Alumnus
+        fields = [
+            "id",
+            "full_name",
+            "department",
+            "graduation_year",
+            "current_role",
+            "organization",
+            "former_office",
+            "advice",
+            "photo_url",
+            "linkedin_url",
+            "is_featured",
+            "is_sample",
+        ]
+
+    def get_photo_url(self, obj):
+        return consented_photo_url(self.context.get("request"), obj.photo, obj.photo_consent)
+
+    def get_department(self, obj):
+        if obj.department is None:
+            return None
+        return {"name": obj.department.name, "slug": obj.department.slug}

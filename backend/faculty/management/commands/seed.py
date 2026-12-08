@@ -26,24 +26,6 @@ from faculty.models import (
 
 DEPARTMENTS = [
     {
-        "name": "Biochemistry",
-        "short": "The chemistry of living systems, from enzymes to metabolism.",
-        "programmes": [("Biochemistry", "B.Sc.")],
-        "staff": [
-            ("Prof.", "Ebiere Tamuno", "Professor and Head of Department", True),
-            ("Dr.", "Kelechi Amadi", "Senior Lecturer", False),
-        ],
-    },
-    {
-        "name": "Chemistry",
-        "short": "Pure and industrial chemistry with strong laboratory practice.",
-        "programmes": [("Chemistry", "B.Sc."), ("Industrial Chemistry", "B.Sc.")],
-        "staff": [
-            ("Dr.", "Ayibakuro Ebi", "Reader and Head of Department", True),
-            ("Mrs.", "Tonye Briggs", "Lecturer I", False),
-        ],
-    },
-    {
         "name": "Computer Science",
         "short": "Software, data and computing systems for a digital Africa.",
         "programmes": [("Computer Science", "B.Sc."), ("Cyber Security", "B.Sc.")],
@@ -54,12 +36,12 @@ DEPARTMENTS = [
         ],
     },
     {
-        "name": "Mathematics",
-        "short": "Pure, applied and statistical mathematics.",
-        "programmes": [("Mathematics", "B.Sc."), ("Statistics", "B.Sc.")],
+        "name": "Physics",
+        "short": "Matter, energy and the instruments that measure them.",
+        "programmes": [("Physics", "B.Sc."), ("Geophysics", "B.Sc.")],
         "staff": [
-            ("Prof.", "Seiyefa Diri", "Professor and Head of Department", True),
-            ("Dr.", "Musa Bello", "Senior Lecturer", False),
+            ("Dr.", "Ebikabowei Peretu", "Reader and Head of Department", True),
+            ("Dr.", "Chinedu Eze", "Lecturer I", False),
         ],
     },
     {
@@ -72,12 +54,48 @@ DEPARTMENTS = [
         ],
     },
     {
-        "name": "Physics",
-        "short": "Matter, energy and the instruments that measure them.",
-        "programmes": [("Physics", "B.Sc."), ("Geophysics", "B.Sc.")],
+        "name": "Biology",
+        "short": "Biodiversity, ecology and cellular sciences across living organisms.",
+        "programmes": [("Biology", "B.Sc.")],
         "staff": [
-            ("Dr.", "Ebikabowei Peretu", "Reader and Head of Department", True),
-            ("Dr.", "Chinedu Eze", "Lecturer I", False),
+            ("Dr.", "Tarila Pereowei", "Senior Lecturer and Head of Department", True),
+            ("Mrs.", "Ebiowei Douglas", "Lecturer I", False),
+        ],
+    },
+    {
+        "name": "Chemistry",
+        "short": "Pure and industrial chemistry with strong laboratory practice.",
+        "programmes": [("Chemistry", "B.Sc."), ("Industrial Chemistry", "B.Sc.")],
+        "staff": [
+            ("Dr.", "Ayibakuro Ebi", "Reader and Head of Department", True),
+            ("Mrs.", "Tonye Briggs", "Lecturer I", False),
+        ],
+    },
+    {
+        "name": "Biochemistry",
+        "short": "The chemistry of living systems, from enzymes to metabolism.",
+        "programmes": [("Biochemistry", "B.Sc.")],
+        "staff": [
+            ("Prof.", "Ebiere Tamuno", "Professor and Head of Department", True),
+            ("Dr.", "Kelechi Amadi", "Senior Lecturer", False),
+        ],
+    },
+    {
+        "name": "Mathematics",
+        "short": "Pure, applied and statistical mathematics.",
+        "programmes": [("Mathematics", "B.Sc."), ("Statistics", "B.Sc.")],
+        "staff": [
+            ("Prof.", "Seiyefa Diri", "Professor and Head of Department", True),
+            ("Dr.", "Musa Bello", "Senior Lecturer", False),
+        ],
+    },
+    {
+        "name": "Biotechnology",
+        "short": "Molecular genetics, bioprocessing and applied bioengineering solutions.",
+        "programmes": [("Biotechnology", "B.Sc.")],
+        "staff": [
+            ("Dr.", "Alaere Woyengikuro", "Senior Lecturer and Head of Department", True),
+            ("Mr.", "Tariere Opuama", "Lecturer I", False),
         ],
     },
 ]

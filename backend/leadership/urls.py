@@ -7,4 +7,5 @@ urlpatterns = [
     path("past/", views.past_leaders, name="leaders-past"),
     path("offices/<slug:slug>/", views.office_history, name="office-history"),
     path("people/<int:pk>/", views.leader_profile, name="leader-profile"),
+    path("alumni/", views.alumni_list, name="leadership-alumni"),
 ]

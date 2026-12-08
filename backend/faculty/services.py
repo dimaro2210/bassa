@@ -32,10 +32,14 @@ def list_history() -> QuerySet[HistoryEvent]:
 
 def list_departments() -> QuerySet[Department]:
     hods = published_staff().filter(is_hod=True, tenure_end__isnull=True)
-    return Department.objects.annotate(
-        staff_count=Count("staff", filter=Q(staff__is_published=True)),
-        programme_count=Count("programmes", distinct=True),
-    ).prefetch_related(Prefetch("staff", queryset=hods, to_attr="current_hods"))
+    return (
+        Department.objects.annotate(
+            staff_count=Count("staff", filter=Q(staff__is_published=True)),
+            programme_count=Count("programmes", distinct=True),
+        )
+        .prefetch_related(Prefetch("staff", queryset=hods, to_attr="current_hods"))
+        .order_by("display_order", "name")
+    )
 
 
 def get_department(slug: str) -> Department | None:

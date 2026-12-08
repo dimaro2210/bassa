@@ -1,6 +1,47 @@
-import { ArrowRight, BookOpen, Megaphone, ShieldAlert } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Megaphone, Pause, Play, ShieldAlert } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ICON } from '../../lib/icons'
+
+interface HeroSlide {
+  id: string
+  eyebrow: string
+  headingLine1: string
+  headingLine2: string
+  body: string
+}
+
+const heroSlides: HeroSlide[] = [
+  {
+    id: 'hub',
+    eyebrow: 'BASSA · Faculty of Basic & Applied Sciences',
+    headingLine1: 'Your Faculty Hub.',
+    headingLine2: 'One Trusted Place.',
+    body: 'Everything you need as a student of the Faculty of Basic & Applied Sciences, University of Africa, Toru-Orua — in one place.',
+  },
+  {
+    id: 'guides',
+    eyebrow: 'Start Here · Portal Guides',
+    headingLine1: 'Register Fast.',
+    headingLine2: 'Zero Confusion.',
+    body: 'Follow the first-week student checklist and step-by-step guides for course registration, fees, and checking results.',
+  },
+  {
+    id: 'voice',
+    eyebrow: 'Student Voice · Campus Support',
+    headingLine1: 'Speak Up Clearly.',
+    headingLine2: 'Track Every Reply.',
+    body: 'Send ideas, suggestions, or complaints privately and follow progress anytime with your personal tracking ID.',
+  },
+  {
+    id: 'safety',
+    eyebrow: 'Scam Alert · Official Channels',
+    headingLine1: 'Know Official Fees.',
+    headingLine2: 'Pay Safely Always.',
+    body: 'Check verified university payment channels and red flags before sending money to anyone on campus.',
+  },
+]
 
 const ctaLinks = [
   {
@@ -35,14 +76,35 @@ const ctaLinks = [
 
 /**
  * Full-viewport hero: auto-looping video background (muted, no controls),
- * BASSA branding on the left, short copy + CTA stack on the right.
- * Falls back to the brand-strong green surface when the video cannot load.
+ * sliding text carousel on the left, and CTA stack on the right.
  */
 export default function HeroSection() {
+  const prefersReduced = useReducedMotion()
+  const [index, setIndex] = useState(0)
+  const [direction, setDirection] = useState(1)
+  const [paused, setPaused] = useState(false)
+
+  useEffect(() => {
+    if (prefersReduced || paused) return
+    const timer = window.setInterval(() => {
+      setDirection(1)
+      setIndex((prev) => (prev + 1) % heroSlides.length)
+    }, 5000)
+    return () => window.clearInterval(timer)
+  }, [prefersReduced, paused])
+
+  function goTo(next: number) {
+    const wrapped = (next + heroSlides.length) % heroSlides.length
+    setDirection(next >= index ? 1 : -1)
+    setIndex(wrapped)
+  }
+
+  const activeSlide = heroSlides[index]
+
   return (
     <section
       aria-label="Welcome to BASSA"
-      className="relative flex h-[100svh] min-h-[600px] w-full items-center overflow-hidden bg-brand-strong"
+      className="relative flex min-h-[calc(100svh-6.5rem)] w-full items-center overflow-hidden rounded-[28px] border border-line bg-brand-strong shadow-card sm:min-h-[calc(100svh-7.5rem)] sm:rounded-[36px]"
     >
       {/* Background video */}
       <video
@@ -56,23 +118,14 @@ export default function HeroSection() {
         aria-hidden="true"
       />
 
-      {/* Dark diagonal overlay */}
+      {/* Dark diagonal overlay + right-side legibility vignette */}
       <div className="hero-overlay absolute inset-0 z-[1]" />
-
-      {/* Gradient vignette: stronger on right for text legibility */}
-      <div
-        className="absolute inset-0 z-[1]"
-        style={{
-          background:
-            'linear-gradient(to right, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.55) 60%, rgba(0,0,0,0.75) 100%)',
-        }}
-      />
+      <div className="hero-vignette absolute inset-0 z-[1]" />
 
       {/* Content: two-column on md+, stacked on mobile */}
-      <div className="relative z-[2] mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-6 py-16 md:flex-row md:items-center md:justify-between md:gap-16 lg:px-12">
-
-        {/* LEFT — branding */}
-        <div className="flex flex-col items-start gap-4 text-white md:max-w-[44%]">
+      <div className="relative z-[2] mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-6 py-24 md:flex-row md:items-center md:justify-between md:gap-16 lg:px-12">
+        {/* LEFT — BASSA branding + sliding text carousel */}
+        <div className="flex flex-col items-start gap-5 text-white md:w-[48%]">
           <div className="flex items-center gap-4">
             <img
               src="/images/bassa-logo.webp"
@@ -86,23 +139,97 @@ export default function HeroSection() {
             </span>
           </div>
 
-          <h1 className="text-[2rem] font-bold leading-[1.15] text-balance text-shadow-hero sm:text-[2.6rem]">
-            Your Faculty Hub.<br />
-            One Trusted Place.
-          </h1>
+          {/* Sliding text viewport */}
+          <div
+            className="relative min-h-[210px] w-full overflow-hidden sm:min-h-[225px]"
+            aria-roledescription="carousel"
+            aria-label="BASSA highlights"
+          >
+            <AnimatePresence mode="wait" custom={direction}>
+              <motion.div
+                key={activeSlide.id}
+                custom={direction}
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: direction * 48 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: direction * -48 }}
+                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-col items-start gap-3"
+              >
+                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white/90 backdrop-blur-sm">
+                  {activeSlide.eyebrow}
+                </span>
 
-          <p className="max-w-sm text-base leading-relaxed text-white/85 text-shadow-hero-sm sm:text-lg">
-            Everything you need as a student of the Faculty of Basic &amp;
-            Applied Sciences, University of Africa, Toru-Orua — in one place.
-          </p>
+                <h1 className="text-[2rem] font-bold leading-[1.15] text-balance text-shadow-hero sm:text-[2.6rem]">
+                  {activeSlide.headingLine1}
+                  <br />
+                  {activeSlide.headingLine2}
+                </h1>
 
-          <p className="text-sm font-semibold uppercase tracking-widest text-white/60">
+                <p className="max-w-md text-base leading-relaxed text-white/90 text-shadow-hero-sm sm:text-lg">
+                  {activeSlide.body}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <p className="text-sm font-semibold uppercase tracking-widest text-white/75">
             Knowledge · Research · Service
           </p>
+
+          {/* Carousel controls */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => goTo(index - 1)}
+              aria-label="Previous highlight"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+            >
+              <ChevronLeft size={ICON.md} aria-hidden />
+            </button>
+
+            <div className="flex items-center gap-1.5 px-1" role="tablist" aria-label="Select hero slide">
+              {heroSlides.map((slide, slideIndex) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={slideIndex === index}
+                  aria-label={`Slide ${slideIndex + 1}: ${slide.headingLine1}`}
+                  onClick={() => goTo(slideIndex)}
+                  className="flex min-h-11 min-w-7 items-center justify-center px-1"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-all duration-300 ${
+                      slideIndex === index ? 'w-7 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => goTo(index + 1)}
+              aria-label="Next highlight"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+            >
+              <ChevronRight size={ICON.md} aria-hidden />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? 'Play text carousel' : 'Pause text carousel'}
+              aria-pressed={paused}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+            >
+              {paused ? <Play size={ICON.sm} aria-hidden /> : <Pause size={ICON.sm} aria-hidden />}
+            </button>
+          </div>
         </div>
 
         {/* RIGHT — CTA stack */}
-        <div className="flex w-full flex-col gap-3 md:max-w-[46%]">
+        <div className="flex w-full flex-col gap-3 md:w-[46%]">
           {ctaLinks.map(({ to, label, description, icon: Icon, primary }) =>
             primary ? (
               <Link
@@ -112,9 +239,7 @@ export default function HeroSection() {
               >
                 <span className="flex flex-col">
                   <span className="font-bold">{label}</span>
-                  <span className="text-sm font-normal text-white/80">
-                    {description}
-                  </span>
+                  <span className="text-sm font-normal text-white/80">{description}</span>
                 </span>
                 <Icon size={ICON.lg} aria-hidden className="shrink-0 opacity-80" />
               </Link>
@@ -126,12 +251,12 @@ export default function HeroSection() {
               >
                 <span className="flex flex-col">
                   <span className="font-semibold">{label}</span>
-                  <span className="text-sm text-white/70">{description}</span>
+                  <span className="text-sm text-white/75">{description}</span>
                 </span>
                 <Icon
                   size={ICON.md}
                   aria-hidden
-                  className="shrink-0 opacity-60 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100"
+                  className="shrink-0 opacity-70 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100"
                 />
               </Link>
             ),
@@ -140,7 +265,7 @@ export default function HeroSection() {
       </div>
 
       {/* Scroll hint */}
-      <div className="absolute bottom-6 left-1/2 z-[2] -translate-x-1/2 animate-bounce">
+      <div className="absolute bottom-5 left-1/2 z-[2] -translate-x-1/2 animate-bounce">
         <div className="h-8 w-5 rounded-full border-2 border-white/50 p-1">
           <div className="mx-auto h-2 w-1 rounded-full bg-white/70" />
         </div>

@@ -12,11 +12,11 @@ tested place:
 from datetime import date, timedelta
 
 from django.db import transaction
-from django.db.models import Prefetch, QuerySet
+from django.db.models import Prefetch, Q, QuerySet
 
 from audit.models import record
 
-from .models import Leader, Office, Tenure
+from .models import Alumnus, Leader, Office, Tenure
 
 
 class TenureError(ValueError):
@@ -137,3 +137,29 @@ def get_leader(pk: int) -> Leader | None:
 def search_leaders(query: str) -> QuerySet[Leader]:
     """Leaders whose name matches, for site search."""
     return Leader.objects.filter(full_name__icontains=query).select_related("department")
+
+
+def alumni_directory(query: str = "", department_slug: str = "", year: str = "") -> QuerySet[Alumnus]:
+    """Published alumni filtered by optional query, department slug, or graduation year."""
+    qs = Alumnus.objects.filter(is_published=True).select_related("department")
+    if query:
+        qs = qs.filter(
+            Q(full_name__icontains=query)
+            | Q(current_role__icontains=query)
+            | Q(organization__icontains=query)
+            | Q(former_office__icontains=query)
+        )
+    if department_slug:
+        qs = qs.filter(department__slug=department_slug)
+    if year.isdigit():
+        qs = qs.filter(graduation_year=int(year))
+    return qs
+
+
+def alumni_years() -> list[int]:
+    return list(
+        Alumnus.objects.filter(is_published=True)
+        .values_list("graduation_year", flat=True)
+        .distinct()
+        .order_by("-graduation_year")
+    )

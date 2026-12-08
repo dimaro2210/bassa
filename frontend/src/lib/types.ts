@@ -152,7 +152,10 @@ export interface LeaderRef {
   id: number
   full_name: string
   department: string | null
+  level: string
   photo_url: string | null
+  phone: string
+  whatsapp: string
 }
 
 export interface OfficeRef {
@@ -191,11 +194,155 @@ export interface LeaderDetail extends LeaderRef {
   tenures: Tenure[]
 }
 
+export interface Alumnus {
+  id: number
+  full_name: string
+  department: DepartmentRef | null
+  graduation_year: number
+  current_role: string
+  organization: string
+  former_office: string
+  advice: string
+  photo_url: string | null
+  linkedin_url: string
+  is_featured: boolean
+  is_sample: boolean
+}
+
+export interface AlumniDirectoryResponse {
+  years: number[]
+  results: Alumnus[]
+}
+
 // ---------- Auth (backend/accounts/views.py) ----------
+
+export interface StudentProfileInfo {
+  matric_number: string
+  department: string | null
+  department_name: string | null
+  level: string
+}
 
 export type Me =
   | { authenticated: false }
-  | { authenticated: true; name: string; email: string; roles: string[]; can_open_admin: boolean }
+  | {
+      authenticated: true
+      name: string
+      email: string
+      roles: string[]
+      can_open_admin: boolean
+      student?: StudentProfileInfo
+    }
+
+// ---------- Elections & Voting (backend/elections/serializers.py) ----------
+
+export type ElectionType = 'FACULTY' | 'DEPARTMENTAL' | 'SENATE' | 'CLASS_REP'
+
+export interface ElectionConfigInfo {
+  faculty_bank_name: string
+  faculty_account_name: string
+  faculty_account_number: string
+  electoral_rules: string
+  paystack_enabled: boolean
+  paystack_public_key: string
+}
+
+export interface ElectionSummary {
+  id: number
+  title: string
+  slug: string
+  election_type: ElectionType
+  election_type_label: string
+  session_label: string
+  description: string
+  nominations_open: boolean
+  voting_open: boolean
+  show_results: boolean
+  starts_at: string | null
+  ends_at: string | null
+  position_count: number
+  candidate_count: number
+  total_votes_cast: number
+}
+
+export interface BallotCandidate {
+  id: number
+  full_name: string
+  matric_number: string
+  department_name: string | null
+  student_class: string
+  cgpa: string
+  office_status: 'NONE' | 'PAST' | 'CURRENT'
+  prior_office_details: string
+  reasons_to_apply: string
+  photo_url: string | null
+  vote_count: number
+}
+
+export interface ElectoralPosition {
+  id: number
+  title: string
+  description: string
+  department_slug: string | null
+  department_name: string | null
+  level_requirement: string
+  min_cgpa: string
+  form_fee_naira: string
+  rules: string
+  candidates: BallotCandidate[]
+  total_votes: number
+  voted_candidate_id: number | null
+}
+
+export interface ElectionDetail {
+  id: number
+  title: string
+  slug: string
+  election_type: ElectionType
+  election_type_label: string
+  session_label: string
+  description: string
+  nominations_open: boolean
+  voting_open: boolean
+  show_results: boolean
+  starts_at: string | null
+  ends_at: string | null
+  positions: ElectoralPosition[]
+}
+
+export interface ElectionsHubResponse {
+  config: ElectionConfigInfo
+  elections: ElectionSummary[]
+}
+
+export interface CandidateApplicationRecord {
+  id: number
+  position: number
+  position_title: string
+  election_title: string
+  election_type: ElectionType
+  full_name: string
+  matric_number: string
+  department_name: string | null
+  student_class: string
+  cgpa: string
+  office_status: 'NONE' | 'PAST' | 'CURRENT'
+  office_status_label: string
+  prior_office_details: string
+  reasons_to_apply: string
+  accepted_rules: boolean
+  payment_method: 'PAYSTACK' | 'BANK_TRANSFER'
+  payment_method_label: string
+  payment_reference: string
+  amount_naira: string
+  payment_status: 'PENDING' | 'PAID' | 'FAILED'
+  payment_status_label: string
+  paid_to_account: string
+  screening_status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  screening_status_label: string
+  screening_notes: string
+  created_at: string
+}
 
 // ---------- Student Voice (backend/feedback/serializers.py) ----------
 

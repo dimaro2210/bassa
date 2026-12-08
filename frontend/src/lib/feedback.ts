@@ -27,6 +27,7 @@ export const REFERENCES: Record<string, string> = {
   scam: 'Reporting a scam',
   constitution: 'Reporting an error in the constitution',
   guide: 'Feedback on a portal guide',
+  alumni: 'Submitting or updating an alumni profile',
 }
 
 export const STATUS_STEPS: { code: FeedbackStatusCode; label: string; text: string }[] = [

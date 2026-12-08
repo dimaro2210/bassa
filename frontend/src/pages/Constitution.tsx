@@ -1,4 +1,4 @@
-import { AlertTriangle, Download, FileText } from 'lucide-react'
+import { AlertTriangle, Download, ExternalLink, FileText } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero'
 import SectionHeading from '../components/ui/SectionHeading'
@@ -40,9 +40,14 @@ export default function Constitution() {
                 </p>
                 <div className="mt-5 flex flex-col gap-3">
                   {data.file_url ? (
-                    <a href={data.file_url} download className="btn-maroon">
-                      <Download size={ICON.md} aria-hidden /> Download PDF
-                    </a>
+                    <>
+                      <a href={data.file_url} download className="btn-maroon">
+                        <Download size={ICON.md} aria-hidden /> Download PDF
+                      </a>
+                      <a href={data.file_url} target="_blank" rel="noreferrer" className="btn-outline">
+                        <ExternalLink size={ICON.md} aria-hidden /> Open in New Tab
+                      </a>
+                    </>
                   ) : (
                     <p className="text-sm text-fg-muted">The PDF will be available for download soon.</p>
                   )}

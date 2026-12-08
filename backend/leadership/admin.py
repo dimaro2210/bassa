@@ -14,7 +14,7 @@ from django.utils.html import format_html
 
 from . import services
 from .forms import ChangeTenureForm, EndTenureForm
-from .models import Leader, Office, Tenure
+from .models import Alumnus, Leader, Office, Tenure
 
 
 class TenureInline(admin.TabularInline):
@@ -109,9 +109,9 @@ class OfficeAdmin(admin.ModelAdmin):
 
 @admin.register(Leader)
 class LeaderAdmin(admin.ModelAdmin):
-    list_display = ["full_name", "department", "photo_consent"]
-    list_filter = ["photo_consent", "department"]
-    search_fields = ["full_name"]
+    list_display = ["full_name", "department", "level", "phone", "whatsapp", "photo_consent"]
+    list_filter = ["photo_consent", "department", "level"]
+    search_fields = ["full_name", "level", "phone", "whatsapp"]
 
 
 @admin.register(Tenure)
@@ -128,3 +128,10 @@ class TenureAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Alumnus)
+class AlumnusAdmin(admin.ModelAdmin):
+    list_display = ["full_name", "graduation_year", "department", "current_role", "is_featured", "is_published", "photo_consent"]
+    list_filter = ["graduation_year", "department", "is_featured", "is_published", "photo_consent"]
+    search_fields = ["full_name", "current_role", "organization", "former_office"]

@@ -15,6 +15,7 @@ interface PageHeroProps {
   crumbs?: Crumb[]
   children?: ReactNode
   tone?: 'photo' | 'danger'
+  className?: string
 }
 
 /**
@@ -29,13 +30,14 @@ export default function PageHero({
   crumbs = [],
   children,
   tone = 'photo',
+  className = '',
 }: PageHeroProps) {
   const danger = tone === 'danger'
   return (
     <section
       className={`relative flex min-h-56 items-end overflow-hidden sm:min-h-72 ${
         danger ? 'bg-uat-red' : 'bg-brand-strong'
-      }`}
+      } ${className}`}
     >
       {!danger && (
         <>

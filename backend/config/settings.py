@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "audit",
     "blog",
     "accounts",
+    "elections",
     "faculty",
     "feedback",
     "guides",
@@ -139,13 +140,18 @@ REST_FRAMEWORK = {
         "feedback_submit": "5/hour",
         "guide_vote": "30/hour",
         "privacy_request": "3/hour",
+        "election_action": "30/hour",
     },
 }
+
+PAYSTACK_PUBLIC_KEY = os.environ.get("PAYSTACK_PUBLIC_KEY", "")
+PAYSTACK_SECRET_KEY = os.environ.get("PAYSTACK_SECRET_KEY", "")
 
 # The browser reads the CSRF cookie and sends it back in the X-CSRFToken header.
 CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+X_FRAME_OPTIONS = "SAMEORIGIN"
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
 
 # Email: printed to the console in development. Set EMAIL_BACKEND and the

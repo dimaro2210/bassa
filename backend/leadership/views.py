@@ -5,6 +5,7 @@ from rest_framework.response import Response
 
 from . import services
 from .serializers import (
+    AlumnusSerializer,
     CurrentOfficeSerializer,
     LeaderDetailSerializer,
     OfficeHistorySerializer,
@@ -45,3 +46,18 @@ def leader_profile(request, pk: int):
     if leader is None:
         raise Http404("Leader not found.")
     return Response(LeaderDetailSerializer(leader, context=ctx(request)).data)
+
+
+@api_view(["GET"])
+def alumni_list(request):
+    """Public directory of graduated BASSA alumni, filterable by query, department, and year."""
+    query = request.query_params.get("q", "").strip()[:80]
+    department = request.query_params.get("department", "").strip()[:60]
+    year = request.query_params.get("year", "").strip()[:10]
+    alumni = services.alumni_directory(query=query, department_slug=department, year=year)
+    return Response(
+        {
+            "years": services.alumni_years(),
+            "results": AlumnusSerializer(alumni, many=True, context=ctx(request)).data,
+        }
+    )

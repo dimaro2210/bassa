@@ -173,7 +173,7 @@
   body {
     @apply bg-canvas font-sans text-fg antialiased;
     line-height: 1.6;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
   :focus-visible {
     outline: 3px solid var(--focus);
@@ -233,13 +233,46 @@
       rgb(0 0 0 / 0.2) 98.6%
     );
   }
+  .hero-vignette {
+    background: linear-gradient(
+      to right,
+      rgb(0 0 0 / 0.25) 0%,
+      rgb(0 0 0 / 0.55) 60%,
+      rgb(0 0 0 / 0.75) 100%
+    );
+  }
+
+  /* Executive spotlight card matching portrait mockup. */
+  .exec-stage {
+    background: var(--canvas);
+  }
+  .exec-card {
+    @apply relative flex flex-col rounded-[28px] border border-line bg-card p-3.5 shadow-card transition-transform duration-300 hover:-translate-y-1;
+  }
+  .exec-photo-frame {
+    @apply relative aspect-[4/4.2] w-full overflow-hidden rounded-[22px];
+    background: linear-gradient(160deg, #f3a488 0%, #f9c8ae 52%, #fde3d3 100%);
+  }
+  .exec-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md;
+    background: rgb(0 0 0 / 0.32);
+  }
+  .btn-connect {
+    @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-[transform,opacity] duration-150 hover:-translate-y-0.5 active:translate-y-0;
+    background: #1b1b1e;
+  }
+  @media (prefers-color-scheme: dark) {
+    .btn-connect {
+      background: var(--uat-maroon-700);
+    }
+  }
 
   /* UAT card: white, 20px radius, soft shadow, shine sweep on hover. */
   .card {
     @apply relative overflow-hidden rounded-card border border-card-border bg-card shadow-card;
   }
   .card-interactive {
-    @apply transition-[transform,box-shadow] duration-300 ease-(--ease-standard) hover:-translate-y-1.5 hover:shadow-card-hover active:translate-y-0 active:scale-[0.99];
+    @apply relative overflow-hidden transition-[transform,box-shadow] duration-300 ease-(--ease-standard) hover:-translate-y-1.5 hover:shadow-card-hover active:translate-y-0 active:scale-[0.99];
   }
   .card-interactive::before {
     content: '';
@@ -297,6 +330,153 @@
     @apply animate-pulse rounded-lg bg-line;
   }
 
+  /* Latest Announcements static campus photo backdrop + UI card system. */
+  .announcements-static-section {
+    position: relative;
+    overflow: hidden;
+    border-radius: 28px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+    background-color: #0e1613;
+    background-image:
+      linear-gradient(
+        155deg,
+        rgb(8 18 14 / 0.84) 0%,
+        rgb(12 22 18 / 0.72) 48%,
+        rgb(14 14 18 / 0.9) 100%
+      ),
+      url('/images/campus.webp');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  @media (min-width: 640px) {
+    .announcements-static-section {
+      border-radius: 36px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .announcements-static-section {
+      background-attachment: fixed;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .announcements-static-section {
+      background-attachment: scroll;
+    }
+  }
+
+  .ui-notice-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 28px;
+    padding: 10px;
+    background: linear-gradient(180deg, #17191d 0%, #0d0e11 100%);
+    color: #f4f5f7;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow:
+      0 24px 60px -22px rgb(0 0 0 / 0.65),
+      0 1px 0 rgb(255 255 255 / 0.08) inset;
+    transition:
+      transform 0.28s var(--ease-standard),
+      box-shadow 0.28s var(--ease-standard),
+      border-color 0.28s var(--ease-standard);
+  }
+  .ui-notice-card:hover {
+    transform: translateY(-6px);
+    border-color: rgb(255 255 255 / 0.24);
+    box-shadow:
+      0 30px 70px -20px rgb(0 0 0 / 0.78),
+      0 1px 0 rgb(255 255 255 / 0.14) inset;
+  }
+  .ui-notice-banner {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 184px;
+    border-radius: 20px;
+    padding: 22px 20px;
+    text-align: center;
+  }
+  .ui-notice-banner--blush {
+    background: radial-gradient(circle at 50% 35%, #ffffff 0%, #fff1f3 58%, #fde2e7 100%);
+    color: #c83353;
+    box-shadow: 0 0 0 1px rgb(200 51 83 / 0.08) inset;
+  }
+  .ui-notice-banner--graphite {
+    background: radial-gradient(circle at 50% 25%, #373a40 0%, #1e2025 58%, #131519 100%);
+    color: #ffffff;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.12) inset,
+      0 0 0 1px rgb(255 255 255 / 0.08) inset;
+  }
+  .ui-notice-banner--ice {
+    background: radial-gradient(circle at 50% 35%, #ffffff 0%, #eef5ff 60%, #dceafe 100%);
+    color: #1a5490;
+    box-shadow: 0 0 0 1px rgb(26 84 144 / 0.1) inset;
+  }
+  .ui-notice-icon-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 36px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background: rgb(255 255 255 / 0.05);
+    color: rgb(255 255 255 / 0.85);
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      transform 0.2s;
+  }
+  .ui-notice-icon-pill:hover {
+    background: rgb(255 255 255 / 0.14);
+    border-color: rgb(255 255 255 / 0.3);
+  }
+  .ui-notice-divider {
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+  }
+  .ui-notice-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.06);
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: #d4d8df;
+  }
+  .ui-notice-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    background: rgb(255 255 255 / 0.07);
+    padding: 8px 15px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      transform 0.2s;
+  }
+  .ui-notice-cta:hover {
+    background: rgb(255 255 255 / 0.16);
+    border-color: rgb(255 255 255 / 0.36);
+    transform: translateY(-1px);
+  }
+
   .eyebrow {
     @apply text-xs font-semibold uppercase tracking-wide text-heading;
   }
@@ -305,4 +485,7 @@
 /* Data saver: hide decorative photos, keep solid brand colours instead. */
 html.data-saver .decorative-img {
   display: none !important;
+}
+html.data-saver .announcements-static-section {
+  background-image: linear-gradient(155deg, #10241c 0%, #17211d 100%);
 }

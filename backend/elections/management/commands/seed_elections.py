@@ -69,7 +69,7 @@ class Command(BaseCommand):
         sample_faculty_candidates = [
             (fac_pos_objs[0], "Dimaro T. Godsgift", "UAT/CSC/2023/014", "computer-science", "400L", "4.32", "CURRENT", "BASSA President 2026/2027", "Transforming followers into leaders and leaders into agents of positive change."),
             (fac_pos_objs[0], "Ebiwari K. Pere", "UAT/BCH/2023/009", "biochemistry", "400L", "4.18", "PAST", "Biochemistry Academic Director", "Expanding peer tutorials, lab access, and transparent student welfare."),
-            (fac_pos_objs[1], "Comr. John O. Patience", "UAT/MCB/2023/022", "microbiology", "400L", "4.25", "CURRENT", "BASSA Vice President", "Strengthening student mentorship, orientation week, and academic support."),
+            (fac_pos_objs[1], "Comr. John O. Patience", "UAT/CSC/2023/022", "computer-science", "400L", "4.25", "CURRENT", "BASSA Vice President", "Strengthening student mentorship, orientation week, and academic support."),
             (fac_pos_objs[1], "Tariere S. Amadi", "UAT/CHM/2023/011", "chemistry", "300L", "3.94", "PAST", "300L Course Rep", "Championing student lab safety and exam timetable advocacy."),
             (fac_pos_objs[2], "Kurotimi D. Owei", "UAT/PHY/2023/005", "physics", "300L", "4.05", "NONE", "", "Digital secretariat records and timely publication of faculty notices."),
             (fac_pos_objs[3], "Peremoboere A. Zuofa", "UAT/MTH/2023/018", "mathematics", "300L", "4.41", "PAST", "Maths Dept Financial Sec", "Clear quarterly financial reports and verified portal payment channels."),

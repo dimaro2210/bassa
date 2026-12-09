@@ -114,6 +114,14 @@ class Alumnus(models.Model):
     photo_consent = models.BooleanField(
         default=False, help_text="The photo is only shown publicly when this is ticked (NDPA 2023)."
     )
+    phone = models.CharField(
+        max_length=30, blank=True, help_text="Official call number, for example +2348012345678"
+    )
+    whatsapp = models.CharField(
+        max_length=30,
+        blank=True,
+        help_text="WhatsApp number in international format, for example 2348012345678",
+    )
     linkedin_url = models.URLField(blank=True)
     is_featured = models.BooleanField(default=False)
     is_published = models.BooleanField(default=True)

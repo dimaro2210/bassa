@@ -18,7 +18,83 @@ from django.db import transaction
 
 from faculty.models import Department
 from leadership import services
-from leadership.models import Leader, Office, Tenure
+from leadership.models import Alumnus, Leader, Office, Tenure
+
+PAST_TENURES = [
+    (
+        "president",
+        "2025/2026",
+        "Akwirorogbr Oghenemaro Jude",
+        "+234 701 237 2891",
+        "+234 701 237 2891",
+        "Consistent service across leadership roles builds lasting trust among students.",
+    ),
+    (
+        "vice-president",
+        "2024/2025",
+        "Akwirorogbr Oghenemaro Jude",
+        "+234 701 237 2891",
+        "+234 701 237 2891",
+        "Supporting executive leadership with steady coordination across all departments.",
+    ),
+    (
+        "president",
+        "2024/2025",
+        "Jennifer Chiamaka Chukwuma",
+        "+234 706 578 1681",
+        "+234 706 578 1681",
+        "Empowering every science student to lead, excel academically, and represent BASSA with pride.",
+    ),
+    (
+        "vice-president",
+        "2023/2024",
+        "Jennifer Chiamaka Chukwuma",
+        "+234 706 578 1681",
+        "+234 706 578 1681",
+        "Strengthening student support and academic orientation across the Faculty.",
+    ),
+    (
+        "president",
+        "2023/2024",
+        "Comr. Ehnomen Wealth Enogholase",
+        "+234 808 423 7129",
+        "+234 808 423 7129",
+        "Laying strong foundations of student representation, unity, and purposeful service.",
+    ),
+]
+
+PAST_PRESIDENT_ALUMNI = [
+    {
+        "full_name": "Akwirorogbr Oghenemaro Jude",
+        "graduation_year": 2026,
+        "current_role": "Past BASSA President (2025/2026)",
+        "organization": "Faculty of Basic & Applied Sciences",
+        "former_office": "BASSA President (2025/2026) · Vice President (2024/2025)",
+        "advice": "Lead with consistency—every role you serve prepares you for greater responsibility.",
+        "phone": "+234 701 237 2891",
+        "whatsapp": "+234 701 237 2891",
+    },
+    {
+        "full_name": "Jennifer Chiamaka Chukwuma",
+        "graduation_year": 2025,
+        "current_role": "Past BASSA President (2024/2025)",
+        "organization": "Faculty of Basic & Applied Sciences",
+        "former_office": "BASSA President (2024/2025) · Vice President (2023/2024)",
+        "advice": "Build others up as you serve; strong leadership outlives every academic session.",
+        "phone": "+234 706 578 1681",
+        "whatsapp": "+234 706 578 1681",
+    },
+    {
+        "full_name": "Comr. Ehnomen Wealth Enogholase",
+        "graduation_year": 2024,
+        "current_role": "Past BASSA President (2023/2024)",
+        "organization": "Faculty of Basic & Applied Sciences",
+        "former_office": "BASSA President (2023/2024)",
+        "advice": "Stay committed to service and integrity across every season of university life.",
+        "phone": "+234 808 423 7129",
+        "whatsapp": "+234 808 423 7129",
+    },
+]
 
 REAL_EXECUTIVES = [
     (
@@ -189,6 +265,7 @@ class Command(BaseCommand):
             call_command("seed_constitution", pdf=str(pdf_path))
 
         self._sync_executives()
+        self._sync_past_presidents_and_alumni()
         call_command("seed_elections")
         self._ensure_env_superuser()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
@@ -278,6 +355,56 @@ class Command(BaseCommand):
             elif current.philosophy != philosophy:
                 current.philosophy = philosophy
                 current.save(update_fields=["philosophy"])
+
+    @transaction.atomic
+    def _sync_past_presidents_and_alumni(self):
+        for office_slug, session_label, full_name, phone, whatsapp, philosophy in PAST_TENURES:
+            office = Office.objects.filter(slug=office_slug).first()
+            if office is None:
+                continue
+            leader, created = Leader.objects.get_or_create(
+                full_name=full_name,
+                defaults={"phone": phone, "whatsapp": whatsapp},
+            )
+            if not created and (leader.phone != phone or leader.whatsapp != whatsapp):
+                leader.phone = phone
+                leader.whatsapp = whatsapp
+                leader.save(update_fields=["phone", "whatsapp"])
+
+            tenure = Tenure.objects.filter(office=office, session_label=session_label).first()
+            if tenure is not None:
+                changed = []
+                if tenure.leader_id != leader.pk:
+                    tenure.leader = leader
+                    changed.append("leader")
+                if tenure.philosophy != philosophy:
+                    tenure.philosophy = philosophy
+                    changed.append("philosophy")
+                if changed:
+                    tenure.save(update_fields=changed)
+
+        # Replace sample placeholder past-president alumni cards with verified past presidents.
+        Alumnus.objects.filter(
+            is_sample=True,
+            full_name__in=["Tamara Ebiakpo", "Ifeanyi Okafor"],
+        ).delete()
+
+        for entry in PAST_PRESIDENT_ALUMNI:
+            Alumnus.objects.update_or_create(
+                full_name=entry["full_name"],
+                defaults={
+                    "graduation_year": entry["graduation_year"],
+                    "current_role": entry["current_role"],
+                    "organization": entry["organization"],
+                    "former_office": entry["former_office"],
+                    "advice": entry["advice"],
+                    "phone": entry["phone"],
+                    "whatsapp": entry["whatsapp"],
+                    "is_featured": True,
+                    "is_published": True,
+                    "is_sample": False,
+                },
+            )
 
     def _ensure_env_superuser(self):
         email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "").strip()

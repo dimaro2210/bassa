@@ -76,6 +76,8 @@ class AlumnusSerializer(serializers.ModelSerializer):
             "former_office",
             "advice",
             "photo_url",
+            "phone",
+            "whatsapp",
             "linkedin_url",
             "is_featured",
             "is_sample",

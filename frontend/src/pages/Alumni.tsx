@@ -1,21 +1,381 @@
-import { ArrowRight, Briefcase, ExternalLink, GraduationCap, MessageSquarePlus, Quote, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import {
+  ArrowRight,
+  BadgeCheck,
+  Briefcase,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  GraduationCap,
+  MessageCircle,
+  MessageSquarePlus,
+  Phone,
+  Quote,
+  Search,
+  Star,
+  X,
+} from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { TouchEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import Avatar from '../components/ui/Avatar'
 import PageHero from '../components/ui/PageHero'
 import SectionHeading from '../components/ui/SectionHeading'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import { useApi } from '../lib/api'
+import { toTelHref, toWhatsappUrl } from '../lib/contact'
 import { ICON } from '../lib/icons'
-import type { AlumniDirectoryResponse, DepartmentSummary } from '../lib/types'
+import type { AlumniDirectoryResponse, Alumnus, DepartmentSummary } from '../lib/types'
 
-/** BASSA Alumni directory and past student-leader connection hub. */
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0] ?? '')
+    .join('')
+    .toUpperCase()
+}
+
+function AlumniContactDropdown({ person }: { person: Alumnus }) {
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  const whatsappUrl = toWhatsappUrl(person.whatsapp || person.phone)
+  const telHref = toTelHref(person.phone || person.whatsapp)
+  const menuItemClass =
+    'flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-fg transition-colors hover:bg-link/10 hover:text-link'
+  const disabledClass =
+    'flex min-h-11 w-full cursor-not-allowed items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-fg-muted opacity-70'
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className="btn-connect"
+      >
+        Contact
+        <ChevronDown
+          size={ICON.sm}
+          aria-hidden
+          className={`transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          aria-label={`Contact ${person.full_name}`}
+          className="absolute bottom-full right-0 z-30 mb-2 w-56 rounded-2xl border border-card-border bg-card p-1.5 shadow-float"
+        >
+          {whatsappUrl ? (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className={menuItemClass}
+            >
+              <MessageCircle size={ICON.md} className="shrink-0 text-success" aria-hidden />
+              <span>WhatsApp</span>
+            </a>
+          ) : (
+            <span role="menuitem" aria-disabled="true" className={disabledClass}>
+              <span className="flex items-center gap-2.5">
+                <MessageCircle size={ICON.md} className="shrink-0" aria-hidden />
+                WhatsApp
+              </span>
+              <span className="text-xs">Not set</span>
+            </span>
+          )}
+
+          {telHref ? (
+            <a
+              href={telHref}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className={menuItemClass}
+            >
+              <Phone size={ICON.md} className="shrink-0 text-link" aria-hidden />
+              <span>Call</span>
+            </a>
+          ) : (
+            <span role="menuitem" aria-disabled="true" className={disabledClass}>
+              <span className="flex items-center gap-2.5">
+                <Phone size={ICON.md} className="shrink-0" aria-hidden />
+                Call
+              </span>
+              <span className="text-xs">Not set</span>
+            </span>
+          )}
+
+          {person.linkedin_url && (
+            <>
+              <div className="my-1 border-t border-line" />
+              <a
+                href={person.linkedin_url}
+                target="_blank"
+                rel="noreferrer"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={menuItemClass}
+              >
+                <ExternalLink size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
+                <span>LinkedIn</span>
+              </a>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Spotlight popup modal matching President & Vice President cards, triggered by clicking small profile image or portrait. */
+function AlumniSpotlightModal({
+  person,
+  alumniList,
+  onSelect,
+  onClose,
+}: {
+  person: Alumnus
+  alumniList: Alumnus[]
+  onSelect: (person: Alumnus) => void
+  onClose: () => void
+}) {
+  const prefersReduced = useReducedMotion()
+  const [direction, setDirection] = useState(1)
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null)
+  const currentIndex = alumniList.findIndex((item) => item.id === person.id)
+  const total = alumniList.length
+
+  const goPrev = useCallback(() => {
+    if (total <= 1 || currentIndex < 0) return
+    setDirection(-1)
+    onSelect(alumniList[(currentIndex - 1 + total) % total])
+  }, [alumniList, currentIndex, onSelect, total])
+
+  const goNext = useCallback(() => {
+    if (total <= 1 || currentIndex < 0) return
+    setDirection(1)
+    onSelect(alumniList[(currentIndex + 1) % total])
+  }, [alumniList, currentIndex, onSelect, total])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      else if (e.key === 'ArrowLeft') goPrev()
+      else if (e.key === 'ArrowRight') goNext()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [goNext, goPrev, onClose])
+
+  function handleTouchStart(e: TouchEvent<HTMLDivElement>) {
+    const touch = e.changedTouches[0]
+    if (!touch) return
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY }
+  }
+
+  function handleTouchEnd(e: TouchEvent<HTMLDivElement>) {
+    const start = touchStartRef.current
+    touchStartRef.current = null
+    const touch = e.changedTouches[0]
+    if (!start || !touch) return
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) goNext()
+      else goPrev()
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="alumni-popup-name"
+        className="flex w-full max-w-2xl items-center justify-center gap-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {total > 1 && (
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous alumnus"
+            className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white shadow-float backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:bg-black/85 md:flex"
+          >
+            <ChevronLeft size={22} aria-hidden />
+          </button>
+        )}
+
+        <div
+          className="exec-card relative w-full max-w-md touch-pan-y select-none overflow-hidden"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cancel and close alumni popup"
+            className="absolute right-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/80"
+          >
+            <X size={18} aria-hidden />
+          </button>
+
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={person.id}
+              custom={direction}
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: direction * 36 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: direction * -36 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="exec-photo-frame">
+                {person.photo_url ? (
+                  <img
+                    src={person.photo_url}
+                    alt={person.full_name}
+                    draggable={false}
+                    className="h-full w-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-white">
+                    <span className="text-6xl font-extrabold tracking-tight drop-shadow">
+                      {initials(person.full_name)}
+                    </span>
+                    <span className="mt-2 max-w-xs text-xs font-semibold uppercase tracking-widest text-white/90">
+                      {person.former_office || person.current_role}
+                    </span>
+                  </div>
+                )}
+
+                <span className="exec-pill absolute left-3 top-3">
+                  <Star size={13} className="fill-white text-white" aria-hidden />
+                  Class of {person.graduation_year}
+                </span>
+              </div>
+
+              <div className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs text-fg-muted">
+                <Briefcase size={14} className="mt-0.5 shrink-0 text-link" aria-hidden />
+                <div>
+                  <p className="font-semibold text-fg">
+                    {person.current_role}
+                    {person.organization ? ` · ${person.organization}` : ''}
+                  </p>
+                  {person.advice && <p className="mt-1 leading-relaxed">{person.advice}</p>}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="relative shrink-0">
+                    {person.photo_url ? (
+                      <img
+                        src={person.photo_url}
+                        alt=""
+                        aria-hidden
+                        className="h-10 w-10 rounded-full object-cover object-top"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
+                      >
+                        {initials(person.full_name)}
+                      </span>
+                    )}
+                    <span
+                      aria-hidden
+                      className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-success ring-2 ring-card"
+                    />
+                  </div>
+
+                  <div className="min-w-0">
+                    <p id="alumni-popup-name" className="flex items-center gap-1 truncate text-base font-bold text-fg">
+                      <span className="truncate">{person.full_name}</span>
+                      <BadgeCheck size={16} className="shrink-0 text-success" aria-label="Verified alumnus" />
+                    </p>
+                    <p className="truncate text-xs text-fg-muted">
+                      {[person.former_office, person.department?.name].filter(Boolean).join(' · ') ||
+                        `Class of ${person.graduation_year}`}
+                    </p>
+                  </div>
+                </div>
+
+                <AlumniContactDropdown person={person} />
+              </div>
+            </motion.div>
+          </AnimatePresence>
+
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-line px-1 pt-3">
+            <div className="text-xs font-medium text-fg-muted">
+              {total > 1 && (
+                <span>
+                  {currentIndex + 1} / {total}
+                  <span className="ml-2 md:hidden">· Swipe left or right</span>
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-canvas px-4 py-2 text-sm font-semibold text-fg transition-colors hover:bg-line/40"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+
+        {total > 1 && (
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next alumnus"
+            className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white shadow-float backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:bg-black/85 md:flex"
+          >
+            <ChevronRight size={22} aria-hidden />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** BASSA Alumni directory using the President & VP Spotlight card structure. */
 export default function Alumni() {
   const [params, setParams] = useSearchParams()
   const department = params.get('department') ?? ''
   const year = params.get('year') ?? ''
   const urlQuery = params.get('q') ?? ''
   const [query, setQuery] = useState(urlQuery)
+  const [selectedAlumnus, setSelectedAlumnus] = useState<Alumnus | null>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -49,17 +409,18 @@ export default function Alumni() {
     }`
 
   const hasSample = Boolean(alumni.data?.results.some((item) => item.is_sample))
+  const results = alumni.data?.results ?? []
 
   return (
     <>
       <PageHero
         title="BASSA Alumni"
-        subtitle="Graduates of the Faculty of Basic and Applied Sciences — their journeys, careers, and advice for current students."
+        subtitle="Past Presidents and graduates of the Faculty of Basic & Applied Sciences — click any profile picture to inspect their full card."
         image="/images/campus.webp"
         crumbs={[{ label: 'Alumni' }]}
       />
 
-      <section className="bg-sunken px-4 py-10 sm:px-8 sm:py-14">
+      <section className="exec-stage px-4 py-10 sm:px-8 sm:py-14">
         <div className="mx-auto max-w-[1400px]">
           <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-1 items-center gap-2 rounded-full bg-card p-2 shadow-card sm:max-w-xl">
@@ -121,81 +482,110 @@ export default function Alumni() {
 
           {hasSample && (
             <div role="note" className="card mb-8 border-2 border-link/20 p-4 text-sm text-fg-muted">
-              <strong className="text-fg">Sample alumni directory:</strong> Profiles marked below are placeholders until
-              verified BASSA graduates submit or confirm their details with photo consent.
+              <strong className="text-fg">Verified &amp; sample profiles:</strong> Past BASSA Presidents appear first,
+              alongside sample departmental profiles awaiting alumni confirmation.
             </div>
           )}
 
           {alumni.loading && <SkeletonCards count={6} />}
           {alumni.error && <ErrorState onRetry={alumni.retry} />}
-          {alumni.data && alumni.data.results.length === 0 && (
+          {alumni.data && results.length === 0 && (
             <EmptyState title="No alumni match that search or filter yet." />
           )}
 
-          {alumni.data && alumni.data.results.length > 0 && (
-            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {alumni.data.results.map((person) => (
-                <li key={person.id} className="card flex flex-col p-6">
-                  <div className="mb-4 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-strong/10 px-3 py-1 text-xs font-bold text-success">
-                      <GraduationCap size={ICON.sm} aria-hidden />
+          {results.length > 0 && (
+            <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {results.map((person) => (
+                <li key={person.id} className="exec-card">
+                  {/* Upper inset visual card matching President & VP spotlight layout */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAlumnus(person)}
+                    aria-label={`Open ${person.full_name} alumni spotlight card`}
+                    className="exec-photo-frame group block cursor-pointer text-left focus-visible:outline-none"
+                  >
+                    {person.photo_url ? (
+                      <img
+                        src={person.photo_url}
+                        alt={person.full_name}
+                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-white">
+                        <span className="text-5xl font-extrabold tracking-tight drop-shadow sm:text-6xl">
+                          {initials(person.full_name)}
+                        </span>
+                        <span className="mt-2 max-w-[16rem] text-xs font-semibold uppercase tracking-widest text-white/90">
+                          {person.former_office || person.current_role}
+                        </span>
+                      </div>
+                    )}
+
+                    <span className="exec-pill absolute right-3 top-3">
+                      <GraduationCap size={13} aria-hidden />
                       Class of {person.graduation_year}
                     </span>
+
                     {person.is_sample && (
-                      <span className="rounded-full bg-link/10 px-2.5 py-0.5 text-xs font-semibold text-link">
-                        Sample
-                      </span>
+                      <span className="exec-pill absolute left-3 top-3">Sample</span>
                     )}
-                  </div>
+                  </button>
 
-                  <div className="flex items-center gap-4">
-                    <Avatar name={person.full_name} photoUrl={person.photo_url} />
-                    <div className="min-w-0">
-                      <h2 className="text-lg font-bold text-success">{person.full_name}</h2>
-                      {person.department && (
-                        <Link
-                          to={`/departments/${person.department.slug}`}
-                          className="text-sm font-medium text-link hover:underline"
-                        >
-                          {person.department.name}
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-
-                  <p className="mt-4 flex items-start gap-2 text-sm font-semibold text-fg">
-                    <Briefcase size={ICON.sm} className="mt-0.5 shrink-0 text-link" aria-hidden />
-                    <span>
-                      {person.current_role}
-                      {person.organization ? ` · ${person.organization}` : ''}
-                    </span>
-                  </p>
-
-                  {person.former_office && (
-                    <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-heading">
-                      {person.former_office}
-                    </p>
-                  )}
-
+                  {/* Role & Advice quote */}
                   {person.advice && (
-                    <blockquote className="mt-4 flex gap-2 rounded-xl bg-sunken p-3.5 text-sm text-fg-muted">
-                      <Quote size={ICON.sm} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
+                    <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
+                      <Quote size={14} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
                       <span>{person.advice}</span>
                     </blockquote>
                   )}
 
-                  {person.linkedin_url && (
-                    <div className="mt-auto pt-4">
-                      <a
-                        href={person.linkedin_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-link hover:underline"
+                  {/* Bottom row: clickable small profile image + verified name + Contact dropdown */}
+                  <div className="mt-auto flex items-center justify-between gap-3 px-1 pb-1 pt-3.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAlumnus(person)}
+                        aria-label={`Enlarge ${person.full_name} profile photo`}
+                        className="relative shrink-0 cursor-pointer rounded-full transition-transform duration-150 hover:scale-110 focus-visible:ring-2"
                       >
-                        LinkedIn Profile <ExternalLink size={ICON.sm} aria-hidden />
-                      </a>
+                        {person.photo_url ? (
+                          <img
+                            src={person.photo_url}
+                            alt=""
+                            aria-hidden
+                            className="h-10 w-10 rounded-full object-cover object-top"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden
+                            className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
+                          >
+                            {initials(person.full_name)}
+                          </span>
+                        )}
+                        <span
+                          aria-hidden
+                          className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-success ring-2 ring-card"
+                        />
+                      </button>
+
+                      <div className="min-w-0">
+                        <h2 className="flex items-center gap-1 truncate text-sm font-bold text-fg sm:text-base">
+                          <span className="truncate">{person.full_name}</span>
+                          {!person.is_sample && (
+                            <BadgeCheck size={16} className="shrink-0 text-success" aria-label="Verified alumnus" />
+                          )}
+                        </h2>
+                        <p className="truncate text-xs text-fg-muted">
+                          {[person.former_office || person.current_role, person.department?.name]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      </div>
                     </div>
-                  )}
+
+                    <AlumniContactDropdown person={person} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -217,6 +607,15 @@ export default function Alumni() {
           </Link>
         </div>
       </section>
+
+      {selectedAlumnus && (
+        <AlumniSpotlightModal
+          person={selectedAlumnus}
+          alumniList={results}
+          onSelect={setSelectedAlumnus}
+          onClose={() => setSelectedAlumnus(null)}
+        />
+      )}
     </>
   )
 }

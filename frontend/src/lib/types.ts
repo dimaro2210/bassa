@@ -204,6 +204,8 @@ export interface Alumnus {
   former_office: string
   advice: string
   photo_url: string | null
+  phone: string
+  whatsapp: string
   linkedin_url: string
   is_featured: boolean
   is_sample: boolean

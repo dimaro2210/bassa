@@ -1,0 +1,258 @@
+"""
+Idempotent production bootstrap run on container startup (for Render / Docker).
+
+Seeds initial departments, guides, scams, blog, alumni, constitution,
+elections, and the real 2026/2027 BASSA Executive Council with photos when
+running against a fresh database. Safe to re-run on every deploy.
+"""
+from datetime import date
+import os
+from pathlib import Path
+import shutil
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import BaseCommand
+from django.db import transaction
+
+from faculty.models import Department
+from leadership import services
+from leadership.models import Leader, Office, Tenure
+
+REAL_EXECUTIVES = [
+    (
+        "president",
+        "President",
+        "Leads the association and represents students to the Faculty.",
+        1,
+        "Dimaro T. Godsgift",
+        "400L",
+        "computer-science",
+        "dimaro-t-godsgift.jpg",
+        "Transforming followers into leaders and leaders into agents of positive change.",
+    ),
+    (
+        "vice-president",
+        "Vice President",
+        "Supports the President and leads when the President is absent.",
+        2,
+        "Comr. John O. Patience",
+        "400L",
+        "computer-science",
+        "comr-john-o-patience.jpg",
+        "Standing beside every student to turn academic challenges into shared progress.",
+    ),
+    (
+        "general-secretary",
+        "General Secretary",
+        "Keeps records, minutes and official correspondence.",
+        3,
+        "Comr. Alade Korede",
+        "300L",
+        "microbiology",
+        "comr-alade-korede.jpg",
+        "Clear records, faithful minutes, and transparent communication keep the association accountable.",
+    ),
+    (
+        "asst-general-secretary",
+        "Asst. General Secretary",
+        "Assists the General Secretary with records, minutes, and secretariat correspondence.",
+        4,
+        "Comr. Diare U. Christabel",
+        "400L",
+        "biochemistry",
+        "comr-diare-u-christabel.jpg",
+        "Consistent secretariat coordination ensures no student request or notice is ever overlooked.",
+    ),
+    (
+        "financial-secretary",
+        "Financial Secretary",
+        "Records all money received and issues receipts.",
+        5,
+        "Comr. Gobless Bonus",
+        "400L",
+        "mathematics",
+        "comr-gobless-bonus.jpg",
+        "Every naira received is documented accurately and accounted for with student trust in mind.",
+    ),
+    (
+        "treasurer",
+        "Treasurer",
+        "Keeps the association's funds and pays approved expenses.",
+        6,
+        "Comr. Andamo-kuse Augustine O.",
+        "300L",
+        "computer-science",
+        "comr-andamo-kuse-augustine-o.jpg",
+        "Prudent stewardship of BASSA funds turns student dues into measurable impact.",
+    ),
+    (
+        "public-relations-officer",
+        "Public Relations Officer",
+        "Shares news and speaks for the association.",
+        7,
+        "Comr. Oluwagbotemi O. Heritage",
+        "400L",
+        "microbiology",
+        "comr-oluwagbotemi-o-heritage.jpg",
+        "Keeping every student informed accurately, promptly, and truthfully across all 8 departments.",
+    ),
+    (
+        "director-of-welfare",
+        "Director of Welfare",
+        "Looks after student wellbeing and handles welfare cases.",
+        8,
+        "Comr. Emmanuel Captain",
+        "",
+        None,
+        "comr-emmanuel-captain.jpg",
+        "Student wellbeing comes first\u2014listening with empathy and acting swiftly on campus concerns.",
+    ),
+    (
+        "director-of-socials",
+        "Director of Socials",
+        "Organises student social events, faculty week, and student engagement.",
+        9,
+        "Comr. Marvin Ogboka",
+        "300L",
+        "microbiology",
+        "comr-marvin-ogboka.jpg",
+        "Building vibrant campus memories that unite Basic and Applied Sciences beyond the lecture hall.",
+    ),
+    (
+        "director-of-sports",
+        "Director of Sports",
+        "Organises sports and the Faculty games.",
+        10,
+        "Biowei Samuel Oyinebrakumo",
+        "",
+        None,
+        "biowei-samuel-oyinebrakumo.jpg",
+        "Teamwork, discipline, and healthy competition bring energy and unity to our faculty.",
+    ),
+    (
+        "provost",
+        "Provost",
+        "Maintains order, discipline, and protocol at BASSA meetings and events.",
+        11,
+        "Comr. Orere O. Jethro",
+        "400L",
+        "computer-science",
+        "comr-orere-o-jethro.jpg",
+        "Order, respect, and protocol give every assembly and decision the dignity it deserves.",
+    ),
+]
+
+
+class Command(BaseCommand):
+    help = "Idempotently seed production database, media assets, and executives."
+
+    def handle(self, *args, **options):
+        call_command("seed")
+        call_command("seed_scams")
+        call_command("seed_leaders")
+        call_command("setup_roles")
+        call_command("seed_guides")
+        call_command("seed_blog")
+        call_command("seed_alumni")
+
+        # Constitution PDF: check frontend/public/docs or built frontend/dist/docs
+        pdf_candidates = [
+            Path(settings.BASE_DIR).parent / "frontend" / "public" / "docs" / "BASSA_Constitution.pdf",
+            Path(settings.FRONTEND_DIST_DIR) / "docs" / "BASSA_Constitution.pdf",
+        ]
+        pdf_path = next((p for p in pdf_candidates if p.exists()), None)
+        if pdf_path:
+            call_command("seed_constitution", pdf=str(pdf_path))
+
+        self._sync_executives()
+        call_command("seed_elections")
+        self._ensure_env_superuser()
+        self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
+
+    @transaction.atomic
+    def _sync_executives(self):
+        assets_dir = Path(settings.BASE_DIR) / "leadership" / "seed_assets" / "leaders"
+        media_leaders_dir = Path(settings.MEDIA_ROOT) / "leaders"
+        media_leaders_dir.mkdir(parents=True, exist_ok=True)
+        departments = {d.slug: d for d in Department.objects.all()}
+
+        for (
+            slug,
+            title,
+            description,
+            order,
+            full_name,
+            level,
+            dept_slug,
+            photo_file,
+            philosophy,
+        ) in REAL_EXECUTIVES:
+            office, _ = Office.objects.get_or_create(
+                slug=slug,
+                defaults={"name": title, "description": description, "display_order": order},
+            )
+            if office.display_order != order:
+                office.display_order = order
+                office.save(update_fields=["display_order"])
+
+            src_photo = assets_dir / photo_file
+            dest_photo = media_leaders_dir / photo_file
+            if src_photo.exists() and not dest_photo.exists():
+                shutil.copy2(src_photo, dest_photo)
+
+            leader = Leader.objects.filter(full_name=full_name).first()
+            if leader is None:
+                leader = Leader.objects.create(
+                    full_name=full_name,
+                    level=level,
+                    department=departments.get(dept_slug) if dept_slug else None,
+                    photo=f"leaders/{photo_file}",
+                    photo_consent=True,
+                )
+            else:
+                changed = []
+                if level and leader.level != level:
+                    leader.level = level
+                    changed.append("level")
+                if dept_slug and leader.department_id != getattr(departments.get(dept_slug), "id", None):
+                    leader.department = departments.get(dept_slug)
+                    changed.append("department")
+                if not leader.photo or not (media_leaders_dir / Path(str(leader.photo)).name).exists():
+                    leader.photo = f"leaders/{photo_file}"
+                    changed.append("photo")
+                if not leader.photo_consent:
+                    leader.photo_consent = True
+                    changed.append("photo_consent")
+                if changed:
+                    leader.save(update_fields=changed)
+
+            current = Tenure.objects.filter(office=office, end_date__isnull=True).first()
+            if current is None:
+                services.change_tenure(
+                    office,
+                    leader,
+                    "2026/2027",
+                    date(2026, 10, 1),
+                    philosophy=philosophy,
+                )
+            elif current.leader.full_name != full_name:
+                # Replace seeded sample holder without violating tenure start_date rules
+                current.leader = leader
+                current.session_label = "2026/2027"
+                current.philosophy = philosophy
+                current.save(update_fields=["leader", "session_label", "philosophy"])
+            elif current.philosophy != philosophy:
+                current.philosophy = philosophy
+                current.save(update_fields=["philosophy"])
+
+    def _ensure_env_superuser(self):
+        email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "").strip()
+        password = os.environ.get("DJANGO_SUPERUSER_PASSWORD", "")
+        username = os.environ.get("DJANGO_SUPERUSER_USERNAME", "bassa-admin").strip()
+        if not email or not password:
+            return
+        User = get_user_model()
+        if not User.objects.filter(is_superuser=True).exists():
+            User.objects.create_superuser(username=username, email=email, password=password)

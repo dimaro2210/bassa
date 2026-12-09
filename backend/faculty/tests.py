@@ -77,3 +77,23 @@ class PhotoConsentTests(TestCase):
 
         shutil.rmtree("test-media-tmp", ignore_errors=True)
         super().tearDownClass()
+
+
+@override_settings(MEDIA_ROOT="test-bootstrap-media-tmp")
+class BootstrapProductionTests(TestCase):
+    def test_bootstrap_production_populates_8_departments_and_11_executives(self):
+        call_command("bootstrap_production", stdout=StringIO())
+        client = APIClient()
+        depts = client.get("/api/departments/").json()
+        self.assertEqual(len(depts), 8)
+        execs = client.get("/api/leadership/current/").json()
+        self.assertEqual(len(execs), 11)
+        pres = next(e for e in execs if e["slug"] == "president")
+        self.assertEqual(pres["current"]["leader"]["full_name"], "Dimaro T. Godsgift")
+
+    @classmethod
+    def tearDownClass(cls):
+        import shutil
+
+        shutil.rmtree("test-bootstrap-media-tmp", ignore_errors=True)
+        super().tearDownClass()

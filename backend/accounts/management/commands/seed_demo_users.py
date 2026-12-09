@@ -20,7 +20,7 @@ from faculty.models import Department
 DEMO_ACCOUNTS = [
     {
         "username": "demo-student",
-        "email": "student@bassa.uat.com",
+        "email": "adaeze.okafor@student.uat.edu.ng",
         "first_name": "Adaeze",
         "last_name": "Okafor",
         "password": "DemoStudent!2026",
@@ -120,9 +120,9 @@ class Command(BaseCommand):
                 StudentProfile.objects.update_or_create(
                     user=user,
                     defaults={
-                        "matric_number": "UAT/CSC/2023/001",
+                        "matric_number": "UAT26/03/04/0001",
                         "department": cs_dept,
-                        "level": "400L",
+                        "level": "100L",
                     },
                 )
 

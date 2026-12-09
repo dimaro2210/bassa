@@ -1,7 +1,13 @@
+import { useState } from 'react'
+import ImageLightbox from './ImageLightbox'
+
 interface AvatarProps {
   name: string
   photoUrl: string | null
   size?: 'md' | 'lg'
+  /** Allow clicking a portrait to magnify it in a full-screen lightbox (do not enable inside a button/Link). */
+  zoomable?: boolean
+  subtitle?: string
 }
 
 function initials(name: string): string {
@@ -19,14 +25,42 @@ function initials(name: string): string {
  * Staff photo, shown only when the API returns one (consent recorded).
  * Otherwise a red-to-grey disc with initials, like the UAT icon circles.
  */
-export default function Avatar({ name, photoUrl, size = 'md' }: AvatarProps) {
+export default function Avatar({ name, photoUrl, size = 'md', zoomable = false, subtitle }: AvatarProps) {
+  const [open, setOpen] = useState(false)
   const box = size === 'lg' ? 'h-28 w-28 text-3xl' : 'h-16 w-16 text-xl'
+
   if (photoUrl) {
+    if (zoomable) {
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label={`Magnify photo of ${name}`}
+            className={`group relative ${box} shrink-0 cursor-pointer overflow-hidden rounded-full ring-2 ring-transparent transition-all hover:scale-105 hover:ring-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
+          >
+            <img
+              src={photoUrl}
+              alt={`Photo of ${name}`}
+              className="h-full w-full object-cover object-top"
+              loading="lazy"
+            />
+          </button>
+          <ImageLightbox
+            src={open ? photoUrl : null}
+            name={name}
+            subtitle={subtitle}
+            onClose={() => setOpen(false)}
+          />
+        </>
+      )
+    }
+
     return (
       <img
         src={photoUrl}
         alt={`Photo of ${name}`}
-        className={`${box} shrink-0 rounded-full object-cover`}
+        className={`${box} shrink-0 rounded-full object-cover object-top`}
         loading="lazy"
       />
     )

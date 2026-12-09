@@ -162,7 +162,7 @@ export default function Login() {
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
-                placeholder="e.g. UAT/CSC/2023/001 or admin@bassa.uat.com"
+                placeholder="e.g. UAT26/03/04/0001 or firstname.surname@student.uat.edu.ng"
                 required
                 value={identifier}
                 onChange={(event) => setIdentifier(event.target.value)}
@@ -195,11 +195,14 @@ export default function Login() {
                     id="matric-number"
                     type="text"
                     required
-                    placeholder="UAT/CSC/2024/015"
+                    placeholder="UAT26/03/04/0001"
                     value={matricNumber}
                     onChange={(event) => setMatricNumber(event.target.value)}
                     className={inputClass}
                   />
+                  <p className="mt-1 text-xs text-fg-muted">
+                    Format: UATYY/03/DEPT/0000 (01 BCH, 02 BIO, 03 CHM, 04 CSC, 05 MTH, 06 MCB, 07 PHY)
+                  </p>
                 </div>
                 <div>
                   <label htmlFor="student-level" className="mb-1.5 block font-semibold">
@@ -248,7 +251,7 @@ export default function Login() {
                   type="email"
                   inputMode="email"
                   autoComplete="email"
-                  placeholder="name@uat.edu.ng"
+                  placeholder="firstname.surname@student.uat.edu.ng"
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}

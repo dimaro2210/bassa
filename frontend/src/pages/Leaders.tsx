@@ -47,7 +47,12 @@ function CurrentLeaders() {
             {tenure ? (
               <>
                 <div className="flex items-center gap-4">
-                  <Avatar name={tenure.leader.full_name} photoUrl={tenure.leader.photo_url} />
+                  <Avatar
+                    name={tenure.leader.full_name}
+                    photoUrl={tenure.leader.photo_url}
+                    zoomable
+                    subtitle={[office.name, tenure.session_label, tenure.leader.department].filter(Boolean).join(' · ')}
+                  />
                   <div className="min-w-0">
                     <Link
                       to={`/leadership/students/people/${tenure.leader.id}`}
@@ -104,7 +109,12 @@ function PastLeaders() {
           <ul className="card divide-y divide-line">
             {tenures.map((tenure) => (
               <li key={tenure.id} className="flex items-center gap-4 p-4 sm:p-5">
-                <Avatar name={tenure.leader.full_name} photoUrl={tenure.leader.photo_url} />
+                <Avatar
+                  name={tenure.leader.full_name}
+                  photoUrl={tenure.leader.photo_url}
+                  zoomable
+                  subtitle={[tenure.office.name, tenure.session_label, tenure.leader.department].filter(Boolean).join(' · ')}
+                />
                 <div className="min-w-0 flex-1">
                   <Link
                     to={`/leadership/students/people/${tenure.leader.id}`}

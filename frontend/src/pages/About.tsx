@@ -57,7 +57,13 @@ export default function About() {
             <section aria-labelledby="dean" className="mb-14">
               <SectionHeading id="dean" title="Message from the Dean" align="left" />
               <figure className="card flex flex-col gap-6 p-6 sm:flex-row sm:p-10">
-                <Avatar name={profile.dean_name} photoUrl={profile.dean_photo_url} size="lg" />
+                <Avatar
+                  name={profile.dean_name}
+                  photoUrl={profile.dean_photo_url}
+                  size="lg"
+                  zoomable
+                  subtitle={`Dean, ${profile.name}`}
+                />
                 <div>
                   <Quote className="mb-2 text-uat-rose" size={ICON.xl} aria-hidden />
                   <blockquote className="max-w-prose text-lg leading-relaxed">{profile.dean_message}</blockquote>

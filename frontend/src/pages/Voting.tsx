@@ -798,7 +798,12 @@ export default function Voting() {
                                           <div>
                                             <div className="flex items-start justify-between gap-3">
                                               <div className="flex items-center gap-3">
-                                                <Avatar name={cand.full_name} photoUrl={cand.photo_url} />
+                                                <Avatar
+                                                  name={cand.full_name}
+                                                  photoUrl={cand.photo_url}
+                                                  zoomable
+                                                  subtitle={[cand.department_name || 'Faculty Candidate', cand.student_class, `CGPA ${cand.cgpa}`].join(' · ')}
+                                                />
                                                 <div>
                                                   <h4 className="font-bold text-white">{cand.full_name}</h4>
                                                   <p className="text-xs text-zinc-400">
@@ -1076,7 +1081,7 @@ export default function Voting() {
                     id="modal-identifier"
                     type="text"
                     required
-                    placeholder="UAT/CSC/2023/001"
+                    placeholder="e.g. UAT26/03/04/0001 or firstname.surname@student.uat.edu.ng"
                     value={authIdentifier}
                     onChange={(e) => setAuthIdentifier(e.target.value)}
                     className={inputClass}
@@ -1106,7 +1111,7 @@ export default function Voting() {
                         id="modal-reg-matric"
                         type="text"
                         required
-                        placeholder="UAT/CSC/2024/012"
+                        placeholder="UAT26/03/04/0001"
                         value={regMatric}
                         onChange={(e) => setRegMatric(e.target.value)}
                         className={inputClass}
@@ -1156,6 +1161,7 @@ export default function Voting() {
                       id="modal-reg-email"
                       type="email"
                       required
+                      placeholder="firstname.surname@student.uat.edu.ng"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       className={inputClass}
@@ -1288,7 +1294,7 @@ export default function Voting() {
                       id="app-matric"
                       type="text"
                       required
-                      placeholder="UAT/CSC/2023/001"
+                      placeholder="UAT26/03/04/0001"
                       value={appMatric}
                       onChange={(e) => setAppMatric(e.target.value)}
                       className={inputClass}

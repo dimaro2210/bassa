@@ -46,7 +46,13 @@ export default function LeaderProfile() {
         {data && (
           <article className="card p-6 sm:p-10">
             <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
-              <Avatar name={data.full_name} photoUrl={data.photo_url} size="lg" />
+              <Avatar
+                name={data.full_name}
+                photoUrl={data.photo_url}
+                size="lg"
+                zoomable
+                subtitle={[current ? current.office.name : 'BASSA Leader', data.level, data.department].filter(Boolean).join(' · ')}
+              />
               <div>
                 <h2 className="text-2xl font-bold text-success">{data.full_name}</h2>
                 {(data.level || data.department) && (

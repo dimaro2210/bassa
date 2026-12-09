@@ -63,7 +63,12 @@ export default function OfficeHistory() {
                         )}
                       </div>
                       <div className="mt-3 flex items-center gap-4">
-                        <Avatar name={tenure.leader.full_name} photoUrl={tenure.leader.photo_url} />
+                        <Avatar
+                          name={tenure.leader.full_name}
+                          photoUrl={tenure.leader.photo_url}
+                          zoomable
+                          subtitle={[data.name, tenure.session_label, tenure.leader.department].filter(Boolean).join(' · ')}
+                        />
                         <div className="min-w-0">
                           <Link
                             to={`/leadership/students/people/${tenure.leader.id}`}

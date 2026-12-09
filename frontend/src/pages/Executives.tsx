@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   History,
+  Maximize2,
   MessageCircle,
   Phone,
   Quote,
@@ -19,6 +20,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar'
+import ImageLightbox from '../components/ui/ImageLightbox'
 import PageHero from '../components/ui/PageHero'
 import SectionHeading from '../components/ui/SectionHeading'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
@@ -287,6 +289,19 @@ function ExecutiveSpotlightCard({
 
         <ConnectDropdown leader={tenure.leader} label="Contact" />
       </div>
+
+      {/* Quick link to Office History for Current President & Vice President */}
+      <div className="mt-2.5 flex items-center justify-between border-t border-line/70 px-1 pt-2.5">
+        <Link
+          to={`/leadership/students/people/${tenure.leader.id}`}
+          className="inline-flex min-h-11 items-center text-xs font-semibold text-fg-muted hover:text-link hover:underline"
+        >
+          Full Profile
+        </Link>
+        <Link to={`/leadership/students/${office.slug}`} className="link-underline text-xs sm:text-sm">
+          Office History <ArrowRight size={ICON.sm} aria-hidden />
+        </Link>
+      </div>
     </li>
   )
 }
@@ -379,6 +394,7 @@ function ExecutiveSpotlightModal({
 }) {
   const prefersReduced = useReducedMotion()
   const [direction, setDirection] = useState(1)
+  const [zoomPhoto, setZoomPhoto] = useState<string | null>(null)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const tenure = office.current
   const currentIndex = offices.findIndex((o) => o.slug === office.slug)
@@ -476,14 +492,25 @@ function ExecutiveSpotlightModal({
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: direction * -36 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="exec-photo-frame">
+              <div className="exec-photo-frame group relative">
                 {tenure.leader.photo_url ? (
-                  <img
-                    src={tenure.leader.photo_url}
-                    alt={tenure.leader.full_name}
-                    draggable={false}
-                    className="h-full w-full object-cover object-top"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setZoomPhoto(tenure.leader.photo_url)}
+                    aria-label={`Magnify photo of ${tenure.leader.full_name}`}
+                    className="block h-full w-full cursor-zoom-in focus-visible:outline-none"
+                  >
+                    <img
+                      src={tenure.leader.photo_url}
+                      alt={tenure.leader.full_name}
+                      draggable={false}
+                      className="h-full w-full object-cover object-top"
+                    />
+                    <span className="exec-pill absolute bottom-3 right-3 text-[11px] opacity-90 transition-opacity group-hover:opacity-100">
+                      <Maximize2 size={12} aria-hidden />
+                      Magnify
+                    </span>
+                  </button>
                 ) : (
                   <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-white">
                     <span className="text-6xl font-extrabold tracking-tight drop-shadow">
@@ -495,7 +522,7 @@ function ExecutiveSpotlightModal({
                   </div>
                 )}
 
-                <span className="exec-pill absolute left-3 top-3">
+                <span className="exec-pill pointer-events-none absolute left-3 top-3">
                   <Star size={13} className="fill-white text-white" aria-hidden />
                   {tenure.session_label}
                 </span>
@@ -546,12 +573,15 @@ function ExecutiveSpotlightModal({
             </motion.div>
           </AnimatePresence>
 
-          <div className="mt-3 flex items-center justify-between gap-3 border-t border-line px-1 pt-3">
-            <div className="text-xs font-medium text-fg-muted">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line px-1 pt-3">
+            <div className="flex items-center gap-3 text-xs font-medium text-fg-muted">
+              <Link to={`/leadership/students/${office.slug}`} className="link-underline text-xs">
+                Office History <ArrowRight size={13} aria-hidden />
+              </Link>
               {total > 1 && (
                 <span>
                   {currentIndex + 1} / {total}
-                  <span className="ml-2 md:hidden">· Swipe left or right</span>
+                  <span className="ml-2 md:hidden">· Swipe</span>
                 </span>
               )}
             </div>
@@ -577,6 +607,12 @@ function ExecutiveSpotlightModal({
           </button>
         )}
       </div>
+      <ImageLightbox
+        src={zoomPhoto}
+        name={tenure.leader.full_name}
+        subtitle={[office.name, tenure.leader.level, tenure.leader.department].filter(Boolean).join(' · ')}
+        onClose={() => setZoomPhoto(null)}
+      />
     </div>
   )
 }
@@ -633,11 +669,26 @@ export default function Executives() {
           {leadOffices.length > 0 && (
             <section className="exec-stage px-4 py-12 sm:px-8 sm:py-16">
               <div className="mx-auto max-w-[1100px]">
-                <SectionHeading
-                  title="Executive Leadership"
-                  subtitle="Leading the association and representing students before Faculty management"
-                  align="left"
-                />
+                <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <h2 className="text-3xl font-bold tracking-tight text-heading sm:text-4xl">
+                      Executive Leadership
+                    </h2>
+                    <p className="mt-2 max-w-2xl text-fg-muted">
+                      Leading the association and representing students before Faculty management
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    <Link to="/leadership/students?view=past" className="btn-outline px-4 py-2 text-sm">
+                      <History size={ICON.sm} aria-hidden />
+                      Past Executives
+                    </Link>
+                    <Link to="/leadership/students/president" className="btn-maroon px-4 py-2 text-sm">
+                      Office History
+                      <ArrowRight size={ICON.sm} aria-hidden />
+                    </Link>
+                  </div>
+                </div>
                 <ul className="mx-auto grid max-w-[820px] gap-8 sm:grid-cols-2">
                   {leadOffices.map((office) => (
                     <ExecutiveSpotlightCard

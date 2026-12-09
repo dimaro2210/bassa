@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ExternalLink,
   GraduationCap,
+  Maximize2,
   MessageCircle,
   MessageSquarePlus,
   Phone,
@@ -19,6 +20,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import ImageLightbox from '../components/ui/ImageLightbox'
 import PageHero from '../components/ui/PageHero'
 import SectionHeading from '../components/ui/SectionHeading'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
@@ -166,6 +168,7 @@ function AlumniSpotlightModal({
 }) {
   const prefersReduced = useReducedMotion()
   const [direction, setDirection] = useState(1)
+  const [zoomPhoto, setZoomPhoto] = useState<string | null>(null)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const currentIndex = alumniList.findIndex((item) => item.id === person.id)
   const total = alumniList.length
@@ -257,14 +260,25 @@ function AlumniSpotlightModal({
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: direction * -36 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="exec-photo-frame">
+              <div className="exec-photo-frame group relative">
                 {person.photo_url ? (
-                  <img
-                    src={person.photo_url}
-                    alt={person.full_name}
-                    draggable={false}
-                    className="h-full w-full object-cover object-top"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setZoomPhoto(person.photo_url)}
+                    aria-label={`Magnify photo of ${person.full_name}`}
+                    className="block h-full w-full cursor-zoom-in focus-visible:outline-none"
+                  >
+                    <img
+                      src={person.photo_url}
+                      alt={person.full_name}
+                      draggable={false}
+                      className="h-full w-full object-cover object-top"
+                    />
+                    <span className="exec-pill absolute bottom-3 right-3 text-[11px] opacity-90 transition-opacity group-hover:opacity-100">
+                      <Maximize2 size={12} aria-hidden />
+                      Magnify
+                    </span>
+                  </button>
                 ) : (
                   <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center text-white">
                     <span className="text-6xl font-extrabold tracking-tight drop-shadow">
@@ -276,7 +290,7 @@ function AlumniSpotlightModal({
                   </div>
                 )}
 
-                <span className="exec-pill absolute left-3 top-3">
+                <span className="exec-pill pointer-events-none absolute left-3 top-3">
                   <Star size={13} className="fill-white text-white" aria-hidden />
                   Class of {person.graduation_year}
                 </span>
@@ -364,6 +378,12 @@ function AlumniSpotlightModal({
           </button>
         )}
       </div>
+      <ImageLightbox
+        src={zoomPhoto}
+        name={person.full_name}
+        subtitle={[person.former_office || person.current_role, person.department?.name].filter(Boolean).join(' · ')}
+        onClose={() => setZoomPhoto(null)}
+      />
     </div>
   )
 }

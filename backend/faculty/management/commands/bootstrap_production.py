@@ -12,13 +12,31 @@ import shutil
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from accounts.models import StudentProfile
+from accounts.roles import STUDENT
 from faculty.models import Department
 from leadership import services
 from leadership.models import Alumnus, Leader, Office, Tenure
+
+PAST_LEADER_META = {
+    "Akwirorogbr Oghenemaro Jude": {
+        "dept_slug": "biochemistry",
+        "photo_file": "",
+    },
+    "Jennifer Chiamaka Chukwuma": {
+        "dept_slug": "microbiology",
+        "photo_file": "jennifer-chiamaka-chukwuma.jpg",
+    },
+    "Comr. Ehnomen Wealth Enogholase": {
+        "dept_slug": "computer-science",
+        "photo_file": "",
+    },
+}
 
 PAST_TENURES = [
     (
@@ -66,6 +84,7 @@ PAST_TENURES = [
 PAST_PRESIDENT_ALUMNI = [
     {
         "full_name": "Akwirorogbr Oghenemaro Jude",
+        "dept_slug": "biochemistry",
         "graduation_year": 2026,
         "current_role": "Past BASSA President (2025/2026)",
         "organization": "Faculty of Basic & Applied Sciences",
@@ -73,9 +92,11 @@ PAST_PRESIDENT_ALUMNI = [
         "advice": "Lead with consistency—every role you serve prepares you for greater responsibility.",
         "phone": "+234 701 237 2891",
         "whatsapp": "+234 701 237 2891",
+        "photo_file": "",
     },
     {
         "full_name": "Jennifer Chiamaka Chukwuma",
+        "dept_slug": "microbiology",
         "graduation_year": 2025,
         "current_role": "Past BASSA President (2024/2025)",
         "organization": "Faculty of Basic & Applied Sciences",
@@ -83,9 +104,11 @@ PAST_PRESIDENT_ALUMNI = [
         "advice": "Build others up as you serve; strong leadership outlives every academic session.",
         "phone": "+234 706 578 1681",
         "whatsapp": "+234 706 578 1681",
+        "photo_file": "jennifer-chiamaka-chukwuma.jpg",
     },
     {
         "full_name": "Comr. Ehnomen Wealth Enogholase",
+        "dept_slug": "computer-science",
         "graduation_year": 2024,
         "current_role": "Past BASSA President (2023/2024)",
         "organization": "Faculty of Basic & Applied Sciences",
@@ -93,6 +116,7 @@ PAST_PRESIDENT_ALUMNI = [
         "advice": "Stay committed to service and integrity across every season of university life.",
         "phone": "+234 808 423 7129",
         "whatsapp": "+234 808 423 7129",
+        "photo_file": "",
     },
 ]
 
@@ -267,6 +291,7 @@ class Command(BaseCommand):
         self._sync_executives()
         self._sync_past_presidents_and_alumni()
         call_command("seed_elections")
+        self._ensure_demo_student()
         self._ensure_env_superuser()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
 
@@ -358,18 +383,59 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def _sync_past_presidents_and_alumni(self):
+        assets_dir = Path(settings.BASE_DIR) / "leadership" / "seed_assets" / "leaders"
+        media_leaders_dir = Path(settings.MEDIA_ROOT) / "leaders"
+        media_alumni_dir = Path(settings.MEDIA_ROOT) / "alumni"
+        media_leaders_dir.mkdir(parents=True, exist_ok=True)
+        media_alumni_dir.mkdir(parents=True, exist_ok=True)
+        departments = {d.slug: d for d in Department.objects.all()}
+
         for office_slug, session_label, full_name, phone, whatsapp, philosophy in PAST_TENURES:
             office = Office.objects.filter(slug=office_slug).first()
             if office is None:
                 continue
+
+            meta = PAST_LEADER_META.get(full_name, {})
+            dept = departments.get(meta.get("dept_slug", ""))
+            photo_file = meta.get("photo_file", "")
+
+            if photo_file:
+                src_photo = assets_dir / photo_file
+                dest_leader_photo = media_leaders_dir / photo_file
+                if src_photo.exists() and not dest_leader_photo.exists():
+                    shutil.copy2(src_photo, dest_leader_photo)
+
             leader, created = Leader.objects.get_or_create(
                 full_name=full_name,
-                defaults={"phone": phone, "whatsapp": whatsapp},
+                defaults={
+                    "phone": phone,
+                    "whatsapp": whatsapp,
+                    "department": dept,
+                    "photo": f"leaders/{photo_file}" if photo_file else "",
+                    "photo_consent": bool(photo_file),
+                },
             )
-            if not created and (leader.phone != phone or leader.whatsapp != whatsapp):
-                leader.phone = phone
-                leader.whatsapp = whatsapp
-                leader.save(update_fields=["phone", "whatsapp"])
+            if not created:
+                changed = []
+                if leader.phone != phone:
+                    leader.phone = phone
+                    changed.append("phone")
+                if leader.whatsapp != whatsapp:
+                    leader.whatsapp = whatsapp
+                    changed.append("whatsapp")
+                if dept and leader.department_id != dept.id:
+                    leader.department = dept
+                    changed.append("department")
+                if photo_file and (
+                    not leader.photo or not (media_leaders_dir / Path(str(leader.photo)).name).exists()
+                ):
+                    leader.photo = f"leaders/{photo_file}"
+                    changed.append("photo")
+                if photo_file and not leader.photo_consent:
+                    leader.photo_consent = True
+                    changed.append("photo_consent")
+                if changed:
+                    leader.save(update_fields=changed)
 
             tenure = Tenure.objects.filter(office=office, session_label=session_label).first()
             if tenure is not None:
@@ -390,21 +456,67 @@ class Command(BaseCommand):
         ).delete()
 
         for entry in PAST_PRESIDENT_ALUMNI:
+            dept = departments.get(entry.get("dept_slug", ""))
+            photo_file = entry.get("photo_file", "")
+            defaults = {
+                "department": dept,
+                "graduation_year": entry["graduation_year"],
+                "current_role": entry["current_role"],
+                "organization": entry["organization"],
+                "former_office": entry["former_office"],
+                "advice": entry["advice"],
+                "phone": entry["phone"],
+                "whatsapp": entry["whatsapp"],
+                "is_featured": True,
+                "is_published": True,
+                "is_sample": False,
+            }
+            if photo_file:
+                src_photo = assets_dir / photo_file
+                dest_alumni_photo = media_alumni_dir / photo_file
+                if src_photo.exists() and not dest_alumni_photo.exists():
+                    shutil.copy2(src_photo, dest_alumni_photo)
+                defaults["photo"] = f"alumni/{photo_file}"
+                defaults["photo_consent"] = True
+
             Alumnus.objects.update_or_create(
                 full_name=entry["full_name"],
-                defaults={
-                    "graduation_year": entry["graduation_year"],
-                    "current_role": entry["current_role"],
-                    "organization": entry["organization"],
-                    "former_office": entry["former_office"],
-                    "advice": entry["advice"],
-                    "phone": entry["phone"],
-                    "whatsapp": entry["whatsapp"],
-                    "is_featured": True,
-                    "is_published": True,
-                    "is_sample": False,
-                },
+                defaults=defaults,
             )
+
+    def _ensure_demo_student(self):
+        User = get_user_model()
+        email = "adaeze.okafor@student.uat.edu.ng"
+        cs_dept = Department.objects.filter(slug="computer-science").first()
+        student_group = Group.objects.filter(name=STUDENT).first()
+        user = User.objects.filter(username="demo-student").first() or User.objects.filter(email=email).first()
+        if user is None:
+            user = User.objects.create_user(
+                username="demo-student",
+                email=email,
+                first_name="Adaeze",
+                last_name="Okafor",
+                password="DemoStudent!2026",
+            )
+        else:
+            user.email = email
+            user.first_name = "Adaeze"
+            user.last_name = "Okafor"
+            user.is_staff = False
+            user.is_superuser = False
+            user.is_active = True
+            user.set_password("DemoStudent!2026")
+            user.save()
+        if student_group and not user.groups.filter(pk=student_group.pk).exists():
+            user.groups.add(student_group)
+        StudentProfile.objects.update_or_create(
+            user=user,
+            defaults={
+                "matric_number": "UAT26/03/04/0001",
+                "department": cs_dept,
+                "level": "100L",
+            },
+        )
 
     def _ensure_env_superuser(self):
         email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "").strip()

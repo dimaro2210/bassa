@@ -26,13 +26,13 @@ import { ICON } from '../lib/icons'
 
 const quickAccessCards: TiltStackCard[] = [
   {
-    title: 'Start Here',
-    kicker: 'New Students · Week 1',
-    description: 'New to the Faculty? Five short steps to find your way in your first week.',
+    title: 'Student Hub',
+    kicker: 'Downloads · Portal · IT Defense',
+    description: 'Download portal slides & guides, watch video walkthroughs, and learn from past IT & SIWES defense students.',
     image: '/images/uat_studt2.webp',
     alt: 'University of Africa students on campus',
-    tags: ['Orientation', '5-Step Checklist', 'Freshers'],
-    cta: 'Begin the Checklist',
+    tags: ['Download Point', 'Slides & Videos', 'IT Defense'],
+    cta: 'Open Student Hub',
     href: '/start',
     accent: '#74d39d',
   },
@@ -369,7 +369,7 @@ function Announcements() {
                   <div className="flex flex-1 flex-col justify-between px-3 pb-2.5 pt-4">
                     <div>
                       <div className="flex items-start justify-between gap-3">
-                        <h3 className="text-lg font-bold leading-snug tracking-tight text-white">
+                        <h3 className="text-lg font-bold leading-snug tracking-tight text-fg">
                           {item.title}
                         </h3>
                         <button
@@ -382,7 +382,7 @@ function Announcements() {
                         </button>
                       </div>
 
-                      <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-zinc-400">
+                      <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-fg-muted">
                         {item.body}
                       </p>
                     </div>
@@ -395,7 +395,7 @@ function Announcements() {
                             {tag}
                           </span>
                         ))}
-                        <span aria-hidden className="px-0.5 text-xs text-white/20">
+                        <span aria-hidden className="px-0.5 text-xs text-fg-muted/40">
                           |
                         </span>
                         <span className="ui-notice-chip">Official</span>
@@ -408,7 +408,7 @@ function Announcements() {
                             <CalendarDays size={12} aria-hidden />
                             <time dateTime={item.published_at}>{meta.shortDate}</time>
                           </span>
-                          <span aria-hidden className="text-xs text-white/20">
+                          <span aria-hidden className="text-xs text-fg-muted/40">
                             |
                           </span>
                           <span className="ui-notice-chip">

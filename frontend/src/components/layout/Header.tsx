@@ -1,9 +1,9 @@
-import { CircleUser, LogIn, Menu, Search } from 'lucide-react'
+import { CircleUser, LogIn, Menu, Moon, Search, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { firstName, useAuth } from '../../lib/useAuth'
 import { ICON } from '../../lib/icons'
-import { useDataSaver } from '../../lib/storage'
+import { useDataSaver, useTheme } from '../../lib/storage'
 import Logo from '../brand/Logo'
 import { primaryNav } from './navigation'
 
@@ -21,6 +21,7 @@ const iconButton =
 export default function Header({ onOpenMenu }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false)
   const name = firstName(useAuth().me)
+  const [theme, setTheme] = useTheme()
   // Applies the saved data saver class to <html> on every page.
   useDataSaver()
 
@@ -57,6 +58,15 @@ export default function Header({ onOpenMenu }: HeaderProps) {
         </nav>
 
         <div className="flex items-center gap-1 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            className={iconButton}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          >
+            {theme === 'dark' ? <Sun size={ICON.lg} aria-hidden /> : <Moon size={ICON.lg} aria-hidden />}
+          </button>
           <Link to="/search" className={iconButton} aria-label="Search">
             <Search size={ICON.lg} aria-hidden />
           </Link>

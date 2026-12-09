@@ -1,5 +1,6 @@
 import { ArrowUpRight, Eye, Mail, Quote, Target } from 'lucide-react'
 import Avatar from '../components/ui/Avatar'
+import EmailBassaForm from '../components/ui/EmailBassaForm'
 import PageHero from '../components/ui/PageHero'
 import SectionHeading from '../components/ui/SectionHeading'
 import ShareButton from '../components/ui/ShareButton'
@@ -136,6 +137,9 @@ export default function About() {
                   </div>
                   <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
                 </a>
+              </div>
+              <div className="mt-8">
+                <EmailBassaForm title="Email the Faculty Directly" />
               </div>
             </section>
 

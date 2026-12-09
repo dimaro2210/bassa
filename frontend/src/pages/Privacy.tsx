@@ -58,7 +58,7 @@ const DATA_MAP = [
 
 const ON_DEVICE = [
   'A session cookie and a security (CSRF) cookie, only while you use the site or stay logged in.',
-  'Your Start Here checklist progress and your Data Saver choice, saved in your browser only.',
+  'Your Student Hub checklist progress, Light/Dark theme, and Data Saver choice, saved in your browser only.',
   'Whether you closed the scam warning, for this browser session only.',
 ]
 

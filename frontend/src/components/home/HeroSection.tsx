@@ -22,10 +22,10 @@ const heroSlides: HeroSlide[] = [
   },
   {
     id: 'guides',
-    eyebrow: 'Start Here · Portal Guides',
+    eyebrow: 'Student Hub · Portal Mastery',
     headingLine1: 'Register Fast.',
     headingLine2: 'Zero Confusion.',
-    body: 'Follow the first-week student checklist and step-by-step guides for course registration, fees, and checking results.',
+    body: 'Download portal slides, watch video walkthroughs, pay Faculty dues only on the UAT portal, and prepare for IT Defense.',
   },
   {
     id: 'voice',
@@ -46,8 +46,8 @@ const heroSlides: HeroSlide[] = [
 const ctaLinks = [
   {
     to: '/start',
-    label: 'Start Here',
-    description: 'New student? Begin your first week',
+    label: 'Student Hub',
+    description: 'Downloads, portal slides, videos & IT defense',
     icon: ArrowRight,
     primary: true,
   },

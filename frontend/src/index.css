@@ -39,11 +39,11 @@
 
 /* ---------- 2. Semantic tokens, light (default) ---------- */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   --canvas: var(--uat-mint-50); /* page background */
   --card: #ffffff; /* cards, header, tab bar, inputs */
-  --card-border: transparent;
+  --card-border: #e5ebe8;
   --sunken-from: var(--uat-mist-50); /* grey section gradient */
   --sunken-to: var(--uat-mist-200);
   --line: var(--uat-mist-200); /* dividers, tracks, skeletons */
@@ -63,28 +63,27 @@
   --shadow-strength: 1;
 }
 
-/* ---------- 2b. Semantic tokens, dark (follows the system setting) ---------- */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #0e1613;
-    --card: #17211d;
-    --card-border: #26332d;
-    --sunken-from: #111a16;
-    --sunken-to: #16211c;
-    --line: #2a3832;
-    --fg: #e8ecea; /* 14.6:1 on card */
-    --fg-muted: #aeb9b4; /* 8.4:1 on card */
-    --heading: #f4a093; /* 8.1:1 on card */
-    --link: #8cbcea; /* 8.2:1 on card */
-    --link-hover: #b4d4f3;
-    --success: #74d39d; /* 9.6:1 on card */
-    --brand: #4fb383;
-    --brand-strong: var(--uat-green-600);
-    --wordmark: #5cc08f; /* 7.4:1 on card */
-    --signal: #ff8a8a; /* 7.0:1 on card */
-    --focus: #8cbcea;
-    --shadow-strength: 2.5;
-  }
+/* ---------- 2b. Semantic tokens, dark (user-selectable toggle) ---------- */
+html.dark {
+  color-scheme: dark;
+  --canvas: #0e1613;
+  --card: #17211d;
+  --card-border: #26332d;
+  --sunken-from: #111a16;
+  --sunken-to: #16211c;
+  --line: #2a3832;
+  --fg: #e8ecea; /* 14.6:1 on card */
+  --fg-muted: #aeb9b4; /* 8.4:1 on card */
+  --heading: #f4a093; /* 8.1:1 on card */
+  --link: #8cbcea; /* 8.2:1 on card */
+  --link-hover: #b4d4f3;
+  --success: #74d39d; /* 9.6:1 on card */
+  --brand: #4fb383;
+  --brand-strong: var(--uat-green-600);
+  --wordmark: #5cc08f; /* 7.4:1 on card */
+  --signal: #ff8a8a; /* 7.0:1 on card */
+  --focus: #8cbcea;
+  --shadow-strength: 2.5;
 }
 
 /* Increased contrast: push secondary text and lines further. */
@@ -261,10 +260,8 @@
     @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-[transform,opacity] duration-150 hover:-translate-y-0.5 active:translate-y-0;
     background: #1b1b1e;
   }
-  @media (prefers-color-scheme: dark) {
-    .btn-connect {
-      background: var(--uat-maroon-700);
-    }
+  html.dark .btn-connect {
+    background: var(--uat-maroon-700);
   }
 
   /* UAT card: white, 20px radius, soft shadow, shine sweep on hover. */
@@ -371,12 +368,10 @@
     flex-direction: column;
     border-radius: 28px;
     padding: 10px;
-    background: linear-gradient(180deg, #17191d 0%, #0d0e11 100%);
-    color: #f4f5f7;
-    border: 1px solid rgb(255 255 255 / 0.12);
-    box-shadow:
-      0 24px 60px -22px rgb(0 0 0 / 0.65),
-      0 1px 0 rgb(255 255 255 / 0.08) inset;
+    background: var(--card);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
     transition:
       transform 0.28s var(--ease-standard),
       box-shadow 0.28s var(--ease-standard),
@@ -384,6 +379,17 @@
   }
   .ui-notice-card:hover {
     transform: translateY(-6px);
+    box-shadow: var(--shadow-card-hover);
+  }
+  html.dark .ui-notice-card {
+    background: linear-gradient(180deg, #17191d 0%, #0d0e11 100%);
+    color: #f4f5f7;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow:
+      0 24px 60px -22px rgb(0 0 0 / 0.65),
+      0 1px 0 rgb(255 255 255 / 0.08) inset;
+  }
+  html.dark .ui-notice-card:hover {
     border-color: rgb(255 255 255 / 0.24);
     box-shadow:
       0 30px 70px -20px rgb(0 0 0 / 0.78),
@@ -426,19 +432,31 @@
     min-width: 44px;
     min-height: 36px;
     border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 0.16);
-    background: rgb(255 255 255 / 0.05);
-    color: rgb(255 255 255 / 0.85);
+    border: 1px solid var(--line);
+    background: var(--canvas);
+    color: var(--fg);
     transition:
       background-color 0.2s,
       border-color 0.2s,
       transform 0.2s;
   }
   .ui-notice-icon-pill:hover {
+    border-color: var(--link);
+    color: var(--link);
+  }
+  html.dark .ui-notice-icon-pill {
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background: rgb(255 255 255 / 0.05);
+    color: rgb(255 255 255 / 0.85);
+  }
+  html.dark .ui-notice-icon-pill:hover {
     background: rgb(255 255 255 / 0.14);
     border-color: rgb(255 255 255 / 0.3);
   }
   .ui-notice-divider {
+    border-top: 1px solid var(--line);
+  }
+  html.dark .ui-notice-divider {
     border-top: 1px solid rgb(255 255 255 / 0.1);
   }
   .ui-notice-chip {
@@ -446,12 +464,17 @@
     align-items: center;
     gap: 5px;
     border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 0.12);
-    background: rgb(255 255 255 / 0.06);
+    border: 1px solid var(--line);
+    background: var(--canvas);
     padding: 5px 11px;
     font-size: 11px;
     font-weight: 500;
     line-height: 1.2;
+    color: var(--fg-muted);
+  }
+  html.dark .ui-notice-chip {
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.06);
     color: #d4d8df;
   }
   .ui-notice-cta {
@@ -460,18 +483,28 @@
     gap: 7px;
     min-height: 44px;
     border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 0.2);
-    background: rgb(255 255 255 / 0.07);
+    border: 1px solid var(--link);
+    background: var(--canvas);
     padding: 8px 15px;
     font-size: 12px;
     font-weight: 600;
-    color: #ffffff;
+    color: var(--link);
     transition:
       background-color 0.2s,
       border-color 0.2s,
       transform 0.2s;
   }
   .ui-notice-cta:hover {
+    background: var(--link);
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+  html.dark .ui-notice-cta {
+    border: 1px solid rgb(255 255 255 / 0.2);
+    background: rgb(255 255 255 / 0.07);
+    color: #ffffff;
+  }
+  html.dark .ui-notice-cta:hover {
     background: rgb(255 255 255 / 0.16);
     border-color: rgb(255 255 255 / 0.36);
     transform: translateY(-1px);

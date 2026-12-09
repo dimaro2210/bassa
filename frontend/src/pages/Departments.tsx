@@ -129,7 +129,7 @@ export default function Departments() {
                     <div className="flex flex-1 flex-col justify-between px-3 pb-2.5 pt-4">
                       <div>
                         <div className="flex items-start justify-between gap-3">
-                          <h2 className="text-lg font-bold leading-snug tracking-tight text-white">
+                          <h2 className="text-lg font-bold leading-snug tracking-tight text-fg">
                             <Link to={detailUrl} className="hover:underline">
                               {department.name}
                             </Link>
@@ -143,7 +143,7 @@ export default function Departments() {
                           </Link>
                         </div>
 
-                        <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-zinc-400">
+                        <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-fg-muted">
                           {department.short_description}
                         </p>
                       </div>
@@ -153,7 +153,7 @@ export default function Departments() {
                         <div className="ui-notice-divider flex flex-wrap items-center gap-1.5 pt-3">
                           <span className="ui-notice-chip">B.Sc.</span>
                           <span className="ui-notice-chip">{meta.trackTag}</span>
-                          <span aria-hidden className="px-0.5 text-xs text-white/20">
+                          <span aria-hidden className="px-0.5 text-xs text-fg-muted/40">
                             |
                           </span>
                           <span className="ui-notice-chip max-w-[180px] truncate">{meta.hodTag}</span>

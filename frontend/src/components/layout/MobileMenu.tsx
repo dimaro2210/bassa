@@ -1,8 +1,9 @@
-import { CircleUser, X } from 'lucide-react'
+import { CircleUser, Moon, Sun, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { firstName, useAuth } from '../../lib/useAuth'
 import { ICON } from '../../lib/icons'
+import { useTheme } from '../../lib/storage'
 import DataSaverSwitch from '../ui/DataSaverSwitch'
 import { fullNav } from './navigation'
 import type { NavItem } from './navigation'
@@ -20,6 +21,7 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const { me } = useAuth()
+  const [theme, setTheme] = useTheme()
   const name = firstName(me)
   // Signed in: the last item becomes the account page instead of Log In.
   const items: NavItem[] = name
@@ -98,7 +100,17 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
             </li>
           ))}
         </ul>
-        <div className="mt-6 border-t border-white/25 pt-4">
+        <div className="mt-6 space-y-4 border-t border-white/25 pt-4">
+          <button
+            type="button"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            className="flex min-h-11 w-full items-center justify-between gap-4 rounded-xl px-1 text-left font-semibold text-white transition-colors hover:bg-white/10"
+          >
+            <span className="flex items-center gap-3">
+              {theme === 'dark' ? <Sun size={ICON.md} aria-hidden /> : <Moon size={ICON.md} aria-hidden />}
+              <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+            </span>
+          </button>
           <DataSaverSwitch />
         </div>
       </nav>

@@ -14,7 +14,7 @@ const footerColumns = [
   {
     title: 'Faculty',
     links: [
-      { to: '/start', label: 'Start Here' },
+      { to: '/start', label: 'Student Hub' },
       { to: '/about', label: 'About the Faculty' },
       { to: '/departments', label: 'Departments' },
       { to: '/leadership/staff', label: 'Staff Directory' },

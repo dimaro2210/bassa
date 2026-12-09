@@ -62,9 +62,9 @@ export default function Search() {
           <EmptyState title={`No results for "${data.query}".`}>
             New here? Try the{' '}
             <Link to="/start" className="font-semibold text-link underline">
-              Start Here
+              Student Hub
             </Link>{' '}
-            checklist.
+            resources.
           </EmptyState>
         )}
 

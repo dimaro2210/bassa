@@ -27,7 +27,7 @@ export interface NavItem {
 /** Desktop header links. */
 export const primaryNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
-  { to: '/start', label: 'Start Here', icon: Sparkles },
+  { to: '/start', label: 'Student Hub', icon: Sparkles },
   { to: '/departments', label: 'Departments', icon: Building2 },
   { to: '/executives', label: 'Executives', icon: UserRound },
   { to: '/voting', label: 'Voting', icon: Vote },
@@ -46,7 +46,7 @@ export const tabNav: NavItem[] = [
 /** Everything, shown in the full-screen menu. */
 export const fullNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
-  { to: '/start', label: 'Start Here', icon: Sparkles },
+  { to: '/start', label: 'Student Hub', icon: Sparkles },
   { to: '/about', label: 'About', icon: Info },
   { to: '/departments', label: 'Departments', icon: Building2 },
   { to: '/executives', label: 'Current Executives', icon: UserRound },

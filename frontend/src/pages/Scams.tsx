@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero'
+import DuesDisclaimer from '../components/ui/DuesDisclaimer'
 import SectionHeading from '../components/ui/SectionHeading'
 import ShareButton from '../components/ui/ShareButton'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
@@ -169,6 +170,9 @@ export default function Scams() {
       />
 
       <div className="mx-auto max-w-[1100px] px-4 py-12 sm:py-16">
+        <div className="mb-8">
+          <DuesDisclaimer />
+        </div>
         <div className="card mb-16 flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
           <span className="icon-disc h-16 w-16">
             <ShieldCheck size={ICON.xl} aria-hidden />

@@ -12,6 +12,7 @@ import {
   Landmark,
   Lock,
   LogIn,
+  Megaphone,
   ShieldCheck,
   UserCheck,
   Users,
@@ -22,6 +23,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar'
+import DuesDisclaimer from '../components/ui/DuesDisclaimer'
 import PageHero from '../components/ui/PageHero'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import { ApiError, apiGet, apiPost, apiPostForm, useApi } from '../lib/api'
@@ -469,7 +471,10 @@ export default function Voting() {
         </div>
       </section>
 
-      {/* Top Portal Tabs */}
+      {/* Official Faculty Dues Payment Disclaimer */}
+      <DuesDisclaimer compact />
+
+      {/* Top Portal Tabs + Student Voice Quick Link */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="inline-flex rounded-2xl border border-line bg-card p-1.5 shadow-card">
           <button
@@ -492,16 +497,62 @@ export default function Voting() {
           </button>
         </div>
 
-        {hub?.config && (
-          <div className="flex items-center gap-2 rounded-2xl border border-line bg-card px-4 py-2 text-xs text-fg-muted shadow-card">
-            <Landmark size={15} className="shrink-0 text-heading" aria-hidden />
-            <span>
-              Faculty Account: <strong className="text-fg">{hub.config.faculty_bank_name}</strong> ·{' '}
-              {hub.config.faculty_account_number}
-            </span>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/voice?category=COMPLAINT&ref=voting"
+            className="btn-outline px-4 py-2 text-xs sm:text-sm"
+          >
+            <Megaphone size={15} aria-hidden />
+            Student Voice (Complaints &amp; Feedback)
+          </Link>
+          {hub?.config && (
+            <div className="flex items-center gap-2 rounded-2xl border border-line bg-card px-4 py-2 text-xs text-fg-muted shadow-card">
+              <Landmark size={15} className="shrink-0 text-heading" aria-hidden />
+              <span>
+                Nomination Fee Account: <strong className="text-fg">{hub.config.faculty_bank_name}</strong> ·{' '}
+                {hub.config.faculty_account_number}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
+
+      {!me?.authenticated && (
+        <div
+          role="region"
+          aria-label="Voter login reminder"
+          className="flex flex-col gap-3 rounded-[24px] border-2 border-brand/40 bg-card p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        >
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-strong text-white">
+              <Lock size={18} aria-hidden />
+            </span>
+            <div>
+              <p className="font-bold text-heading">Please Log In Before Casting Your Vote</p>
+              <p className="text-xs text-fg-muted sm:text-sm">
+                Students must authenticate with their UAT Matric Number to vote once per office, submit nomination forms, or post on Student Voice.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('login')
+                setAuthModalOpen(true)
+              }}
+              className="btn-maroon px-5 py-2 text-xs sm:text-sm"
+            >
+              <LogIn size={15} aria-hidden />
+              Log In to Vote
+            </button>
+            <Link to="/voice?category=COMPLAINT&ref=voting" className="btn-outline px-4 py-2 text-xs sm:text-sm">
+              <Megaphone size={15} aria-hidden />
+              Student Voice
+            </Link>
+          </div>
+        </div>
+      )}
 
       {activeTab === 'elections' ? (
         <section
@@ -559,10 +610,10 @@ export default function Voting() {
                         <div className="flex flex-1 flex-col justify-between px-3 pb-2.5 pt-4">
                           <div>
                             <div className="flex items-start justify-between gap-3">
-                              <h3 className="text-lg font-bold text-white">{el.title}</h3>
+                              <h3 className="text-lg font-bold text-fg">{el.title}</h3>
                               <span className="ui-notice-chip shrink-0">{el.session_label}</span>
                             </div>
-                            <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                            <p className="mt-2 text-sm leading-relaxed text-fg-muted">
                               {el.description || meta.desc}
                             </p>
                           </div>
@@ -683,7 +734,7 @@ export default function Voting() {
                                   </span>
                                 </div>
                                 <div className="flex flex-1 flex-col justify-between p-3">
-                                  <p className="line-clamp-2 text-xs text-zinc-400">{dept.short_description}</p>
+                                  <p className="line-clamp-2 text-xs text-fg-muted">{dept.short_description}</p>
                                   <div className="ui-notice-divider mt-3 flex items-center justify-between pt-3">
                                     <span className="ui-notice-chip">{deptPositions.length} offices</span>
                                     <button
@@ -717,12 +768,12 @@ export default function Voting() {
                             return (
                               <article
                                 key={position.id}
-                                className="rounded-[28px] border border-white/15 bg-zinc-950/90 p-5 text-white shadow-card sm:p-7"
+                                className="rounded-[28px] border border-line bg-card p-5 text-fg shadow-card sm:p-7"
                               >
-                                <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between">
                                   <div>
                                     <div className="flex flex-wrap items-center gap-2">
-                                      <h3 className="text-xl font-bold text-white sm:text-2xl">
+                                      <h3 className="text-xl font-bold text-heading sm:text-2xl">
                                         {position.title}
                                       </h3>
                                       <span className="ui-notice-chip">Min CGPA {position.min_cgpa}</span>
@@ -731,7 +782,7 @@ export default function Voting() {
                                         Form: {formatNaira(position.form_fee_naira)}
                                       </span>
                                     </div>
-                                    <p className="mt-1.5 text-sm text-zinc-400">{position.description}</p>
+                                    <p className="mt-1.5 text-sm text-fg-muted">{position.description}</p>
                                   </div>
 
                                   <div className="flex flex-wrap items-center gap-2.5">
@@ -757,8 +808,8 @@ export default function Voting() {
                                     role="status"
                                     className={`mt-4 rounded-xl border px-4 py-2.5 text-sm font-medium ${
                                       feedback.error
-                                        ? 'border-red-400/40 bg-red-950/50 text-red-200'
-                                        : 'border-emerald-400/40 bg-emerald-950/50 text-emerald-200'
+                                        ? 'border-signal/40 bg-signal/10 text-signal'
+                                        : 'border-success/40 bg-brand/10 text-success'
                                     }`}
                                   >
                                     {feedback.message}
@@ -766,14 +817,14 @@ export default function Voting() {
                                 )}
 
                                 {hasVoted && (
-                                  <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-200">
+                                  <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-success/30 bg-brand/15 px-3.5 py-1.5 text-xs font-semibold text-success">
                                     <Lock size={13} aria-hidden />
                                     Ballot locked: you have already cast your single vote for {position.title}.
                                   </p>
                                 )}
 
                                 {position.candidates.length === 0 ? (
-                                  <p className="mt-5 text-sm text-zinc-400">
+                                  <p className="mt-5 text-sm text-fg-muted">
                                     No screened &amp; paid candidates published for this position yet. Qualified students can apply above.
                                   </p>
                                 ) : (
@@ -791,8 +842,8 @@ export default function Voting() {
                                           key={cand.id}
                                           className={`flex flex-col justify-between rounded-2xl border p-4 transition-colors ${
                                             isSelected
-                                              ? 'border-emerald-400/60 bg-emerald-950/35'
-                                              : 'border-white/10 bg-white/[0.04]'
+                                              ? 'border-brand bg-brand/10'
+                                              : 'border-line bg-canvas'
                                           }`}
                                         >
                                           <div>
@@ -805,8 +856,8 @@ export default function Voting() {
                                                   subtitle={[cand.department_name || 'Faculty Candidate', cand.student_class, `CGPA ${cand.cgpa}`].join(' · ')}
                                                 />
                                                 <div>
-                                                  <h4 className="font-bold text-white">{cand.full_name}</h4>
-                                                  <p className="text-xs text-zinc-400">
+                                                  <h4 className="font-bold text-fg">{cand.full_name}</h4>
+                                                  <p className="text-xs text-fg-muted">
                                                     {cand.department_name || 'Faculty Candidate'} · {cand.student_class} · CGPA {cand.cgpa}
                                                   </p>
                                                 </div>
@@ -817,30 +868,30 @@ export default function Voting() {
                                             </div>
 
                                             {cand.office_status !== 'NONE' && cand.prior_office_details && (
-                                              <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
+                                              <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1 text-[11px] font-medium text-success">
                                                 <BadgeCheck size={12} aria-hidden />
                                                 {cand.office_status === 'CURRENT' ? 'Current' : 'Past'} Office:{' '}
                                                 {cand.prior_office_details}
                                               </p>
                                             )}
 
-                                            <p className="mt-3 text-sm leading-relaxed text-zinc-300">
+                                            <p className="mt-3 text-sm leading-relaxed text-fg-muted">
                                               &ldquo;{cand.reasons_to_apply}&rdquo;
                                             </p>
                                           </div>
 
-                                          <div className="mt-4 border-t border-white/10 pt-3">
+                                          <div className="mt-4 border-t border-line pt-3">
                                             {showTally && (
                                               <div className="mb-3">
-                                                <div className="mb-1 flex items-center justify-between text-xs text-zinc-300">
+                                                <div className="mb-1 flex items-center justify-between text-xs text-fg-muted">
                                                   <span>System Tally</span>
-                                                  <span className="font-semibold text-white">
+                                                  <span className="font-semibold text-fg">
                                                     {cand.vote_count} vote{cand.vote_count === 1 ? '' : 's'} ({pct}%)
                                                   </span>
                                                 </div>
-                                                <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                                                <div className="h-2 overflow-hidden rounded-full bg-line">
                                                   <div
-                                                    className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+                                                    className="h-full rounded-full bg-brand-strong transition-all duration-300"
                                                     style={{ width: `${pct}%` }}
                                                   />
                                                 </div>
@@ -849,7 +900,7 @@ export default function Voting() {
 
                                             <div className="flex items-center justify-between gap-2">
                                               {isSelected ? (
-                                                <span className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-emerald-300">
+                                                <span className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-success">
                                                   <CheckCircle2 size={16} aria-hidden />
                                                   Your Vote Recorded
                                                 </span>
@@ -857,21 +908,28 @@ export default function Voting() {
                                                 <button
                                                   type="button"
                                                   disabled={
-                                                    !electionDetail.voting_open ||
-                                                    hasVoted ||
-                                                    votingPosId === position.id
+                                                    Boolean(me?.authenticated) &&
+                                                    (!electionDetail.voting_open ||
+                                                      hasVoted ||
+                                                      votingPosId === position.id)
                                                   }
                                                   onClick={() => handleCastVote(position.id, cand.id)}
                                                   className="ui-notice-cta disabled:cursor-not-allowed disabled:opacity-50"
                                                 >
-                                                  <Vote size={14} aria-hidden />
-                                                  {votingPosId === position.id
-                                                    ? 'Recording Vote...'
-                                                    : hasVoted
-                                                      ? 'Vote Locked'
-                                                      : !electionDetail.voting_open
-                                                        ? 'Voting Closed'
-                                                        : 'Vote Candidate'}
+                                                  {me?.authenticated ? (
+                                                    <Vote size={14} aria-hidden />
+                                                  ) : (
+                                                    <LogIn size={14} aria-hidden />
+                                                  )}
+                                                  {!me?.authenticated
+                                                    ? 'Log In to Vote'
+                                                    : votingPosId === position.id
+                                                      ? 'Recording Vote...'
+                                                      : hasVoted
+                                                        ? 'Vote Locked'
+                                                        : !electionDetail.voting_open
+                                                          ? 'Voting Closed'
+                                                          : 'Vote Candidate'}
                                                 </button>
                                               )}
                                             </div>
@@ -978,6 +1036,35 @@ export default function Voting() {
           )}
         </section>
       )}
+
+      {/* Student Voice Complaints & Comments Bridge on Voting Page */}
+      <section
+        aria-labelledby="voting-voice-heading"
+        className="flex flex-col gap-4 rounded-[28px] border border-line bg-card p-6 shadow-card sm:flex-row sm:items-center sm:justify-between sm:rounded-[32px] sm:p-7"
+      >
+        <div className="flex items-start gap-4">
+          <span className="icon-disc h-12 w-12 shrink-0">
+            <Megaphone size={22} aria-hidden />
+          </span>
+          <div>
+            <h2 id="voting-voice-heading" className="text-lg font-bold text-heading sm:text-xl">
+              Have Electoral Complaints or Comments?
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm text-fg-muted">
+              Students can sign in and drop complaints, appeals, or comments about the electoral process anytime via Student Voice with a tracking ID.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <Link to="/voice?category=COMPLAINT&ref=voting" className="btn-maroon px-5 py-2 text-xs sm:text-sm">
+            <Megaphone size={15} aria-hidden />
+            Open Student Voice
+          </Link>
+          <Link to="/voice/status" className="btn-outline px-4 py-2 text-xs sm:text-sm">
+            Track Complaint Status
+          </Link>
+        </div>
+      </section>
 
       {/* Active Electoral Announcements Feed */}
       {announcements && announcements.length > 0 && (

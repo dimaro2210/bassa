@@ -53,3 +53,16 @@ export function useDataSaver(): [boolean, (on: boolean) => void] {
   }, [on])
   return [on, setOn]
 }
+
+export type ThemeMode = 'light' | 'dark'
+
+/** Explicit Light / Dark theme preference (defaults cleanly to Light mode). */
+export function useTheme(): [ThemeMode, (mode: ThemeMode) => void] {
+  const [theme, setTheme] = useStoredState<ThemeMode>('bassa:theme', 'light')
+  useEffect(() => {
+    const isDark = theme === 'dark'
+    document.documentElement.classList.toggle('dark', isDark)
+    document.documentElement.style.colorScheme = theme
+  }, [theme])
+  return [theme, setTheme]
+}

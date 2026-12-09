@@ -8,8 +8,13 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#399067" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0e1613" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#399067" />
+  <script>
+    try {
+      var savedTheme = JSON.parse(localStorage.getItem('bassa:theme') || '"light"');
+      if (savedTheme === 'dark') document.documentElement.classList.add('dark');
+    } catch (e) {}
+  </script>
   <meta name="description"
     content="Bassa: the official hub of the Basic and Applied Sciences Student Association, University of Africa, Toru-Orua. Knowledge, Research & Service." />
   <meta property="og:title" content="Bassa | Basic and Applied Sciences Student Association" />

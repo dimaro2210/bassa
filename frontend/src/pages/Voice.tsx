@@ -2,6 +2,7 @@ import { Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import EmailBassaForm from '../components/ui/EmailBassaForm'
 import PageHero from '../components/ui/PageHero'
 import { SkeletonText } from '../components/ui/States'
 import { ApiError, apiPost } from '../lib/api'
@@ -296,6 +297,10 @@ export default function Voice() {
             </p>
           </div>
         </form>
+
+        <div className="mt-10">
+          <EmailBassaForm title="Prefer Email? Send Directly to uatbassa@gmail.com" />
+        </div>
       </section>
     </>
   )

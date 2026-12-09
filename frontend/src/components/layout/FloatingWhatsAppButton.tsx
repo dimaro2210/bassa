@@ -62,7 +62,7 @@ export default function FloatingWhatsAppButton() {
 
           <div className="space-y-2">
             <a
-              href={FACULTY_SOCIAL.whatsappChannelUrl}
+              href={FACULTY_SOCIAL.whatsappGroupUrl}
               target="_blank"
               rel="noreferrer"
               onClick={() => setOpen(false)}
@@ -74,7 +74,7 @@ export default function FloatingWhatsAppButton() {
                 </span>
                 <div>
                   <span className="block text-sm font-bold text-fg">Join the Faculty Group</span>
-                  <span className="block text-xs text-fg-muted">Official WhatsApp Channel</span>
+                  <span className="block text-xs text-fg-muted">Official BASSA WhatsApp Group</span>
                 </div>
               </div>
               <ArrowUpRight size={16} className="shrink-0 text-fg-muted" aria-hidden />

@@ -85,7 +85,25 @@ export default function About() {
                 subtitle="Follow Faculty announcements, campus updates, and official email support."
                 align="left"
               />
-              <div className="grid gap-5 sm:grid-cols-3">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <a
+                  href={FACULTY_SOCIAL.whatsappGroupUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="card card-interactive flex items-center justify-between gap-4 p-6"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="icon-disc shrink-0">
+                      <WhatsAppIcon size={ICON.lg} />
+                    </span>
+                    <div>
+                      <h3 className="font-bold text-success">Faculty Group</h3>
+                      <p className="text-sm text-fg-muted">BASSA WhatsApp chat</p>
+                    </div>
+                  </div>
+                  <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
+                </a>
+
                 <a
                   href={FACULTY_SOCIAL.whatsappChannelUrl}
                   target="_blank"

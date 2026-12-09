@@ -173,6 +173,17 @@ export default function Footer() {
                 </li>
                 <li>
                   <a
+                    href={FACULTY_SOCIAL.whatsappGroupUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-10 items-center gap-2 text-fg-muted transition-colors hover:text-link"
+                  >
+                    <WhatsAppIcon size={ICON.sm} />
+                    <span>Faculty WhatsApp Group</span>
+                  </a>
+                </li>
+                <li>
+                  <a
                     href={FACULTY_SOCIAL.whatsappChannelUrl}
                     target="_blank"
                     rel="noreferrer"

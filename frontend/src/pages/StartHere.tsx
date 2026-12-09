@@ -318,7 +318,7 @@ export default function StartHere() {
             })}
           </div>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <a
               href="https://my.uat.edu.ng"
               target="_blank"
@@ -348,6 +348,24 @@ export default function StartHere() {
               </div>
               <ArrowRight size={16} className="text-fg-muted" aria-hidden />
             </Link>
+
+            <a
+              href={FACULTY_SOCIAL.whatsappGroupUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="card card-interactive flex items-center justify-between gap-3 p-4"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-success">
+                  <WhatsAppIcon size={20} />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-fg">Faculty WhatsApp Group</p>
+                  <p className="text-xs text-fg-muted">Join Student Chat</p>
+                </div>
+              </div>
+              <ArrowUpRight size={16} className="text-fg-muted" aria-hidden />
+            </a>
 
             <a
               href={FACULTY_SOCIAL.whatsappChannelUrl}

@@ -31,7 +31,7 @@ const defaultGreetings: Greeting[] = [
 function DynamicText({
   onComplete,
   greetingList,
-  intervalMs = 650,
+  intervalMs = 1150,
 }: DynamicTextProps) {
   const greetings =
     greetingList && greetingList.length > 0 ? greetingList : defaultGreetings
@@ -76,7 +76,7 @@ function DynamicText({
             initial={textVariants.hidden}
             animate={textVariants.visible}
             exit={isLast ? undefined : textVariants.exit}
-            transition={{ duration: 0.24, ease: 'easeOut' }}
+            transition={{ duration: 0.42, ease: 'easeOut' }}
           >
             {current.logoSrc ? (
               <img
@@ -104,7 +104,7 @@ function DynamicText({
 
 export default function GreetingPreloader({
   greetings,
-  intervalMs = 650,
+  intervalMs = 1150,
   fullPage = true,
 }: {
   greetings?: Greeting[]
@@ -122,7 +122,12 @@ export default function GreetingPreloader({
     const overlay = overlayRef.current
     if (!overlay || done) return
 
-    gsap.set(overlay, { y: 0, yPercent: 0 })
+    gsap.set(overlay, {
+      y: 0,
+      yPercent: 0,
+      borderBottomLeftRadius: '0px',
+      borderBottomRightRadius: '0px',
+    })
 
     if (!fullPage) return
 
@@ -152,11 +157,16 @@ export default function GreetingPreloader({
     closingRef.current = true
 
     const tl = gsap.timeline({
-      defaults: { ease: 'power2.out', duration: 0.8 },
+      defaults: { ease: 'power3.inOut', duration: 1.05 },
       onComplete: () => setDone(true),
     })
 
-    tl.to(overlay, { yPercent: -110, duration: 0.9 })
+    tl.to(overlay, {
+      yPercent: -115,
+      borderBottomLeftRadius: '72px',
+      borderBottomRightRadius: '72px',
+      duration: 1.15,
+    })
 
     if (!fullPage) return
 
@@ -196,8 +206,8 @@ export default function GreetingPreloader({
       aria-label="Loading BASSA Hub"
       className={
         fullPage
-          ? 'fixed inset-0 z-[11000] flex flex-col items-center justify-center bg-canvas px-4'
-          : 'absolute inset-0 z-20 flex flex-col items-center justify-center bg-canvas px-4'
+          ? 'fixed inset-0 z-[11000] flex flex-col items-center justify-center overflow-hidden bg-canvas px-4 shadow-2xl'
+          : 'absolute inset-0 z-20 flex flex-col items-center justify-center overflow-hidden bg-canvas px-4 shadow-2xl'
       }
     >
       <div className="w-full max-w-2xl text-center">

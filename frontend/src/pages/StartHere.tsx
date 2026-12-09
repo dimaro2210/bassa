@@ -22,6 +22,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import DuesDisclaimer from '../components/ui/DuesDisclaimer'
 import PageHero from '../components/ui/PageHero'
+import { ScrollSection, TypewriterText } from '../components/ui/ScrollMotion'
 import SectionHeading from '../components/ui/SectionHeading'
 import { TikTokIcon, WhatsAppIcon } from '../components/ui/SocialIcons'
 import { ICON } from '../lib/icons'
@@ -410,7 +411,7 @@ export default function StartHere() {
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 id="portal-learning" className="text-3xl font-bold tracking-tight text-heading">
-                Learn How to Use the Student Portal
+                <TypewriterText text="Learn How to Use the Student Portal" />
               </h2>
               <p className="mt-1.5 max-w-2xl text-fg-muted">
                 Choose how you prefer to learn: step-by-step text guides, downloadable PowerPoint slides, or video walkthroughs.
@@ -579,12 +580,13 @@ export default function StartHere() {
         </section>
 
         {/* 3. Industrial Training (IT / SIWES) & IT Defense Experience Center */}
+        <ScrollSection>
         <section aria-labelledby="it-defense" className="rounded-[28px] border border-line bg-sunken p-6 sm:p-10">
           <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="eyebrow">SIWES &amp; Career Readiness</p>
               <h2 id="it-defense" className="mt-1 text-3xl font-bold tracking-tight text-heading">
-                Industrial Training (IT) &amp; Defense Experiences
+                <TypewriterText text="Industrial Training (IT) & Defense Experiences" />
               </h2>
               <p className="mt-2 max-w-2xl text-fg-muted">
                 Everything FBAS students need for a smooth SIWES attachment, technical report, defense slides, and honest insights from seniors who defended successfully.
@@ -653,6 +655,7 @@ export default function StartHere() {
             </div>
           </div>
         </section>
+        </ScrollSection>
 
         {/* 4. First-Week Progress Checklist */}
         <section aria-labelledby="checklist-heading" className="mx-auto max-w-3xl">

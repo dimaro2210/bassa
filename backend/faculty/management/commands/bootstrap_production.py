@@ -28,7 +28,7 @@ PAST_LEADER_META = {
         "dept_slug": "biochemistry",
         "photo_file": "",
     },
-    "Jennifer Chiamaka Chukwuma": {
+    "Chukwuma Chiamaka Jennifer": {
         "dept_slug": "microbiology",
         "photo_file": "jennifer-chiamaka-chukwuma.jpg",
     },
@@ -58,7 +58,7 @@ PAST_TENURES = [
     (
         "president",
         "2024/2025",
-        "Jennifer Chiamaka Chukwuma",
+        "Chukwuma Chiamaka Jennifer",
         "+234 706 578 1681",
         "+234 706 578 1681",
         "Empowering every science student to lead, excel academically, and represent BASSA with pride.",
@@ -66,7 +66,7 @@ PAST_TENURES = [
     (
         "vice-president",
         "2023/2024",
-        "Jennifer Chiamaka Chukwuma",
+        "Chukwuma Chiamaka Jennifer",
         "+234 706 578 1681",
         "+234 706 578 1681",
         "Strengthening student support and academic orientation across the Faculty.",
@@ -95,7 +95,7 @@ PAST_PRESIDENT_ALUMNI = [
         "photo_file": "",
     },
     {
-        "full_name": "Jennifer Chiamaka Chukwuma",
+        "full_name": "Chukwuma Chiamaka Jennifer",
         "dept_slug": "microbiology",
         "graduation_year": 2025,
         "current_role": "Past BASSA President (2024/2025)",
@@ -383,6 +383,14 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def _sync_past_presidents_and_alumni(self):
+        # Normalize prior name spelling without leaving orphan records
+        Leader.objects.filter(full_name="Jennifer Chiamaka Chukwuma").update(
+            full_name="Chukwuma Chiamaka Jennifer"
+        )
+        Alumnus.objects.filter(full_name="Jennifer Chiamaka Chukwuma").update(
+            full_name="Chukwuma Chiamaka Jennifer"
+        )
+
         assets_dir = Path(settings.BASE_DIR) / "leadership" / "seed_assets" / "leaders"
         media_leaders_dir = Path(settings.MEDIA_ROOT) / "leaders"
         media_alumni_dir = Path(settings.MEDIA_ROOT) / "alumni"

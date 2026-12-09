@@ -1,18 +1,22 @@
+import { TypewriterText } from './ScrollMotion'
+
 interface SectionHeadingProps {
   title: string
   subtitle?: string
   align?: 'center' | 'left'
   tone?: 'default' | 'inverse'
   id?: string
+  autoWrite?: boolean
 }
 
-/** UAT section title: maroon heading with a grey subtitle, or crisp white on photo backdrops. */
+/** UAT section title: maroon heading with auto-write motion, or crisp white on photo backdrops. */
 export default function SectionHeading({
   title,
   subtitle,
   align = 'center',
   tone = 'default',
   id,
+  autoWrite = true,
 }: SectionHeadingProps) {
   const centered = align === 'center'
   const inverse = tone === 'inverse'
@@ -24,7 +28,7 @@ export default function SectionHeading({
           inverse ? 'text-white text-shadow-hero-sm' : 'text-heading'
         }`}
       >
-        {title}
+        {autoWrite ? <TypewriterText text={title} /> : title}
       </h2>
       {subtitle && (
         <p

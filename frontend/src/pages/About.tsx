@@ -2,6 +2,7 @@ import { ArrowUpRight, Eye, Mail, Quote, Target } from 'lucide-react'
 import Avatar from '../components/ui/Avatar'
 import EmailBassaForm from '../components/ui/EmailBassaForm'
 import PageHero from '../components/ui/PageHero'
+import { ScrollSection } from '../components/ui/ScrollMotion'
 import SectionHeading from '../components/ui/SectionHeading'
 import ShareButton from '../components/ui/ShareButton'
 import { TikTokIcon, WhatsAppIcon } from '../components/ui/SocialIcons'
@@ -31,18 +32,21 @@ export default function About() {
 
         {profile && data && (
           <>
-            <section aria-labelledby="overview" className="mb-14">
-              <SectionHeading id="overview" title="Overview" align="left" />
-              <p className="max-w-prose text-lg leading-relaxed">{profile.overview}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-4">
-                <ShareButton title="About the Faculty | Bassa" />
-                <p className="text-sm text-fg-muted">
-                  Last updated <time dateTime={profile.updated_at}>{formatDate(profile.updated_at)}</time>
-                </p>
-              </div>
-            </section>
+            <ScrollSection>
+              <section aria-labelledby="overview" className="mb-14">
+                <SectionHeading id="overview" title="Overview" align="left" />
+                <p className="max-w-prose text-lg leading-relaxed">{profile.overview}</p>
+                <div className="mt-6 flex flex-wrap items-center gap-4">
+                  <ShareButton title="About the Faculty | Bassa" />
+                  <p className="text-sm text-fg-muted">
+                    Last updated <time dateTime={profile.updated_at}>{formatDate(profile.updated_at)}</time>
+                  </p>
+                </div>
+              </section>
+            </ScrollSection>
 
-            <section aria-label="Vision and mission" className="mb-14 grid gap-6 md:grid-cols-2">
+            <ScrollSection>
+              <section aria-label="Vision and mission" className="mb-14 grid gap-6 md:grid-cols-2">
               {[
                 { title: 'Our Vision', text: profile.vision, icon: Eye },
                 { title: 'Our Mission', text: profile.mission, icon: Target },
@@ -56,7 +60,9 @@ export default function About() {
                 </div>
               ))}
             </section>
+            </ScrollSection>
 
+            <ScrollSection>
             <section aria-labelledby="dean" className="mb-14">
               <SectionHeading id="dean" title="Message from the Dean" align="left" />
               <figure className="card flex flex-col gap-6 p-6 sm:flex-row sm:p-10">
@@ -77,7 +83,9 @@ export default function About() {
                 </div>
               </figure>
             </section>
+            </ScrollSection>
 
+            <ScrollSection>
             <section aria-labelledby="channels" className="mb-14">
               <SectionHeading
                 id="channels"
@@ -160,7 +168,9 @@ export default function About() {
                 <EmailBassaForm title="Email the Faculty Directly" />
               </div>
             </section>
+            </ScrollSection>
 
+            <ScrollSection>
             <section aria-labelledby="history">
               <SectionHeading id="history" title="Our History" align="left" />
               <ol className="relative ml-3 border-l-4 border-brand/40">
@@ -177,6 +187,7 @@ export default function About() {
                 ))}
               </ol>
             </section>
+            </ScrollSection>
           </>
         )}
       </div>

@@ -24,7 +24,14 @@ export interface NavItem {
   icon: LucideIcon
 }
 
-/** Desktop header links. */
+/** Public header links visible before login (minimal guest preview). */
+export const publicNav: NavItem[] = [
+  { to: '/', label: 'Home', icon: Home },
+  { to: '/about', label: 'About', icon: Info },
+  { to: '/scams', label: 'Scam Alert', icon: ShieldAlert },
+]
+
+/** Desktop header links when signed in. */
 export const primaryNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/start', label: 'Student Hub', icon: Sparkles },
@@ -35,7 +42,15 @@ export const primaryNav: NavItem[] = [
   { to: '/constitution', label: 'Constitution', icon: FileText },
 ]
 
-/** Phone bottom tab bar (blueprint section 2). "More" opens the full menu. */
+/** Public bottom bar tabs before login. */
+export const publicTabNav: NavItem[] = [
+  { to: '/', label: 'Home', icon: Home },
+  { to: '/about', label: 'About', icon: Info },
+  { to: '/scams', label: 'Scams', icon: ShieldAlert },
+  { to: '/login', label: 'Log In', icon: LogIn },
+]
+
+/** Phone bottom tab bar when signed in. "More" opens the full menu. */
 export const tabNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/tutorials', label: 'Guides', icon: BookOpen },

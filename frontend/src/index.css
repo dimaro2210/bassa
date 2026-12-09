@@ -190,32 +190,50 @@ html.dark {
 }
 
 @layer components {
-  /* Translucent fixed bars (header, tab bar). Solid when transparency is reduced. */
+  /* Translucent frosted glass bars (floating navbar, tab bar). */
   .bar-surface {
-    background: color-mix(in srgb, var(--card) 94%, transparent);
-    backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--card) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+  }
+  .glass-nav {
+    background: color-mix(in srgb, var(--card) 72%, transparent);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgb(255 255 255 / 0.65);
+    box-shadow:
+      0 10px 30px -10px rgb(0 0 0 / 0.14),
+      0 1px 0 rgb(255 255 255 / 0.85) inset;
+  }
+  html.dark .glass-nav {
+    background: color-mix(in srgb, var(--card) 70%, transparent);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    box-shadow:
+      0 14px 36px -12px rgb(0 0 0 / 0.58),
+      0 1px 0 rgb(255 255 255 / 0.12) inset;
   }
   @media (prefers-reduced-transparency: reduce) {
-    .bar-surface {
+    .bar-surface,
+    .glass-nav {
       background: var(--card);
       backdrop-filter: none;
     }
   }
 
-  /* UAT "Portal Login" pill: maroon to rose gradient. */
+  /* UAT "Portal Login" pill: maroon to rose gradient + crisp hover magnification. */
   .btn-maroon {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-2.5 font-semibold text-white shadow-button transition-[transform,box-shadow,filter] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:brightness-95;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-2.5 font-semibold text-white shadow-button transition-[transform,box-shadow,filter] duration-200 hover:-translate-y-0.5 hover:scale-[1.035] hover:shadow-lg active:translate-y-0 active:scale-[0.97] active:brightness-95;
     background: linear-gradient(135deg, var(--uat-maroon-700), var(--uat-rose-600));
   }
 
   /* UAT hero CTA: white pill with blue text. Only used on photos. */
   .btn-white {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-8 py-3 text-base font-bold shadow-cta transition-transform duration-200 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98];
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-8 py-3 text-base font-bold shadow-cta transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:scale-[1.035] active:translate-y-0 active:scale-[0.97];
     color: var(--uat-blue-600);
   }
 
   .btn-outline {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-link px-6 py-2.5 font-semibold text-link transition-colors duration-150 hover:bg-link hover:text-card active:opacity-80;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-link bg-card/65 px-6 py-2.5 font-semibold text-link backdrop-blur-md transition-[transform,background-color,color,box-shadow] duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:bg-link hover:text-card hover:shadow-md active:scale-[0.97] active:opacity-85;
   }
 
   /* UAT quick-link underline action. */
@@ -246,7 +264,22 @@ html.dark {
     background: var(--canvas);
   }
   .exec-card {
-    @apply relative flex flex-col rounded-[28px] border border-line bg-card p-3.5 shadow-card transition-transform duration-300 hover:-translate-y-1;
+    @apply relative flex flex-col rounded-[28px] p-3.5 shadow-card;
+    background: color-mix(in srgb, var(--card) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    border: 1px solid rgb(255 255 255 / 0.65);
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .exec-card:hover {
+    transform: translateY(-6px) scale(1.022);
+    box-shadow: var(--shadow-card-hover);
+  }
+  html.dark .exec-card {
+    background: color-mix(in srgb, var(--card) 72%, transparent);
+    border: 1px solid rgb(255 255 255 / 0.14);
   }
   .exec-photo-frame {
     @apply relative aspect-[4/4.2] w-full overflow-hidden rounded-[22px];
@@ -257,19 +290,41 @@ html.dark {
     background: rgb(0 0 0 / 0.32);
   }
   .btn-connect {
-    @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-[transform,opacity] duration-150 hover:-translate-y-0.5 active:translate-y-0;
+    @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-[transform,opacity,box-shadow] duration-200 hover:-translate-y-0.5 hover:scale-[1.035] hover:shadow-md active:translate-y-0 active:scale-[0.97];
     background: #1b1b1e;
   }
   html.dark .btn-connect {
     background: var(--uat-maroon-700);
   }
 
-  /* UAT card: white, 20px radius, soft shadow, shine sweep on hover. */
+  /* Glassmorphic UAT card with hover magnification on showcase cards. */
   .card {
-    @apply relative overflow-hidden rounded-card border border-card-border bg-card shadow-card;
+    @apply relative overflow-hidden rounded-card shadow-card;
+    background: color-mix(in srgb, var(--card) 80%, transparent);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid rgb(255 255 255 / 0.6);
+    transition:
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card:not(:has(form, input, textarea, select)):hover {
+    transform: translateY(-4px) scale(1.014);
+    box-shadow: var(--shadow-card-hover);
+  }
+  html.dark .card {
+    background: color-mix(in srgb, var(--card) 74%, transparent);
+    border: 1px solid rgb(255 255 255 / 0.14);
   }
   .card-interactive {
-    @apply relative overflow-hidden transition-[transform,box-shadow] duration-300 ease-(--ease-standard) hover:-translate-y-1.5 hover:shadow-card-hover active:translate-y-0 active:scale-[0.99];
+    @apply relative overflow-hidden active:translate-y-0 active:scale-[0.985];
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card-interactive:hover {
+    transform: translateY(-6px) scale(1.022);
+    box-shadow: var(--shadow-card-hover);
   }
   .card-interactive::before {
     content: '';
@@ -368,23 +423,25 @@ html.dark {
     flex-direction: column;
     border-radius: 28px;
     padding: 10px;
-    background: var(--card);
+    background: color-mix(in srgb, var(--card) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
     color: var(--fg);
-    border: 1px solid var(--line);
+    border: 1px solid rgb(255 255 255 / 0.65);
     box-shadow: var(--shadow-card);
     transition:
-      transform 0.28s var(--ease-standard),
-      box-shadow 0.28s var(--ease-standard),
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1),
       border-color 0.28s var(--ease-standard);
   }
   .ui-notice-card:hover {
-    transform: translateY(-6px);
+    transform: translateY(-7px) scale(1.022);
     box-shadow: var(--shadow-card-hover);
   }
   html.dark .ui-notice-card {
-    background: linear-gradient(180deg, #17191d 0%, #0d0e11 100%);
+    background: linear-gradient(180deg, rgb(23 25 29 / 0.82) 0%, rgb(13 14 17 / 0.88) 100%);
     color: #f4f5f7;
-    border: 1px solid rgb(255 255 255 / 0.12);
+    border: 1px solid rgb(255 255 255 / 0.14);
     box-shadow:
       0 24px 60px -22px rgb(0 0 0 / 0.65),
       0 1px 0 rgb(255 255 255 / 0.08) inset;
@@ -497,7 +554,7 @@ html.dark {
   .ui-notice-cta:hover {
     background: var(--link);
     color: #ffffff;
-    transform: translateY(-1px);
+    transform: translateY(-1px) scale(1.04);
   }
   html.dark .ui-notice-cta {
     border: 1px solid rgb(255 255 255 / 0.2);
@@ -507,7 +564,7 @@ html.dark {
   html.dark .ui-notice-cta:hover {
     background: rgb(255 255 255 / 0.16);
     border-color: rgb(255 255 255 / 0.36);
-    transform: translateY(-1px);
+    transform: translateY(-1px) scale(1.04);
   }
 
   .eyebrow {

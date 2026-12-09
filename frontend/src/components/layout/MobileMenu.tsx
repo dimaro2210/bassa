@@ -1,11 +1,11 @@
-import { CircleUser, Moon, Sun, X } from 'lucide-react'
+import { CircleUser, LogIn, Moon, Sun, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { firstName, useAuth } from '../../lib/useAuth'
 import { ICON } from '../../lib/icons'
 import { useTheme } from '../../lib/storage'
 import DataSaverSwitch from '../ui/DataSaverSwitch'
-import { fullNav } from './navigation'
+import { fullNav, publicNav } from './navigation'
 import type { NavItem } from './navigation'
 
 interface MobileMenuProps {
@@ -23,10 +23,10 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
   const { me } = useAuth()
   const [theme, setTheme] = useTheme()
   const name = firstName(me)
-  // Signed in: the last item becomes the account page instead of Log In.
-  const items: NavItem[] = name
-    ? fullNav.map((item) => (item.to === '/login' ? { to: '/account', label: name, icon: CircleUser } : item))
-    : fullNav
+  // Signed in: show full hub links; guest: show only public pages + Log In.
+  const items: NavItem[] = me?.authenticated
+    ? fullNav.map((item) => (item.to === '/login' ? { to: '/account', label: name || 'Account', icon: CircleUser } : item))
+    : [...publicNav, { to: '/login', label: 'Log In', icon: LogIn }]
 
   useEffect(() => {
     if (!open) return

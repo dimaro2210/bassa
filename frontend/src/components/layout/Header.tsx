@@ -5,7 +5,7 @@ import { firstName, useAuth } from '../../lib/useAuth'
 import { ICON } from '../../lib/icons'
 import { useDataSaver, useTheme } from '../../lib/storage'
 import Logo from '../brand/Logo'
-import { primaryNav } from './navigation'
+import { primaryNav, publicNav } from './navigation'
 
 interface HeaderProps {
   onOpenMenu: () => void
@@ -20,7 +20,9 @@ const iconButton =
  */
 export default function Header({ onOpenMenu }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false)
-  const name = firstName(useAuth().me)
+  const { me } = useAuth()
+  const name = firstName(me)
+  const navItems = me?.authenticated ? primaryNav : publicNav
   const [theme, setTheme] = useTheme()
   // Applies the saved data saver class to <html> on every page.
   useDataSaver()
@@ -33,17 +35,17 @@ export default function Header({ onOpenMenu }: HeaderProps) {
   }, [])
 
   return (
-    <header
-      className={`bar-surface fixed inset-x-0 top-0 z-[1000] pt-[env(safe-area-inset-top)] transition-shadow duration-300 ${
-        scrolled ? 'shadow-bar-raised' : 'shadow-bar'
-      }`}
-    >
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-3 px-4 sm:h-20 sm:px-8 lg:px-12">
+    <header className="pointer-events-none fixed inset-x-0 top-2.5 z-[1000] px-2.5 pt-[env(safe-area-inset-top)] sm:top-3.5 sm:px-6">
+      <div
+        className={`glass-nav pointer-events-auto mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-3 rounded-full px-4 transition-shadow duration-300 sm:h-16 sm:px-7 ${
+          scrolled ? 'shadow-bar-raised' : ''
+        }`}
+      >
         <Logo />
 
         <nav aria-label="Main" className="hidden xl:block">
-          <ul className="flex items-center gap-8">
-            {primaryNav.map((item) => (
+          <ul className="flex items-center gap-7">
+            {navItems.map((item) => (
               <li key={item.to}>
                 <NavLink
                   to={item.to}
@@ -67,9 +69,11 @@ export default function Header({ onOpenMenu }: HeaderProps) {
           >
             {theme === 'dark' ? <Sun size={ICON.lg} aria-hidden /> : <Moon size={ICON.lg} aria-hidden />}
           </button>
-          <Link to="/search" className={iconButton} aria-label="Search">
-            <Search size={ICON.lg} aria-hidden />
-          </Link>
+          {me?.authenticated && (
+            <Link to="/search" className={iconButton} aria-label="Search">
+              <Search size={ICON.lg} aria-hidden />
+            </Link>
+          )}
           {name ? (
             <Link to="/account" className="btn-outline ml-1 hidden sm:inline-flex" aria-label={`Your account, ${name}`}>
               <CircleUser size={ICON.md} aria-hidden />

@@ -1,8 +1,10 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Megaphone, Pause, Play, ShieldAlert } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Info, LogIn, Megaphone, Pause, Play, ShieldAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ICON } from '../../lib/icons'
+import { useAuth } from '../../lib/useAuth'
+import { FloatingElement } from '../ui/ScrollMotion'
 
 interface HeroSlide {
   id: string
@@ -74,15 +76,41 @@ const ctaLinks = [
   },
 ]
 
+const guestCtaLinks = [
+  {
+    to: '/login',
+    label: 'Log In / Register',
+    description: 'Sign in with your UAT Matric Number to unlock the full hub',
+    icon: LogIn,
+    primary: true,
+  },
+  {
+    to: '/about',
+    label: 'About the Faculty',
+    description: 'Overview, Dean’s message & official Faculty channels',
+    icon: Info,
+    primary: false,
+  },
+  {
+    to: '/scams',
+    label: 'Scam Alert',
+    description: 'Official payment rules & portal safety',
+    icon: ShieldAlert,
+    primary: false,
+  },
+]
+
 /**
  * Full-viewport hero: auto-looping video background (muted, no controls),
  * sliding text carousel on the left, and CTA stack on the right.
  */
 export default function HeroSection() {
+  const { me } = useAuth()
   const prefersReduced = useReducedMotion()
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const [paused, setPaused] = useState(false)
+  const activeCtas = me?.authenticated ? ctaLinks : guestCtaLinks
 
   useEffect(() => {
     if (prefersReduced || paused) return
@@ -228,40 +256,40 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* RIGHT — CTA stack */}
-        <div className="flex w-full flex-col gap-3 md:w-[46%]">
-          {ctaLinks.map(({ to, label, description, icon: Icon, primary }) =>
+        {/* RIGHT — floating glassmorphic CTA stack */}
+        <FloatingElement amplitude={14} className="flex w-full flex-col gap-3 md:w-[46%]">
+          {activeCtas.map(({ to, label, description, icon: Icon, primary }) =>
             primary ? (
               <Link
                 key={to}
                 to={to}
-                className="btn-maroon flex items-center justify-between gap-4 rounded-2xl px-6 py-4 text-left text-base shadow-cta transition-transform duration-200 hover:-translate-y-0.5 sm:text-lg"
+                className="btn-maroon flex items-center justify-between gap-4 rounded-2xl px-6 py-4 text-left text-base shadow-cta sm:text-lg"
               >
                 <span className="flex flex-col">
                   <span className="font-bold">{label}</span>
                   <span className="text-sm font-normal text-white/80">{description}</span>
                 </span>
-                <Icon size={ICON.lg} aria-hidden className="shrink-0 opacity-80" />
+                <Icon size={ICON.lg} aria-hidden className="shrink-0 opacity-85" />
               </Link>
             ) : (
               <Link
                 key={to}
                 to={to}
-                className="group flex items-center justify-between gap-4 rounded-2xl border border-white/30 bg-white/10 px-6 py-3.5 text-white backdrop-blur-sm transition-all duration-200 hover:border-white/60 hover:bg-white/20"
+                className="group flex items-center justify-between gap-4 rounded-2xl border border-white/35 bg-white/12 px-6 py-3.5 text-white backdrop-blur-md transition-[transform,background-color,border-color] duration-200 hover:scale-[1.02] hover:border-white/65 hover:bg-white/22"
               >
                 <span className="flex flex-col">
                   <span className="font-semibold">{label}</span>
-                  <span className="text-sm text-white/75">{description}</span>
+                  <span className="text-sm text-white/80">{description}</span>
                 </span>
                 <Icon
                   size={ICON.md}
                   aria-hidden
-                  className="shrink-0 opacity-70 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100"
+                  className="shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100"
                 />
               </Link>
             ),
           )}
-        </div>
+        </FloatingElement>
       </div>
 
       {/* Scroll hint */}

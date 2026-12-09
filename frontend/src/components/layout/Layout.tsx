@@ -28,7 +28,7 @@ export default function Layout() {
       </a>
       <Header onOpenMenu={openMenu} />
       <MobileMenu open={menuOpen} onClose={closeMenu} />
-      <main id="main" className="min-h-[70vh] pt-16 sm:pt-20">
+      <main id="main" className="min-h-[70vh] pt-20 sm:pt-24">
         <Outlet />
       </main>
       <Footer />

@@ -4,11 +4,25 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ICON } from '../../lib/icons'
 import { FACULTY_SOCIAL } from '../../lib/social'
+import { useAuth } from '../../lib/useAuth'
 import Logo from '../brand/Logo'
 import DataSaverSwitch from '../ui/DataSaverSwitch'
 import { TikTokIcon, WhatsAppIcon } from '../ui/SocialIcons'
 
 const YEAR = new Date().getFullYear()
+
+const guestFooterColumns = [
+  {
+    title: 'Public Information',
+    links: [
+      { to: '/', label: 'Home' },
+      { to: '/about', label: 'About the Faculty' },
+      { to: '/scams', label: 'Scam Alert' },
+      { to: '/privacy', label: 'Privacy Notice' },
+      { to: '/login', label: 'Log In / Register' },
+    ],
+  },
+]
 
 const footerColumns = [
   {
@@ -42,10 +56,12 @@ const footerColumns = [
   },
 ]
 
-/** Split two-card footer matching the UI mockup while keeping the BASSA maroon-rose brand surface. */
+/** Split two-card glassmorphic footer preserving the BASSA maroon-rose brand surface. */
 export default function Footer() {
+  const { me } = useAuth()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const columns = me?.authenticated ? footerColumns : guestFooterColumns
 
   function handleSearch(event: FormEvent) {
     event.preventDefault()
@@ -135,9 +151,9 @@ export default function Footer() {
         </div>
 
         {/* Right directory & quick search panel */}
-        <div className="flex flex-col justify-between gap-8 rounded-[28px] border border-line bg-card p-7 text-fg shadow-card sm:rounded-[32px] sm:p-9">
-          <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
-            {footerColumns.map((column) => (
+        <div className="card flex flex-col justify-between gap-8 rounded-[28px] p-7 text-fg sm:rounded-[32px] sm:p-9">
+          <div className={`grid gap-8 sm:grid-cols-2 ${me?.authenticated ? 'md:grid-cols-4' : 'md:grid-cols-2'}`}>
+            {columns.map((column) => (
               <div key={column.title}>
                 <h3 className="mb-4 text-sm font-bold text-heading">{column.title}</h3>
                 <ul className="space-y-1">

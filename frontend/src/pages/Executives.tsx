@@ -22,6 +22,7 @@ import { Link } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar'
 import ImageLightbox from '../components/ui/ImageLightbox'
 import PageHero from '../components/ui/PageHero'
+import { ScrollSection, TypewriterText } from '../components/ui/ScrollMotion'
 import SectionHeading from '../components/ui/SectionHeading'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import { useApi } from '../lib/api'
@@ -667,12 +668,13 @@ export default function Executives() {
       {data && data.length > 0 && (
         <>
           {leadOffices.length > 0 && (
+            <ScrollSection>
             <section className="exec-stage px-4 py-12 sm:px-8 sm:py-16">
               <div className="mx-auto max-w-[1100px]">
                 <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <h2 className="text-3xl font-bold tracking-tight text-heading sm:text-4xl">
-                      Executive Leadership
+                      <TypewriterText text="Executive Leadership" />
                     </h2>
                     <p className="mt-2 max-w-2xl text-fg-muted">
                       Leading the association and representing students before Faculty management
@@ -700,9 +702,11 @@ export default function Executives() {
                 </ul>
               </div>
             </section>
+            </ScrollSection>
           )}
 
           {councilOffices.length > 0 && (
+            <ScrollSection>
             <section className="bg-sunken px-4 py-12 sm:px-8 sm:py-16">
               <div className="mx-auto max-w-[1400px]">
                 <SectionHeading
@@ -721,6 +725,7 @@ export default function Executives() {
                 </ul>
               </div>
             </section>
+            </ScrollSection>
           )}
         </>
       )}

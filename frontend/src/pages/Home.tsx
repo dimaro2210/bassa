@@ -1,18 +1,24 @@
 import {
+  ArrowRight,
   ArrowUpRight,
   BookOpenCheck,
   CalendarCheck2,
   CalendarDays,
   FileText,
   Hash,
+  Lock,
+  LogIn,
   Megaphone,
+  ShieldAlert,
   Sparkles,
   Users,
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import HeroSection from '../components/home/HeroSection'
 
+import { FloatingElement, ScrollOutHero, ScrollSection, TypewriterText } from '../components/ui/ScrollMotion'
 import SectionHeading from '../components/ui/SectionHeading'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import TiltStackScroll from '../components/ui/tilt-stack-scroll'
@@ -23,6 +29,7 @@ import { useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
 import type { Announcement, HubStats } from '../lib/types'
 import { ICON } from '../lib/icons'
+import { useAuth } from '../lib/useAuth'
 
 const quickAccessCards: TiltStackCard[] = [
   {
@@ -202,10 +209,14 @@ function StatsBand() {
     >
       <div className="mx-auto max-w-[1100px]">
         <div className="mb-4 text-center">
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Faculty at a Glance</h2>
-          <p className="mt-1 text-sm text-white/85">
-            Drag, click a side card, or use arrow keys to explore live faculty counts
-          </p>
+          <FloatingElement amplitude={10}>
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              <TypewriterText text="Faculty at a Glance" />
+            </h2>
+            <p className="mt-1 text-sm text-white/85">
+              Drag, click a side card, or use arrow keys to explore live faculty counts
+            </p>
+          </FloatingElement>
         </div>
 
         {data && (
@@ -488,21 +499,96 @@ function Announcements() {
   )
 }
 
+function GuestAccessPreview() {
+  return (
+    <section
+      aria-labelledby="guest-gate-title"
+      className="mx-auto w-full max-w-[1160px] px-2 py-8 sm:py-12"
+    >
+      <div className="card p-6 sm:p-10">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-3">
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand-strong/12 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-success">
+              <Lock size={13} aria-hidden />
+              Student Member Access
+            </span>
+            <h2 id="guest-gate-title" className="text-2xl font-bold text-heading sm:text-3xl">
+              <TypewriterText text="Log In to Unlock the Full BASSA Hub" />
+            </h2>
+            <p className="text-sm leading-relaxed text-fg-muted sm:text-base">
+              Guests can view basic Faculty details and official Scam Alert payment rules. Sign in with your UAT Matric Number to unlock the Student Hub downloads &amp; IT defense videos, all 8 Departments, Executives, Voting Portal, Alumni, Constitution, and Student Voice.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <Link to="/login" className="btn-maroon">
+              <LogIn size={ICON.md} aria-hidden />
+              Log In / Sign Up
+            </Link>
+            <Link to="/scams" className="btn-outline">
+              <ShieldAlert size={ICON.md} aria-hidden />
+              Scam Alert
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
+          <Link to="/about" className="card card-interactive flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="eyebrow">Public Overview</p>
+              <h3 className="mt-1 font-bold text-fg">About the Faculty</h3>
+              <p className="mt-0.5 text-xs text-fg-muted">Read Faculty overview, Dean&apos;s welcome &amp; official contacts.</p>
+            </div>
+            <ArrowRight size={ICON.md} className="shrink-0 text-link" aria-hidden />
+          </Link>
+          <Link to="/scams" className="card card-interactive flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="eyebrow">Safety First</p>
+              <h3 className="mt-1 font-bold text-fg">Dues Payment Disclaimer</h3>
+              <p className="mt-0.5 text-xs text-fg-muted">Always pay Faculty dues strictly on my.uat.edu.ng.</p>
+            </div>
+            <ArrowRight size={ICON.md} className="shrink-0 text-signal" aria-hidden />
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function Home() {
+  const { me } = useAuth()
+
   return (
     <div className="mx-auto flex max-w-[1460px] flex-col gap-5 px-2.5 py-3 sm:gap-7 sm:px-5 sm:py-5">
       <h1 className="sr-only">Bassa: Basic and Applied Sciences Student Association</h1>
-      <HeroSection />
+      <ScrollOutHero>
+        <HeroSection />
+      </ScrollOutHero>
 
-      <TiltStackScroll
-        eyebrow="Quick Access"
-        heading="Everything you need at your fingertips"
-        cards={quickAccessCards}
-        stepHeight="62svh"
-      />
+      {me?.authenticated ? (
+        <>
+          <ScrollSection>
+            <TiltStackScroll
+              eyebrow="Quick Access"
+              heading="Everything you need at your fingertips"
+              cards={quickAccessCards}
+              stepHeight="62svh"
+            />
+          </ScrollSection>
 
-      <StatsBand />
-      <Announcements />
+          <ScrollSection>
+            <StatsBand />
+          </ScrollSection>
+
+          <ScrollSection>
+            <Announcements />
+          </ScrollSection>
+        </>
+      ) : (
+        <ScrollSection>
+          <GuestAccessPreview />
+        </ScrollSection>
+      )}
     </div>
   )
 }

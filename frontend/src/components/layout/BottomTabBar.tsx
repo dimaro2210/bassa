@@ -1,7 +1,8 @@
 import { MoreHorizontal } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { ICON } from '../../lib/icons'
-import { tabNav } from './navigation'
+import { useAuth } from '../../lib/useAuth'
+import { publicTabNav, tabNav } from './navigation'
 
 interface BottomTabBarProps {
   onOpenMenu: () => void
@@ -15,13 +16,16 @@ const tabClass =
  * section 2). The selected tab uses a filled icon and the green label.
  */
 export default function BottomTabBar({ onOpenMenu }: BottomTabBarProps) {
+  const { me } = useAuth()
+  const items = me?.authenticated ? tabNav : publicTabNav
+
   return (
     <nav
       aria-label="Sections"
       className="bar-surface fixed inset-x-0 bottom-0 z-[900] border-t border-line pb-[env(safe-area-inset-bottom)] shadow-bar-up md:hidden"
     >
       <ul className="flex">
-        {tabNav.map((item) => (
+        {items.map((item) => (
           <li key={item.to} className="flex flex-1">
             <NavLink
               to={item.to}

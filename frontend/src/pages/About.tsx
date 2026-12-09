@@ -1,13 +1,15 @@
-import { Eye, Quote, Target } from 'lucide-react'
+import { ArrowUpRight, Eye, Mail, Quote, Target } from 'lucide-react'
+import Avatar from '../components/ui/Avatar'
 import PageHero from '../components/ui/PageHero'
 import SectionHeading from '../components/ui/SectionHeading'
 import ShareButton from '../components/ui/ShareButton'
+import { TikTokIcon, WhatsAppIcon } from '../components/ui/SocialIcons'
 import { ErrorState, SkeletonText } from '../components/ui/States'
-import Avatar from '../components/ui/Avatar'
 import { useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
-import type { FacultyResponse } from '../lib/types'
 import { ICON } from '../lib/icons'
+import { FACULTY_SOCIAL } from '../lib/social'
+import type { FacultyResponse } from '../lib/types'
 
 export default function About() {
   const { data, error, loading, retry } = useApi<FacultyResponse>('/faculty/')
@@ -73,6 +75,68 @@ export default function About() {
                   </figcaption>
                 </div>
               </figure>
+            </section>
+
+            <section aria-labelledby="channels" className="mb-14">
+              <SectionHeading
+                id="channels"
+                title="Official Faculty Channels"
+                subtitle="Follow Faculty announcements, campus updates, and official email support."
+                align="left"
+              />
+              <div className="grid gap-5 sm:grid-cols-3">
+                <a
+                  href={FACULTY_SOCIAL.whatsappChannelUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="card card-interactive flex items-center justify-between gap-4 p-6"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="icon-disc shrink-0">
+                      <WhatsAppIcon size={ICON.lg} />
+                    </span>
+                    <div>
+                      <h3 className="font-bold text-success">WhatsApp Channel</h3>
+                      <p className="text-sm text-fg-muted">Verified Faculty updates</p>
+                    </div>
+                  </div>
+                  <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
+                </a>
+
+                <a
+                  href={FACULTY_SOCIAL.tiktokUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="card card-interactive flex items-center justify-between gap-4 p-6"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="icon-disc shrink-0">
+                      <TikTokIcon size={ICON.lg} />
+                    </span>
+                    <div>
+                      <h3 className="font-bold text-success">TikTok</h3>
+                      <p className="text-sm text-fg-muted">{FACULTY_SOCIAL.tiktokHandle}</p>
+                    </div>
+                  </div>
+                  <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
+                </a>
+
+                <a
+                  href={`mailto:${FACULTY_SOCIAL.email}`}
+                  className="card card-interactive flex items-center justify-between gap-4 p-6"
+                >
+                  <div className="flex min-w-0 items-center gap-4">
+                    <span className="icon-disc shrink-0">
+                      <Mail size={ICON.lg} aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-success">Official Email</h3>
+                      <p className="truncate text-sm text-fg-muted">{FACULTY_SOCIAL.email}</p>
+                    </div>
+                  </div>
+                  <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
+                </a>
+              </div>
             </section>
 
             <section aria-labelledby="history">

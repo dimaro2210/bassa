@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import BottomTabBar from './BottomTabBar'
+import FloatingVoiceButton from './FloatingVoiceButton'
 import Footer from './Footer'
 import Header from './Header'
 import MobileMenu from './MobileMenu'
@@ -30,6 +31,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <FloatingVoiceButton />
       <BottomTabBar onOpenMenu={openMenu} />
     </>
   )

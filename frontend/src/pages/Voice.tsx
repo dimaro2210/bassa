@@ -1,12 +1,14 @@
 import { Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero'
+import { SkeletonText } from '../components/ui/States'
 import { ApiError, apiPost } from '../lib/api'
 import { CATEGORIES, REFERENCES, isCategory } from '../lib/feedback'
 import { ICON } from '../lib/icons'
 import type { FeedbackCategory, FeedbackReceipt } from '../lib/types'
+import { useAuth } from '../lib/useAuth'
 
 const MAX = 2000
 const inputClass =
@@ -25,6 +27,8 @@ function FieldError({ id, text }: { id: string; text?: string }) {
 
 /** S15: send an idea, suggestion, complaint or other message. */
 export default function Voice() {
+  const { me } = useAuth()
+  const location = useLocation()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const presetCategory = params.get('category')
@@ -46,6 +50,36 @@ export default function Voice() {
   useEffect(() => {
     if (Object.values(errors).some(Boolean)) summaryRef.current?.focus()
   }, [errors])
+
+  function toggleAnonymous() {
+    const nextAnonymous = !anonymous
+    setAnonymous(nextAnonymous)
+    if (!nextAnonymous && me?.authenticated) {
+      if (!name && me.name) setName(me.name)
+      if (!email && me.email) setEmail(me.email)
+    }
+  }
+
+  if (me === null) {
+    return (
+      <>
+        <PageHero
+          title="Student Voice"
+          subtitle="Send an idea, suggestion or complaint. Every message gets a tracking ID so you can follow it."
+          image="/images/campus.webp"
+          crumbs={[{ label: 'Student Voice' }]}
+        />
+        <section className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
+          <SkeletonText lines={5} />
+        </section>
+      </>
+    )
+  }
+
+  if (!me.authenticated) {
+    const nextUrl = `${location.pathname}${location.search}`
+    return <Navigate to={`/login?next=${encodeURIComponent(nextUrl)}`} replace />
+  }
 
   function validate(): Errors {
     const found: Errors = {}
@@ -190,7 +224,7 @@ export default function Voice() {
               type="button"
               role="switch"
               aria-checked={anonymous}
-              onClick={() => setAnonymous(!anonymous)}
+              onClick={toggleAnonymous}
               className="flex min-h-11 w-full items-center justify-between gap-4 text-left"
             >
               <span>

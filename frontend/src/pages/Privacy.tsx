@@ -276,7 +276,7 @@ export default function Privacy() {
             <p>You can ask BASSA to show you, correct or remove personal data about you. You can also withdraw consent for a photo at any time.</p>
             <p>
               Use the form below, or email{' '}
-              <a href="mailto:info@bassa.uat.com" className="font-semibold text-link hover:underline">info@bassa.uat.com</a>.
+              <a href="mailto:uatbassa@gmail.com" className="font-semibold text-link hover:underline">uatbassa@gmail.com</a>.
             </p>
           </div>
         </section>

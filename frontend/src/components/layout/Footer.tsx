@@ -3,8 +3,10 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ICON } from '../../lib/icons'
+import { FACULTY_SOCIAL } from '../../lib/social'
 import Logo from '../brand/Logo'
 import DataSaverSwitch from '../ui/DataSaverSwitch'
+import { TikTokIcon, WhatsAppIcon } from '../ui/SocialIcons'
 
 const YEAR = new Date().getFullYear()
 
@@ -69,10 +71,39 @@ export default function Footer() {
               Knowledge · Research · Service.
             </p>
 
-            <div className="flex flex-wrap items-center gap-2" aria-label="Quick portal links">
+            <div className="flex flex-wrap items-center gap-2" aria-label="Official faculty channels and quick links">
+              <a
+                href={FACULTY_SOCIAL.whatsappChannelUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Faculty WhatsApp Channel"
+                title="WhatsApp Channel"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+              >
+                <WhatsAppIcon size={ICON.sm} />
+              </a>
+              <a
+                href={FACULTY_SOCIAL.tiktokUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Faculty TikTok (@uatfbas)"
+                title="TikTok (@uatfbas)"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+              >
+                <TikTokIcon size={ICON.sm} />
+              </a>
+              <a
+                href={`mailto:${FACULTY_SOCIAL.email}`}
+                aria-label={`Email ${FACULTY_SOCIAL.email}`}
+                title={FACULTY_SOCIAL.email}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+              >
+                <Mail size={ICON.sm} aria-hidden />
+              </a>
               <Link
                 to="/voting"
                 aria-label="Voting Portal"
+                title="Voting Portal"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <Vote size={ICON.sm} aria-hidden />
@@ -80,22 +111,17 @@ export default function Footer() {
               <Link
                 to="/voice"
                 aria-label="Student Voice"
+                title="Student Voice"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <Megaphone size={ICON.sm} aria-hidden />
               </Link>
               <a
-                href="mailto:info@bassa.uat.com"
-                aria-label="Email BASSA"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
-              >
-                <Mail size={ICON.sm} aria-hidden />
-              </a>
-              <a
                 href="https://my.uat.edu.ng"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="UAT Academic Portal"
+                title="UAT Academic Portal"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <Globe size={ICON.sm} aria-hidden />
@@ -138,11 +164,33 @@ export default function Footer() {
                 </li>
                 <li>
                   <a
-                    href="mailto:info@bassa.uat.com"
+                    href={`mailto:${FACULTY_SOCIAL.email}`}
                     className="inline-flex min-h-10 items-center gap-2 text-fg-muted transition-colors hover:text-link"
                   >
                     <Mail size={ICON.sm} className="shrink-0" aria-hidden />
-                    <span>info@bassa.uat.com</span>
+                    <span>{FACULTY_SOCIAL.email}</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={FACULTY_SOCIAL.whatsappChannelUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-10 items-center gap-2 text-fg-muted transition-colors hover:text-link"
+                  >
+                    <WhatsAppIcon size={ICON.sm} />
+                    <span>WhatsApp Channel</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={FACULTY_SOCIAL.tiktokUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-10 items-center gap-2 text-fg-muted transition-colors hover:text-link"
+                  >
+                    <TikTokIcon size={ICON.sm} />
+                    <span>TikTok ({FACULTY_SOCIAL.tiktokHandle})</span>
                   </a>
                 </li>
                 <li>

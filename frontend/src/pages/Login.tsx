@@ -102,7 +102,11 @@ export default function Login() {
     <>
       <PageHero
         title={mode === 'login' ? 'Log In' : 'Student Registration'}
-        subtitle="Students log in with Matric Number to vote or contest; executives & admins can use email."
+        subtitle={
+          next.startsWith('/voice')
+            ? 'Please sign in with your Matric Number or Student Email to access Student Voice.'
+            : 'Students log in with Matric Number to vote or contest; executives & admins can use email.'
+        }
         crumbs={[{ label: mode === 'login' ? 'Log In' : 'Register' }]}
       />
       <section className="mx-auto max-w-lg px-4 py-12 sm:py-16">

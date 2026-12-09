@@ -160,8 +160,8 @@ REAL_EXECUTIVES = [
         "400L",
         "computer-science",
         "comr-orere-o-jethro.jpg",
-        "",
-        "",
+        "+234 916 534 2874",
+        "+234 916 534 2874",
         "Order, respect, and protocol give every assembly and decision the dignity it deserves.",
     ),
 ]

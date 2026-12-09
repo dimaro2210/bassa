@@ -30,6 +30,8 @@ REAL_EXECUTIVES = [
         "400L",
         "computer-science",
         "dimaro-t-godsgift.jpg",
+        "09015587636",
+        "08060239813",
         "Transforming followers into leaders and leaders into agents of positive change.",
     ),
     (
@@ -41,6 +43,8 @@ REAL_EXECUTIVES = [
         "400L",
         "computer-science",
         "comr-john-o-patience.jpg",
+        "+234 814 879 9454",
+        "+234 814 879 9454",
         "Standing beside every student to turn academic challenges into shared progress.",
     ),
     (
@@ -52,6 +56,8 @@ REAL_EXECUTIVES = [
         "300L",
         "microbiology",
         "comr-alade-korede.jpg",
+        "+234 906 349 5037",
+        "+234 906 349 5037",
         "Clear records, faithful minutes, and transparent communication keep the association accountable.",
     ),
     (
@@ -63,6 +69,8 @@ REAL_EXECUTIVES = [
         "400L",
         "biochemistry",
         "comr-diare-u-christabel.jpg",
+        "+234 704 204 6778",
+        "+234 704 204 6778",
         "Consistent secretariat coordination ensures no student request or notice is ever overlooked.",
     ),
     (
@@ -74,6 +82,8 @@ REAL_EXECUTIVES = [
         "400L",
         "mathematics",
         "comr-gobless-bonus.jpg",
+        "+234 701 515 1383",
+        "+234 701 515 1383",
         "Every naira received is documented accurately and accounted for with student trust in mind.",
     ),
     (
@@ -85,6 +95,8 @@ REAL_EXECUTIVES = [
         "300L",
         "computer-science",
         "comr-andamo-kuse-augustine-o.jpg",
+        "+234 810 358 5839",
+        "+234 810 358 5839",
         "Prudent stewardship of BASSA funds turns student dues into measurable impact.",
     ),
     (
@@ -96,6 +108,8 @@ REAL_EXECUTIVES = [
         "400L",
         "microbiology",
         "comr-oluwagbotemi-o-heritage.jpg",
+        "+234 814 812 3656",
+        "+234 814 812 3656",
         "Keeping every student informed accurately, promptly, and truthfully across all 8 departments.",
     ),
     (
@@ -107,6 +121,8 @@ REAL_EXECUTIVES = [
         "",
         None,
         "comr-emmanuel-captain.jpg",
+        "+234 707 761 0153",
+        "+234 707 761 0153",
         "Student wellbeing comes first\u2014listening with empathy and acting swiftly on campus concerns.",
     ),
     (
@@ -118,6 +134,8 @@ REAL_EXECUTIVES = [
         "300L",
         "microbiology",
         "comr-marvin-ogboka.jpg",
+        "+234 808 343 3809",
+        "+234 808 343 3809",
         "Building vibrant campus memories that unite Basic and Applied Sciences beyond the lecture hall.",
     ),
     (
@@ -129,6 +147,8 @@ REAL_EXECUTIVES = [
         "",
         None,
         "biowei-samuel-oyinebrakumo.jpg",
+        "+234 708 678 7090",
+        "+234 708 678 7090",
         "Teamwork, discipline, and healthy competition bring energy and unity to our faculty.",
     ),
     (
@@ -140,6 +160,8 @@ REAL_EXECUTIVES = [
         "400L",
         "computer-science",
         "comr-orere-o-jethro.jpg",
+        "",
+        "",
         "Order, respect, and protocol give every assembly and decision the dignity it deserves.",
     ),
 ]
@@ -187,6 +209,8 @@ class Command(BaseCommand):
             level,
             dept_slug,
             photo_file,
+            phone,
+            whatsapp,
             philosophy,
         ) in REAL_EXECUTIVES:
             office, _ = Office.objects.get_or_create(
@@ -210,6 +234,8 @@ class Command(BaseCommand):
                     department=departments.get(dept_slug) if dept_slug else None,
                     photo=f"leaders/{photo_file}",
                     photo_consent=True,
+                    phone=phone,
+                    whatsapp=whatsapp,
                 )
             else:
                 changed = []
@@ -225,6 +251,12 @@ class Command(BaseCommand):
                 if not leader.photo_consent:
                     leader.photo_consent = True
                     changed.append("photo_consent")
+                if phone and leader.phone != phone:
+                    leader.phone = phone
+                    changed.append("phone")
+                if whatsapp and leader.whatsapp != whatsapp:
+                    leader.whatsapp = whatsapp
+                    changed.append("whatsapp")
                 if changed:
                     leader.save(update_fields=changed)
 

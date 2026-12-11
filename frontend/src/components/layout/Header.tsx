@@ -44,7 +44,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
         <Logo />
 
         <nav aria-label="Main" className="hidden xl:block">
-          <ul className="flex items-center gap-7">
+          <ul className="flex items-center gap-4 text-sm 2xl:gap-7 2xl:text-base">
             {navItems.map((item) => (
               <li key={item.to}>
                 <NavLink

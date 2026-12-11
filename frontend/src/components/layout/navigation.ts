@@ -11,6 +11,7 @@ import {
   Megaphone,
   MessageSquare,
   Newspaper,
+  Palette,
   ShieldAlert,
   Sparkles,
   UserRound,
@@ -38,6 +39,7 @@ export const primaryNav: NavItem[] = [
   { to: '/departments', label: 'Departments', icon: Building2 },
   { to: '/executives', label: 'Executives', icon: UserRound },
   { to: '/voting', label: 'Voting', icon: Vote },
+  { to: '/showcase', label: 'Creatives', icon: Palette },
   { to: '/alumni', label: 'Alumni', icon: GraduationCap },
   { to: '/constitution', label: 'Constitution', icon: FileText },
 ]
@@ -66,6 +68,7 @@ export const fullNav: NavItem[] = [
   { to: '/departments', label: 'Departments', icon: Building2 },
   { to: '/executives', label: 'Current Executives', icon: UserRound },
   { to: '/voting', label: 'Voting Portal', icon: Vote },
+  { to: '/showcase', label: 'Apps & Creatives', icon: Palette },
   { to: '/alumni', label: 'Alumni', icon: GraduationCap },
   { to: '/leadership/staff', label: 'Staff Directory', icon: Users },
   { to: '/leadership/students?view=past', label: 'Past Executives', icon: History },

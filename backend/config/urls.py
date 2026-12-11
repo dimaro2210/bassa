@@ -29,6 +29,7 @@ urlpatterns = [
     path("api/guides/", include("guides.urls")),
     path("api/blog/", include("blog.urls")),
     path("api/privacy/", include("privacy.urls")),
+    path("api/showcase/", include("showcase.urls")),
     # Serve uploaded/seeded media files cleanly across local dev and Render.
     re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
 ]

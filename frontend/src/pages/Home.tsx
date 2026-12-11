@@ -99,6 +99,17 @@ const quickAccessCards: TiltStackCard[] = [
     accent: '#ffd166',
   },
   {
+    title: 'Apps & Creatives',
+    kicker: 'Faculty App Store · Creatives',
+    description: 'Discover & download apps built by FBAS students or connect with designers, photographers & creators.',
+    image: '/images/library.webp',
+    alt: 'FBAS student software and creative community',
+    tags: ['App Store', 'Downloads', 'Social Handles'],
+    cta: 'Explore Showcase',
+    href: '/showcase',
+    accent: '#ff9ebb',
+  },
+  {
     title: 'BASSA Alumni',
     kicker: 'Graduates Network',
     description: 'Discover graduates from the Faculty, their careers, and advice.',

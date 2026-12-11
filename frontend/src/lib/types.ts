@@ -435,3 +435,67 @@ export interface PostPage {
   pages: number
   count: number
 }
+
+// ---------- Showcase: Student Apps & Meet Creatives (backend/showcase/serializers.py) ----------
+
+export interface StudentProject {
+  id: number
+  title: string
+  tagline: string
+  description: string
+  category: 'WEB' | 'MOBILE' | 'AI_DATA' | 'SCIENCE' | 'OTHER'
+  category_label: string
+  builder_name: string
+  department: DepartmentRef | null
+  student_level: string
+  tech_stack: string
+  live_url: string
+  download_url: string
+  download_file_url: string | null
+  source_url: string
+  contact_whatsapp: string
+  icon_url: string | null
+  banner_url: string | null
+  recommend_count: number
+  user_recommended: boolean
+  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  status_label: string
+  is_featured: boolean
+  is_sample: boolean
+  created_at: string
+}
+
+export interface CreativeProfile {
+  id: number
+  full_name: string
+  brand_name: string
+  craft: 'GRAPHIC_DESIGN' | 'PHOTOGRAPHY' | 'VIDEO_EDITING' | 'CONTENT_CREATION' | 'FASHION' | 'UI_UX' | 'OTHER'
+  craft_label: string
+  department: DepartmentRef | null
+  student_level: string
+  bio: string
+  avatar_url: string | null
+  tiktok_handle: string
+  instagram_handle: string
+  youtube_url: string
+  x_handle: string
+  portfolio_url: string
+  whatsapp: string
+  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  status_label: string
+  is_featured: boolean
+  is_sample: boolean
+  created_at: string
+}
+
+export interface ShowcaseHubResponse {
+  app_categories: { value: string; label: string }[]
+  creative_crafts: { value: string; label: string }[]
+  projects: StudentProject[]
+  creatives: CreativeProfile[]
+}
+
+export interface MyShowcaseSubmissions {
+  projects: StudentProject[]
+  creatives: CreativeProfile[]
+}

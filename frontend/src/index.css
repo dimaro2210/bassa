@@ -358,7 +358,7 @@ html.dark {
   }
 
   .nav-link {
-    @apply relative inline-flex min-h-11 items-center font-medium text-fg transition-colors duration-150 hover:text-link;
+    @apply relative inline-flex min-h-11 items-center whitespace-nowrap font-medium text-fg transition-colors duration-150 hover:text-link;
   }
   .nav-link::after {
     content: '';

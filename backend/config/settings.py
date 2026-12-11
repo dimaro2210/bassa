@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "leadership",
     "privacy",
     "scams",
+    "showcase",
 ]
 
 MIDDLEWARE = [

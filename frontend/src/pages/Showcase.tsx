@@ -1,0 +1,1290 @@
+import {
+  AppWindow,
+  ArrowUpRight,
+  BadgeCheck,
+  CheckCircle2,
+  Code2,
+  Download,
+  ExternalLink,
+  Layers,
+  MessageCircle,
+  Palette,
+  Plus,
+  Search,
+  Sparkles,
+  Star,
+  ThumbsUp,
+  X,
+} from 'lucide-react'
+import { useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import Avatar from '../components/ui/Avatar'
+import PageHero from '../components/ui/PageHero'
+import { ScrollSection, TypewriterText } from '../components/ui/ScrollMotion'
+import SectionHeading from '../components/ui/SectionHeading'
+import { TikTokIcon, WhatsAppIcon } from '../components/ui/SocialIcons'
+import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
+import { ApiError, apiPost, apiPostForm, useApi } from '../lib/api'
+import { toWhatsappUrl } from '../lib/contact'
+import type {
+  CreativeProfile,
+  DepartmentSummary,
+  MyShowcaseSubmissions,
+  ShowcaseHubResponse,
+  StudentProject,
+} from '../lib/types'
+import { useAuth } from '../lib/useAuth'
+
+type HubTab = 'apps' | 'creatives'
+type SubmitKind = 'project' | 'creative'
+
+const inputClass =
+  'min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 py-2 text-sm text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-link'
+
+function handleToUrl(raw: string, base: 'tiktok' | 'instagram' | 'x'): string | null {
+  const val = raw.trim()
+  if (!val) return null
+  if (/^https?:\/\//i.test(val)) return val
+  const clean = val.replace(/^@/, '')
+  if (base === 'tiktok') return `https://tiktok.com/@${clean}`
+  if (base === 'instagram') return `https://instagram.com/${clean}`
+  return `https://x.com/${clean}`
+}
+
+function appBannerClass(index: number) {
+  if (index % 3 === 0) return 'ui-notice-banner--ice'
+  if (index % 3 === 1) return 'ui-notice-banner--blush'
+  return 'ui-notice-banner--graphite'
+}
+
+export default function Showcase() {
+  const { me } = useAuth()
+  const [activeTab, setActiveTab] = useState<HubTab>('apps')
+  const [query, setQuery] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [craftFilter, setCraftFilter] = useState('')
+
+  const [selectedProject, setSelectedProject] = useState<StudentProject | null>(null)
+  const [submitOpen, setSubmitOpen] = useState(false)
+  const [submitKind, setSubmitKind] = useState<SubmitKind>('project')
+
+  const [recommendOverrides, setRecommendOverrides] = useState<
+    Record<number, { recommended: boolean; count: number }>
+  >({})
+  const [recommendingId, setRecommendingId] = useState<number | null>(null)
+
+  // Submission form fields
+  const [submitting, setSubmitting] = useState(false)
+  const [submitMsg, setSubmitMsg] = useState<{ error?: boolean; text: string } | null>(null)
+
+  // Project submission fields
+  const [pTitle, setPTitle] = useState('')
+  const [pTagline, setPTagline] = useState('')
+  const [pDesc, setPDesc] = useState('')
+  const [pCat, setPCat] = useState('WEB')
+  const [pBuilder, setPBuilder] = useState(me?.authenticated ? me.name : '')
+  const [pDept, setPDept] = useState(me?.authenticated ? me.student?.department ?? '' : '')
+  const [pLevel, setPLevel] = useState(me?.authenticated ? me.student?.level ?? '300L' : '300L')
+  const [pTech, setPTech] = useState('')
+  const [pLiveUrl, setPLiveUrl] = useState('')
+  const [pDownloadUrl, setPDownloadUrl] = useState('')
+  const [pSourceUrl, setPSourceUrl] = useState('')
+  const [pWhatsapp, setPWhatsapp] = useState('')
+  const [pIcon, setPIcon] = useState<File | null>(null)
+  const [pDownloadFile, setPDownloadFile] = useState<File | null>(null)
+
+  // Creative submission fields
+  const [cName, setCName] = useState(me?.authenticated ? me.name : '')
+  const [cBrand, setCBrand] = useState('')
+  const [cCraft, setCCraft] = useState('GRAPHIC_DESIGN')
+  const [cDept, setCDept] = useState(me?.authenticated ? me.student?.department ?? '' : '')
+  const [cLevel, setCLevel] = useState(me?.authenticated ? me.student?.level ?? '300L' : '300L')
+  const [cBio, setCBio] = useState('')
+  const [cTiktok, setCTiktok] = useState('')
+  const [cInstagram, setCInstagram] = useState('')
+  const [cYoutube, setCYoutube] = useState('')
+  const [cX, setCX] = useState('')
+  const [cPortfolio, setCPortfolio] = useState('')
+  const [cWhatsapp, setCWhatsapp] = useState('')
+  const [cAvatar, setCAvatar] = useState<File | null>(null)
+  const [consent, setConsent] = useState(true)
+
+  const hub = useApi<ShowcaseHubResponse>('/showcase/')
+  const mySubmissions = useApi<MyShowcaseSubmissions>(
+    me?.authenticated ? '/showcase/my-submissions/' : null,
+  )
+  const mySubs = mySubmissions.data
+  const departments = useApi<DepartmentSummary[]>('/departments/')
+
+  const projectsState = useMemo(
+    () =>
+      (hub.data?.projects ?? []).map((item) => {
+        const over = recommendOverrides[item.id]
+        return over
+          ? { ...item, user_recommended: over.recommended, recommend_count: over.count }
+          : item
+      }),
+    [hub.data?.projects, recommendOverrides],
+  )
+
+  const filteredProjects = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return projectsState.filter((p) => {
+      if (categoryFilter && p.category !== categoryFilter) return false
+      if (!q) return true
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.tagline.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.builder_name.toLowerCase().includes(q) ||
+        p.tech_stack.toLowerCase().includes(q)
+      )
+    })
+  }, [categoryFilter, projectsState, query])
+
+  const filteredCreatives = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const list = hub.data?.creatives ?? []
+    return list.filter((c) => {
+      if (craftFilter && c.craft !== craftFilter) return false
+      if (!q) return true
+      return (
+        c.full_name.toLowerCase().includes(q) ||
+        c.brand_name.toLowerCase().includes(q) ||
+        c.bio.toLowerCase().includes(q) ||
+        c.craft_label.toLowerCase().includes(q)
+      )
+    })
+  }, [craftFilter, hub.data?.creatives, query])
+
+  async function handleRecommend(project: StudentProject) {
+    setRecommendingId(project.id)
+    try {
+      const res = await apiPost<{ recommended: boolean; recommend_count: number }>(
+        `/showcase/projects/${project.id}/recommend/`,
+      )
+      if (!res) return
+      setRecommendOverrides((prev) => ({
+        ...prev,
+        [project.id]: { recommended: res.recommended, count: res.recommend_count },
+      }))
+      setSelectedProject((prev) =>
+        prev && prev.id === project.id
+          ? {
+              ...prev,
+              user_recommended: res.recommended,
+              recommend_count: res.recommend_count,
+            }
+          : prev,
+      )
+    } finally {
+      setRecommendingId(null)
+    }
+  }
+
+  async function handleProjectSubmit(e: FormEvent) {
+    e.preventDefault()
+    setSubmitMsg(null)
+    setSubmitting(true)
+    try {
+      const fd = new FormData()
+      fd.append('title', pTitle.trim())
+      fd.append('tagline', pTagline.trim())
+      fd.append('description', pDesc.trim())
+      fd.append('category', pCat)
+      fd.append('builder_name', pBuilder.trim())
+      fd.append('department_slug', pDept)
+      fd.append('student_level', pLevel)
+      fd.append('tech_stack', pTech.trim())
+      fd.append('live_url', pLiveUrl.trim())
+      fd.append('download_url', pDownloadUrl.trim())
+      fd.append('source_url', pSourceUrl.trim())
+      fd.append('contact_whatsapp', pWhatsapp.trim())
+      fd.append('photo_consent', consent ? 'true' : 'false')
+      if (pIcon) fd.append('icon', pIcon)
+      if (pDownloadFile) fd.append('download_file', pDownloadFile)
+
+      const res = await apiPostForm<{ detail: string }>('/showcase/projects/submit/', fd)
+      setSubmitMsg({ text: res.detail })
+      setPTitle('')
+      setPTagline('')
+      setPDesc('')
+      setPTech('')
+      setPLiveUrl('')
+      setPDownloadUrl('')
+      setPSourceUrl('')
+      setPIcon(null)
+      setPDownloadFile(null)
+      mySubmissions.retry()
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const firstField = Object.values(err.fields)[0]?.[0]
+        setSubmitMsg({ error: true, text: firstField || err.message })
+      } else {
+        setSubmitMsg({ error: true, text: 'Could not submit project right now.' })
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleCreativeSubmit(e: FormEvent) {
+    e.preventDefault()
+    setSubmitMsg(null)
+    setSubmitting(true)
+    try {
+      const fd = new FormData()
+      fd.append('full_name', cName.trim())
+      fd.append('brand_name', cBrand.trim())
+      fd.append('craft', cCraft)
+      fd.append('department_slug', cDept)
+      fd.append('student_level', cLevel)
+      fd.append('bio', cBio.trim())
+      fd.append('tiktok_handle', cTiktok.trim())
+      fd.append('instagram_handle', cInstagram.trim())
+      fd.append('youtube_url', cYoutube.trim())
+      fd.append('x_handle', cX.trim())
+      fd.append('portfolio_url', cPortfolio.trim())
+      fd.append('whatsapp', cWhatsapp.trim())
+      fd.append('photo_consent', consent ? 'true' : 'false')
+      if (cAvatar) fd.append('avatar', cAvatar)
+
+      const res = await apiPostForm<{ detail: string }>('/showcase/creatives/submit/', fd)
+      setSubmitMsg({ text: res.detail })
+      setCBrand('')
+      setCBio('')
+      setCTiktok('')
+      setCInstagram('')
+      setCYoutube('')
+      setCX('')
+      setCPortfolio('')
+      setCAvatar(null)
+      mySubmissions.retry()
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const firstField = Object.values(err.fields)[0]?.[0]
+        setSubmitMsg({ error: true, text: firstField || err.message })
+      } else {
+        setSubmitMsg({ error: true, text: 'Could not submit creative profile right now.' })
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const totalPending =
+    (mySubs?.projects.filter((p) => p.status === 'PENDING').length ?? 0) +
+    (mySubs?.creatives.filter((c) => c.status === 'PENDING').length ?? 0)
+
+  const chipBtn = (active: boolean) =>
+    `min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold transition-all duration-200 hover:scale-[1.03] sm:text-sm ${
+      active
+        ? 'bg-uat-blue text-white shadow-sm'
+        : 'border border-line bg-card/80 text-fg backdrop-blur-sm hover:border-link/50'
+    }`
+
+  return (
+    <>
+      <PageHero
+        title="BASSA Apps & Creatives"
+        subtitle="Explore apps & websites built by FBAS students, download student tools directly, or connect with verified campus creatives on their social handles."
+        image="/images/uat_studt2.webp"
+        crumbs={[{ label: 'Apps & Creatives' }]}
+      />
+
+      <div className="mx-auto max-w-[1360px] space-y-10 px-4 py-10 sm:px-8 sm:py-14">
+        {/* Top Controls: Mode Tabs, Search, Submit Button */}
+        <section className="card p-4 sm:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="inline-flex rounded-2xl border border-line bg-canvas p-1.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('apps')}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold transition-all ${
+                  activeTab === 'apps'
+                    ? 'bg-brand-strong text-white shadow-sm'
+                    : 'text-fg-muted hover:text-fg'
+                }`}
+              >
+                <AppWindow size={17} aria-hidden />
+                Student App Store
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('creatives')}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold transition-all ${
+                  activeTab === 'creatives'
+                    ? 'bg-brand-strong text-white shadow-sm'
+                    : 'text-fg-muted hover:text-fg'
+                }`}
+              >
+                <Palette size={17} aria-hidden />
+                Meet the Creatives
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <label className="relative flex-1 sm:min-w-[260px]">
+                <span className="sr-only">Search apps, websites, or creatives</span>
+                <Search
+                  size={16}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted"
+                  aria-hidden
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={
+                    activeTab === 'apps'
+                      ? 'Search student apps or tools...'
+                      : 'Search designers, photographers, creators...'
+                  }
+                  className="min-h-11 w-full rounded-full border border-line bg-canvas pl-10 pr-4 text-sm text-fg outline-none focus:border-link"
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmitKind(activeTab === 'apps' ? 'project' : 'creative')
+                  setSubmitMsg(null)
+                  setSubmitOpen(true)
+                }}
+                className="btn-maroon shrink-0 px-5 py-2 text-sm"
+              >
+                <Plus size={16} aria-hidden />
+                Submit to BASSA
+              </button>
+            </div>
+          </div>
+
+          {mySubs && (mySubs.projects.length > 0 || mySubs.creatives.length > 0) && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-xs text-fg-muted">
+              <span className="font-bold text-heading">Your Submissions:</span>
+              {totalPending > 0 && (
+                <span className="rounded-full bg-uat-blue/15 px-3 py-1 font-semibold text-link">
+                  {totalPending} Pending Admin Approval
+                </span>
+              )}
+              {mySubs.projects.map((p) => (
+                <span key={`mp-${p.id}`} className="rounded-full border border-line bg-canvas px-3 py-1">
+                  {p.title} ({p.status_label})
+                </span>
+              ))}
+              {mySubs.creatives.map((c) => (
+                <span key={`mc-${c.id}`} className="rounded-full border border-line bg-canvas px-3 py-1">
+                  {c.full_name} ({c.status_label})
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {hub.loading && <SkeletonCards count={6} />}
+        {hub.error && <ErrorState onRetry={hub.retry} />}
+
+        {/* TAB 1: STUDENT APP STORE (PLAY STORE INSPIRED) */}
+        {hub.data && activeTab === 'apps' && (
+          <ScrollSection>
+            <section aria-labelledby="apps-store-heading" className="space-y-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <SectionHeading
+                  id="apps-store-heading"
+                  title="Faculty App Store"
+                  subtitle="Apps, websites, science calculators, and tools built by FBAS students. Open live or download directly."
+                  align="left"
+                />
+              </div>
+
+              <div className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-1" role="group" aria-label="Filter apps by category">
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter('')}
+                  className={chipBtn(categoryFilter === '')}
+                >
+                  All Categories
+                </button>
+                {hub.data.app_categories.map((cat) => (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat.value)}
+                    className={chipBtn(categoryFilter === cat.value)}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+
+              {filteredProjects.length === 0 ? (
+                <EmptyState title="No approved student apps match your filter yet." />
+              ) : (
+                <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {filteredProjects.map((project, idx) => {
+                    const directDownload = project.download_file_url || project.download_url
+                    const primaryActionUrl = project.live_url || directDownload || project.source_url
+                    const techTags = project.tech_stack
+                      .split(',')
+                      .map((t) => t.trim())
+                      .filter(Boolean)
+                      .slice(0, 3)
+
+                    return (
+                      <li key={project.id} className="ui-notice-card">
+                        <div className={`ui-notice-banner min-h-[156px] ${appBannerClass(idx)}`}>
+                          {project.icon_url ? (
+                            <img
+                              src={project.icon_url}
+                              alt={`${project.title} icon`}
+                              className="h-16 w-16 rounded-2xl object-cover shadow-md ring-2 ring-white/50"
+                            />
+                          ) : (
+                            <span
+                              className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
+                                appBannerClass(idx) === 'ui-notice-banner--graphite'
+                                  ? 'border border-white/25 bg-white/10 text-white'
+                                  : 'bg-current/10'
+                              }`}
+                            >
+                              <Code2 size={26} aria-hidden />
+                            </span>
+                          )}
+                          <div>
+                            <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.2em] opacity-80">
+                              {project.category_label}
+                            </span>
+                            <h3 className="mt-1 text-xl font-black tracking-tight">{project.title}</h3>
+                          </div>
+                          {project.is_featured && (
+                            <span className="exec-pill absolute right-3 top-3 text-[11px]">
+                              <Star size={12} className="fill-white text-white" aria-hidden />
+                              Featured
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-1 flex-col justify-between px-3 pb-2.5 pt-4">
+                          <div>
+                            <p className="text-xs font-semibold text-link">
+                              {project.builder_name}
+                              {project.department ? ` · ${project.department.name}` : ''}
+                              {project.student_level ? ` (${project.student_level})` : ''}
+                            </p>
+                            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-fg-muted">
+                              {project.tagline || project.description}
+                            </p>
+
+                            {techTags.length > 0 && (
+                              <div className="mt-3 flex flex-wrap gap-1.5">
+                                {techTags.map((tag) => (
+                                  <span key={tag} className="ui-notice-chip">
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="ui-notice-divider mt-4 flex flex-wrap items-center justify-between gap-2 pt-3">
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={recommendingId === project.id}
+                                onClick={() => handleRecommend(project)}
+                                aria-pressed={project.user_recommended}
+                                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                                  project.user_recommended
+                                    ? 'border-brand bg-brand-strong text-white'
+                                    : 'border-line bg-canvas text-fg-muted hover:border-link hover:text-fg'
+                                }`}
+                              >
+                                <ThumbsUp size={13} aria-hidden />
+                                Yes ({project.recommend_count})
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setSelectedProject(project)}
+                                className="inline-flex min-h-10 items-center rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                              >
+                                Details
+                              </button>
+                            </div>
+
+                            {primaryActionUrl && (
+                              <a
+                                href={primaryActionUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                download={directDownload && primaryActionUrl === directDownload ? true : undefined}
+                                className="ui-notice-cta"
+                              >
+                                {directDownload && !project.live_url ? (
+                                  <>
+                                    <Download size={14} aria-hidden />
+                                    Download
+                                  </>
+                                ) : (
+                                  <>
+                                    Open App
+                                    <ArrowUpRight size={14} aria-hidden />
+                                  </>
+                                )}
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          </ScrollSection>
+        )}
+
+        {/* TAB 2: MEET THE CREATIVES (SOCIAL HANDLES HUB — NO SERVER VIDEOS) */}
+        {hub.data && activeTab === 'creatives' && (
+          <ScrollSection>
+            <section aria-labelledby="creatives-heading" className="space-y-6">
+              <div>
+                <h2 id="creatives-heading" className="text-3xl font-bold tracking-tight text-heading sm:text-4xl">
+                  <TypewriterText text="Meet FBAS Creatives" />
+                </h2>
+                <p className="mt-1.5 max-w-2xl text-fg-muted">
+                  Connect directly with graphic designers, photographers, video editors, content creators, and fashion stylists across the Faculty via their verified social media handles.
+                </p>
+              </div>
+
+              <div className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-1" role="group" aria-label="Filter creatives by craft">
+                <button
+                  type="button"
+                  onClick={() => setCraftFilter('')}
+                  className={chipBtn(craftFilter === '')}
+                >
+                  All Crafts
+                </button>
+                {hub.data.creative_crafts.map((cr) => (
+                  <button
+                    key={cr.value}
+                    type="button"
+                    onClick={() => setCraftFilter(cr.value)}
+                    className={chipBtn(craftFilter === cr.value)}
+                  >
+                    {cr.label}
+                  </button>
+                ))}
+              </div>
+
+              {filteredCreatives.length === 0 ? (
+                <EmptyState title="No approved creative profiles match your filter yet." />
+              ) : (
+                <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {filteredCreatives.map((person: CreativeProfile) => {
+                    const tiktokUrl = handleToUrl(person.tiktok_handle, 'tiktok')
+                    const igUrl = handleToUrl(person.instagram_handle, 'instagram')
+                    const xUrl = handleToUrl(person.x_handle, 'x')
+                    const waUrl = person.whatsapp ? toWhatsappUrl(person.whatsapp) : null
+
+                    return (
+                      <li key={person.id} className="exec-card p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-4">
+                            <Avatar
+                              name={person.full_name}
+                              photoUrl={person.avatar_url}
+                              zoomable
+                              subtitle={[person.brand_name, person.craft_label, person.department?.name].filter(Boolean).join(' · ')}
+                            />
+                            <div className="min-w-0">
+                              <h3 className="flex items-center gap-1.5 truncate text-lg font-bold text-success">
+                                <span className="truncate">{person.full_name}</span>
+                                <BadgeCheck size={16} className="shrink-0" aria-hidden />
+                              </h3>
+                              {person.brand_name && (
+                                <p className="truncate text-xs font-semibold text-heading">
+                                  {person.brand_name}
+                                </p>
+                              )}
+                              <p className="truncate text-xs text-fg-muted">
+                                {[person.craft_label, person.student_level, person.department?.name]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </p>
+                            </div>
+                          </div>
+
+                          {person.is_featured && (
+                            <span className="shrink-0 rounded-full bg-brand-strong/15 px-2.5 py-1 text-[11px] font-bold text-success">
+                              Featured
+                            </span>
+                          )}
+                        </div>
+
+                        {person.bio && (
+                          <p className="mt-4 rounded-2xl bg-sunken px-3.5 py-3 text-sm leading-relaxed text-fg-muted">
+                            {person.bio}
+                          </p>
+                        )}
+
+                        <div className="mt-auto pt-4">
+                          <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-fg-muted">
+                            Connect via Social Media
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {tiktokUrl && (
+                              <a
+                                href={tiktokUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
+                              >
+                                <TikTokIcon size={14} />
+                                {person.tiktok_handle}
+                              </a>
+                            )}
+                            {igUrl && (
+                              <a
+                                href={igUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
+                              >
+                                <Sparkles size={13} aria-hidden />
+                                IG: {person.instagram_handle.replace(/^@/, '')}
+                              </a>
+                            )}
+                            {xUrl && (
+                              <a
+                                href={xUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
+                              >
+                                <ExternalLink size={13} aria-hidden />
+                                X: {person.x_handle.replace(/^@/, '')}
+                              </a>
+                            )}
+                            {person.youtube_url && (
+                              <a
+                                href={person.youtube_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
+                              >
+                                <ArrowUpRight size={13} aria-hidden />
+                                YouTube
+                              </a>
+                            )}
+                            {person.portfolio_url && (
+                              <a
+                                href={person.portfolio_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
+                              >
+                                <Layers size={13} aria-hidden />
+                                Portfolio
+                              </a>
+                            )}
+                            {waUrl && (
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-strong px-3.5 py-1.5 text-xs font-semibold text-white transition-all hover:scale-[1.03]"
+                              >
+                                <WhatsAppIcon size={14} />
+                                WhatsApp
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          </ScrollSection>
+        )}
+      </div>
+
+      {/* Play Store App Detail Modal */}
+      {selectedProject && (
+        <div
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedProject(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="app-detail-title"
+            className="card w-full max-w-lg p-6 sm:p-7"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="eyebrow">{selectedProject.category_label}</p>
+                <h3 id="app-detail-title" className="mt-1 text-2xl font-bold text-heading">
+                  {selectedProject.title}
+                </h3>
+                <p className="text-sm text-fg-muted">
+                  Built by {selectedProject.builder_name}
+                  {selectedProject.department ? ` · ${selectedProject.department.name}` : ''}
+                  {selectedProject.student_level ? ` (${selectedProject.student_level})` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedProject(null)}
+                aria-label="Close app details"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-line text-fg hover:bg-line/30"
+              >
+                <X size={18} aria-hidden />
+              </button>
+            </div>
+
+            <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-fg">
+              {selectedProject.description}
+            </p>
+
+            {selectedProject.tech_stack && (
+              <p className="mt-4 text-xs text-fg-muted">
+                <strong className="text-fg">Tech Stack:</strong> {selectedProject.tech_stack}
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-wrap gap-2.5 border-t border-line pt-4">
+              {selectedProject.live_url && (
+                <a
+                  href={selectedProject.live_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-maroon px-5 py-2 text-xs sm:text-sm"
+                >
+                  Open Live App
+                  <ArrowUpRight size={15} aria-hidden />
+                </a>
+              )}
+              {(selectedProject.download_file_url || selectedProject.download_url) && (
+                <a
+                  href={selectedProject.download_file_url || selectedProject.download_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={selectedProject.download_file_url ? true : undefined}
+                  className="btn-outline px-4 py-2 text-xs sm:text-sm"
+                >
+                  <Download size={15} aria-hidden />
+                  Download
+                </a>
+              )}
+              {selectedProject.source_url && (
+                <a
+                  href={selectedProject.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-outline px-4 py-2 text-xs sm:text-sm"
+                >
+                  <Code2 size={15} aria-hidden />
+                  Source Code
+                </a>
+              )}
+              {selectedProject.contact_whatsapp && toWhatsappUrl(selectedProject.contact_whatsapp) && (
+                <a
+                  href={toWhatsappUrl(selectedProject.contact_whatsapp) ?? '#'}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-outline px-4 py-2 text-xs sm:text-sm"
+                >
+                  <MessageCircle size={15} aria-hidden />
+                  WhatsApp Builder
+                </a>
+              )}
+              <button
+                type="button"
+                disabled={recommendingId === selectedProject.id}
+                onClick={() => handleRecommend(selectedProject)}
+                className="btn-outline px-4 py-2 text-xs sm:text-sm"
+              >
+                <ThumbsUp size={15} aria-hidden />
+                {selectedProject.user_recommended ? 'Recommended' : 'Say Yes'} ({selectedProject.recommend_count})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Submit App or Creative Profile Modal */}
+      {submitOpen && (
+        <div
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setSubmitOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="submit-showcase-title"
+            className="card max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 sm:p-7"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 id="submit-showcase-title" className="text-xl font-bold text-heading">
+                  Submit to BASSA Showcase
+                </h3>
+                <p className="mt-1 text-xs text-fg-muted">
+                  All student apps and creative profiles are reviewed in the BASSA Admin Portal before going live.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSubmitOpen(false)}
+                aria-label="Close submission modal"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-line text-fg hover:bg-line/30"
+              >
+                <X size={18} aria-hidden />
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-line bg-canvas p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmitKind('project')
+                  setSubmitMsg(null)
+                }}
+                className={`min-h-10 rounded-xl text-xs font-bold sm:text-sm ${
+                  submitKind === 'project' ? 'bg-brand-strong text-white' : 'text-fg-muted hover:text-fg'
+                }`}
+              >
+                App / Website Project
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmitKind('creative')
+                  setSubmitMsg(null)
+                }}
+                className={`min-h-10 rounded-xl text-xs font-bold sm:text-sm ${
+                  submitKind === 'creative' ? 'bg-brand-strong text-white' : 'text-fg-muted hover:text-fg'
+                }`}
+              >
+                Creative Profile
+              </button>
+            </div>
+
+            {submitMsg && (
+              <div
+                role="status"
+                className={`mt-4 flex items-start gap-2 rounded-xl border p-3 text-sm font-medium ${
+                  submitMsg.error
+                    ? 'border-signal bg-signal/10 text-signal'
+                    : 'border-success bg-brand/10 text-success'
+                }`}
+              >
+                {!submitMsg.error && <CheckCircle2 size={18} className="mt-0.5 shrink-0" aria-hidden />}
+                <span>{submitMsg.text}</span>
+              </div>
+            )}
+
+            {submitKind === 'project' ? (
+              <form onSubmit={handleProjectSubmit} className="mt-5 space-y-3.5">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="p-title" className="mb-1 block text-xs font-semibold">
+                      App / Project Name *
+                    </label>
+                    <input
+                      id="p-title"
+                      required
+                      value={pTitle}
+                      onChange={(e) => setPTitle(e.target.value)}
+                      placeholder="e.g. UAT Study Buddy"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="p-cat" className="mb-1 block text-xs font-semibold">
+                      Category *
+                    </label>
+                    <select id="p-cat" value={pCat} onChange={(e) => setPCat(e.target.value)} className={inputClass}>
+                      {hub.data?.app_categories.map((cat) => (
+                        <option key={cat.value} value={cat.value}>
+                          {cat.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="p-tagline" className="mb-1 block text-xs font-semibold">
+                    Short Tagline
+                  </label>
+                  <input
+                    id="p-tagline"
+                    value={pTagline}
+                    onChange={(e) => setPTagline(e.target.value)}
+                    placeholder="One sentence summarizing what your app does"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="p-desc" className="mb-1 block text-xs font-semibold">
+                    Description *
+                  </label>
+                  <textarea
+                    id="p-desc"
+                    rows={3}
+                    required
+                    value={pDesc}
+                    onChange={(e) => setPDesc(e.target.value)}
+                    placeholder="Describe features, how students use it, and what problem it solves..."
+                    className={`${inputClass} py-2.5`}
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label htmlFor="p-builder" className="mb-1 block text-xs font-semibold">
+                      Builder Name *
+                    </label>
+                    <input
+                      id="p-builder"
+                      required
+                      value={pBuilder}
+                      onChange={(e) => setPBuilder(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="p-dept" className="mb-1 block text-xs font-semibold">
+                      Department
+                    </label>
+                    <select id="p-dept" value={pDept} onChange={(e) => setPDept(e.target.value)} className={inputClass}>
+                      <option value="">Select department</option>
+                      {departments.data?.map((d) => (
+                        <option key={d.slug} value={d.slug}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="p-level" className="mb-1 block text-xs font-semibold">
+                      Level
+                    </label>
+                    <select id="p-level" value={pLevel} onChange={(e) => setPLevel(e.target.value)} className={inputClass}>
+                      {['100L', '200L', '300L', '400L', '500L'].map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="p-live" className="mb-1 block text-xs font-semibold">
+                      Live App / Website URL
+                    </label>
+                    <input
+                      id="p-live"
+                      type="url"
+                      value={pLiveUrl}
+                      onChange={(e) => setPLiveUrl(e.target.value)}
+                      placeholder="https://your-app.onrender.com"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="p-dl" className="mb-1 block text-xs font-semibold">
+                      Download Link (APK / Drive / Store)
+                    </label>
+                    <input
+                      id="p-dl"
+                      type="url"
+                      value={pDownloadUrl}
+                      onChange={(e) => setPDownloadUrl(e.target.value)}
+                      placeholder="https://github.com/.../releases"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="p-tech" className="mb-1 block text-xs font-semibold">
+                      Tech Stack (comma separated)
+                    </label>
+                    <input
+                      id="p-tech"
+                      value={pTech}
+                      onChange={(e) => setPTech(e.target.value)}
+                      placeholder="React, Django, Flutter"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="p-wa" className="mb-1 block text-xs font-semibold">
+                      Builder WhatsApp (optional)
+                    </label>
+                    <input
+                      id="p-wa"
+                      value={pWhatsapp}
+                      onChange={(e) => setPWhatsapp(e.target.value)}
+                      placeholder="+234 800 000 0000"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="p-icon" className="mb-1 block text-xs font-semibold">
+                      App Icon Image (optional)
+                    </label>
+                    <input
+                      id="p-icon"
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setPIcon(e.target.files?.[0] ?? null)}
+                      className="block w-full text-xs text-fg-muted"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="p-file" className="mb-1 block text-xs font-semibold">
+                      Upload Downloadable Package (APK/ZIP, optional)
+                    </label>
+                    <input
+                      id="p-file"
+                      type="file"
+                      onChange={(e) => setPDownloadFile(e.target.files?.[0] ?? null)}
+                      className="block w-full text-xs text-fg-muted"
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-fg-muted">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                  />
+                  <span>I consent to displaying my name, links, and uploaded icon on BASSA after admin approval.</span>
+                </label>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button type="button" onClick={() => setSubmitOpen(false)} className="btn-outline px-4 py-2 text-xs sm:text-sm">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={submitting} className="btn-maroon px-5 py-2 text-xs sm:text-sm">
+                    {submitting ? 'Submitting...' : 'Submit App for Approval'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleCreativeSubmit} className="mt-5 space-y-3.5">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="c-name" className="mb-1 block text-xs font-semibold">
+                      Your Name *
+                    </label>
+                    <input
+                      id="c-name"
+                      required
+                      value={cName}
+                      onChange={(e) => setCName(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="c-brand" className="mb-1 block text-xs font-semibold">
+                      Brand / Studio Name
+                    </label>
+                    <input
+                      id="c-brand"
+                      value={cBrand}
+                      onChange={(e) => setCBrand(e.target.value)}
+                      placeholder="e.g. Pixel Craft Studio"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label htmlFor="c-craft" className="mb-1 block text-xs font-semibold">
+                      Creative Craft *
+                    </label>
+                    <select id="c-craft" value={cCraft} onChange={(e) => setCCraft(e.target.value)} className={inputClass}>
+                      {hub.data?.creative_crafts.map((cr) => (
+                        <option key={cr.value} value={cr.value}>
+                          {cr.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="c-dept" className="mb-1 block text-xs font-semibold">
+                      Department
+                    </label>
+                    <select id="c-dept" value={cDept} onChange={(e) => setCDept(e.target.value)} className={inputClass}>
+                      <option value="">Select department</option>
+                      {departments.data?.map((d) => (
+                        <option key={d.slug} value={d.slug}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="c-level" className="mb-1 block text-xs font-semibold">
+                      Level
+                    </label>
+                    <select id="c-level" value={cLevel} onChange={(e) => setCLevel(e.target.value)} className={inputClass}>
+                      {['100L', '200L', '300L', '400L', '500L'].map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="c-bio" className="mb-1 block text-xs font-semibold">
+                    Short Bio &amp; Services
+                  </label>
+                  <textarea
+                    id="c-bio"
+                    rows={2}
+                    value={cBio}
+                    onChange={(e) => setCBio(e.target.value)}
+                    placeholder="Tell students what you create or shoot and how to book you..."
+                    className={`${inputClass} py-2`}
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="c-tiktok" className="mb-1 block text-xs font-semibold">
+                      TikTok Handle or URL
+                    </label>
+                    <input
+                      id="c-tiktok"
+                      value={cTiktok}
+                      onChange={(e) => setCTiktok(e.target.value)}
+                      placeholder="@yourhandle"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="c-ig" className="mb-1 block text-xs font-semibold">
+                      Instagram Handle or URL
+                    </label>
+                    <input
+                      id="c-ig"
+                      value={cInstagram}
+                      onChange={(e) => setCInstagram(e.target.value)}
+                      placeholder="@yourhandle"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="c-x" className="mb-1 block text-xs font-semibold">
+                      X (Twitter) Handle or URL
+                    </label>
+                    <input
+                      id="c-x"
+                      value={cX}
+                      onChange={(e) => setCX(e.target.value)}
+                      placeholder="@yourhandle"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="c-wa" className="mb-1 block text-xs font-semibold">
+                      WhatsApp Contact
+                    </label>
+                    <input
+                      id="c-wa"
+                      value={cWhatsapp}
+                      onChange={(e) => setCWhatsapp(e.target.value)}
+                      placeholder="+234 800 000 0000"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="c-yt" className="mb-1 block text-xs font-semibold">
+                      YouTube Channel URL (optional)
+                    </label>
+                    <input
+                      id="c-yt"
+                      type="url"
+                      value={cYoutube}
+                      onChange={(e) => setCYoutube(e.target.value)}
+                      placeholder="https://youtube.com/@..."
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="c-port" className="mb-1 block text-xs font-semibold">
+                      Portfolio Website (optional)
+                    </label>
+                    <input
+                      id="c-port"
+                      type="url"
+                      value={cPortfolio}
+                      onChange={(e) => setCPortfolio(e.target.value)}
+                      placeholder="https://behance.net/..."
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="c-avatar" className="mb-1 block text-xs font-semibold">
+                    Profile Photo / Brand Logo (optional)
+                  </label>
+                  <input
+                    id="c-avatar"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setCAvatar(e.target.files?.[0] ?? null)}
+                    className="block w-full text-xs text-fg-muted"
+                  />
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-fg-muted">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                  />
+                  <span>I consent to displaying my photo and social handles on BASSA after admin approval.</span>
+                </label>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button type="button" onClick={() => setSubmitOpen(false)} className="btn-outline px-4 py-2 text-xs sm:text-sm">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={submitting} className="btn-maroon px-5 py-2 text-xs sm:text-sm">
+                    {submitting ? 'Submitting...' : 'Submit Creative Profile'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

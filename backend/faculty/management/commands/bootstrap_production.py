@@ -291,6 +291,7 @@ class Command(BaseCommand):
         self._sync_executives()
         self._sync_past_presidents_and_alumni()
         call_command("seed_elections")
+        call_command("seed_showcase")
         self._ensure_demo_student()
         self._ensure_env_superuser()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))

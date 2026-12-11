@@ -39,6 +39,7 @@ const footerColumns = [
     title: 'Governance',
     links: [
       { to: '/voting', label: 'Voting Portal' },
+      { to: '/showcase', label: 'Apps & Creatives' },
       { to: '/executives', label: 'Current Executives' },
       { to: '/alumni', label: 'BASSA Alumni' },
       { to: '/leadership/students', label: 'Student Leaders' },

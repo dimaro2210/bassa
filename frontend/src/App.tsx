@@ -22,6 +22,7 @@ import OfficeHistory from './pages/OfficeHistory'
 import Privacy from './pages/Privacy'
 import Scams from './pages/Scams'
 import Search from './pages/Search'
+import Showcase from './pages/Showcase'
 import StaffDirectory from './pages/StaffDirectory'
 import StaffProfile from './pages/StaffProfile'
 import StartHere from './pages/StartHere'
@@ -56,6 +57,7 @@ export default function App() {
 
           <Route path="executives" element={<Executives />} />
           <Route path="voting" element={<Voting />} />
+          <Route path="showcase" element={<Showcase />} />
           <Route path="alumni" element={<Alumni />} />
           <Route path="leadership/students" element={<Leaders />} /> {/* S9 */}
           <Route path="leadership/students/people/:id" element={<LeaderProfile />} /> {/* S11 */}

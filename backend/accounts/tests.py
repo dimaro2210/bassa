@@ -58,3 +58,32 @@ class LoginTests(TestCase):
         self.post_login("ada@example.com", PASSWORD)
         self.assertEqual(self.client.post("/api/auth/logout/").status_code, 204)
         self.assertFalse(self.client.get("/api/auth/me/").json()["authenticated"])
+
+    def test_profile_update_summary_and_password_change(self):
+        self.post_login("ada@example.com", PASSWORD)
+        summary = self.client.get("/api/auth/profile/")
+        self.assertEqual(summary.status_code, 200)
+        self.assertIn("summary", summary.json())
+
+        updated = self.client.patch(
+            "/api/auth/profile/",
+            {"full_name": "Ada Lovelace", "bio": "300L CS student", "phone": "+2348011112222"},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json()["name"], "Ada Lovelace")
+        self.assertEqual(updated.json()["bio"], "300L CS student")
+
+        bad_pw = self.client.post(
+            "/api/auth/change-password/",
+            {"current_password": "wrong", "new_password": "NewStrong!Pass2026"},
+            format="json",
+        )
+        self.assertEqual(bad_pw.status_code, 400)
+
+        good_pw = self.client.post(
+            "/api/auth/change-password/",
+            {"current_password": PASSWORD, "new_password": "NewStrong!Pass2026"},
+            format="json",
+        )
+        self.assertEqual(good_pw.status_code, 200)

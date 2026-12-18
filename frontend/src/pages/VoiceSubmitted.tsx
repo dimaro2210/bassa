@@ -30,7 +30,7 @@ export default function VoiceSubmitted() {
 
   return (
     <>
-      <PageHero title="Message Sent" subtitle="Thank you for speaking up." image="/images/campus.webp" crumbs={[{ to: '/voice', label: 'Student Voice' }, { label: 'Sent' }]} />
+      <PageHero title="Message Sent" subtitle="Thank you for speaking up." image="/images/student-voice.webp" crumbs={[{ to: '/voice', label: 'Student Voice' }, { label: 'Sent' }]} />
 
       <section className="mx-auto max-w-xl px-4 py-10 sm:py-14">
         {receipt ? (

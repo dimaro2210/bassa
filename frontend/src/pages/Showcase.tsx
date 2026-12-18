@@ -288,7 +288,7 @@ export default function Showcase() {
       <PageHero
         title="BASSA Apps & Creatives"
         subtitle="Explore apps & websites built by FBAS students, download student tools directly, or connect with verified campus creatives on their social handles."
-        image="/images/uat_studt2.webp"
+        image="/images/apps-creatives.webp"
         crumbs={[{ label: 'Apps & Creatives' }]}
       />
 

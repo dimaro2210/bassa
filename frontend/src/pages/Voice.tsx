@@ -67,7 +67,7 @@ export default function Voice() {
         <PageHero
           title="Student Voice"
           subtitle="Send an idea, suggestion or complaint. Every message gets a tracking ID so you can follow it."
-          image="/images/campus.webp"
+          image="/images/student-voice.webp"
           crumbs={[{ label: 'Student Voice' }]}
         />
         <section className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
@@ -132,7 +132,7 @@ export default function Voice() {
       <PageHero
         title="Student Voice"
         subtitle="Send an idea, suggestion or complaint. Every message gets a tracking ID so you can follow it."
-        image="/images/campus.webp"
+        image="/images/student-voice.webp"
         crumbs={[{ label: 'Student Voice' }]}
       />
 

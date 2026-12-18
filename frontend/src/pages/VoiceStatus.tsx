@@ -85,7 +85,7 @@ export default function VoiceStatus() {
       <PageHero
         title="Check Status"
         subtitle="See where your Student Voice message is and read BASSA's reply."
-        image="/images/campus.webp"
+        image="/images/student-voice.webp"
         crumbs={[{ to: '/voice', label: 'Student Voice' }, { label: 'Check Status' }]}
       />
 

@@ -1,0 +1,292 @@
+"""Software Admin endpoints to create, update, reset, and manage branch admins."""
+import secrets
+import string
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import send_mail
+from django.core.validators import validate_email
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.response import Response
+
+from accounts.models import AdminAccountMeta
+from accounts.roles import (
+    ALERT_ADMIN,
+    CREATIVE_ADMIN,
+    ELECTORAL_ADMIN,
+    SUPER_ADMIN,
+    admin_branches_for,
+)
+from audit.models import record
+
+from .permissions import IsSoftwareAdmin
+
+BRANCH_GROUP_MAP = {
+    "CREATIVE_ADMIN": CREATIVE_ADMIN,
+    "ALERT_ADMIN": ALERT_ADMIN,
+    "ELECTORAL_ADMIN": ELECTORAL_ADMIN,
+    "SUPER_ADMIN": SUPER_ADMIN,
+}
+
+BRANCH_DEFAULT_TITLES = {
+    "CREATIVE_ADMIN": "Creative & Content Admin",
+    "ALERT_ADMIN": "Safety, Scam & Alert Admin",
+    "ELECTORAL_ADMIN": "Electoral Chairman",
+    "SUPER_ADMIN": "Software / Super Admin",
+}
+
+
+def _generate_temp_password() -> str:
+    alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz"
+    part1 = "".join(secrets.choice(alphabet) for _ in range(5))
+    part2 = "".join(secrets.choice(alphabet) for _ in range(5))
+    part3 = "".join(secrets.choice(string.digits) for _ in range(2))
+    return f"Bassa-{part1}-{part2}!{part3}"
+
+
+def _primary_branch_code(user) -> str:
+    if user.is_superuser:
+        return "SUPER_ADMIN"
+    names = set(user.groups.values_list("name", flat=True))
+    for code, group_name in BRANCH_GROUP_MAP.items():
+        if code != "SUPER_ADMIN" and group_name in names:
+            return code
+    return "CREATIVE_ADMIN"
+
+
+def _serialize_admin(user) -> dict:
+    try:
+        meta = user.admin_meta
+    except AdminAccountMeta.DoesNotExist:
+        meta = None
+    return {
+        "id": user.pk,
+        "username": user.username,
+        "email": user.email,
+        "full_name": user.get_full_name() or user.username,
+        "branch": _primary_branch_code(user),
+        "branch_label": BRANCH_DEFAULT_TITLES.get(_primary_branch_code(user), "Admin"),
+        "branch_title": meta.branch_title if meta else "",
+        "branches": admin_branches_for(user),
+        "is_active": user.is_active,
+        "is_superuser": user.is_superuser,
+        "must_change_password": bool(meta.must_change_password) if meta else False,
+        "temp_password_issued_at": meta.temp_password_issued_at if meta else None,
+        "last_login": user.last_login,
+        "date_joined": user.date_joined,
+    }
+
+
+def _send_temp_login_email(email: str, full_name: str, branch_label: str, username: str, temp_password: str, is_reset: bool):
+    subject = (
+        f"BASSA Control Center: Temporary Password Reset ({branch_label})"
+        if is_reset
+        else f"BASSA Control Center: Your {branch_label} Account"
+    )
+    message = (
+        f"Hello {full_name or email},\n\n"
+        f"The BASSA Software Admin has {'reset your temporary password' if is_reset else 'created your admin account'} "
+        f"for the {branch_label} branch.\n\n"
+        f"Login URL: /login (or Control Center /control)\n"
+        f"Email: {email}\n"
+        f"Username: {username}\n"
+        f"Temporary Password: {temp_password}\n\n"
+        f"On your first sign-in, you will be prompted to create your own permanent password and login username.\n"
+    )
+    send_mail(subject=subject, message=message, from_email=None, recipient_list=[email], fail_silently=True)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsSoftwareAdmin])
+def manage_admins(request):
+    User = get_user_model()
+    if request.method == "GET":
+        staff_users = (
+            User.objects.filter(is_staff=True)
+            .select_related("admin_meta")
+            .prefetch_related("groups")
+            .order_by("-is_superuser", "first_name", "email")
+        )
+        return Response({"results": [_serialize_admin(u) for u in staff_users]})
+
+    SessionAuthentication().enforce_csrf(request)
+    email = str(request.data.get("email", "")).strip().lower()
+    full_name = str(request.data.get("full_name", "")).strip()
+    branch = str(request.data.get("branch", "")).strip().upper()
+    branch_title = str(request.data.get("branch_title", "")).strip()
+
+    if not email or not full_name:
+        return Response({"detail": "Email and full name are required."}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        validate_email(email)
+    except DjangoValidationError:
+        return Response({"detail": "Enter a valid email address."}, status=status.HTTP_400_BAD_REQUEST)
+    if branch not in BRANCH_GROUP_MAP:
+        return Response({"detail": "Choose a valid admin branch."}, status=status.HTTP_400_BAD_REQUEST)
+    if User.objects.filter(email__iexact=email).exists():
+        return Response({"detail": "An account with this email already exists."}, status=status.HTTP_400_BAD_REQUEST)
+
+    parts = full_name.split(None, 1)
+    first_name = parts[0]
+    last_name = parts[1] if len(parts) > 1 else ""
+    base_username = (email.split("@", 1)[0] or "admin").lower().replace("+", "-")[:40]
+    username = base_username
+    suffix = 1
+    while User.objects.filter(username__iexact=username).exists():
+        username = f"{base_username}-{suffix}"
+        suffix += 1
+
+    temp_password = _generate_temp_password()
+    now = timezone.now()
+
+    with transaction.atomic():
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=temp_password,
+            first_name=first_name,
+            last_name=last_name,
+            is_staff=True,
+            is_superuser=(branch == "SUPER_ADMIN"),
+            is_active=True,
+        )
+        if branch != "SUPER_ADMIN":
+            grp, _ = Group.objects.get_or_create(name=BRANCH_GROUP_MAP[branch])
+            user.groups.add(grp)
+
+        AdminAccountMeta.objects.create(
+            user=user,
+            branch_title=branch_title or BRANCH_DEFAULT_TITLES[branch],
+            must_change_password=True,
+            created_by=request.user,
+            temp_password_issued_at=now,
+        )
+        record(
+            request.user,
+            "ADMIN_ACCOUNT_CREATED",
+            user,
+            after={"email": email, "branch": branch, "is_superuser": user.is_superuser},
+        )
+
+    _send_temp_login_email(
+        email=email,
+        full_name=full_name,
+        branch_label=branch_title or BRANCH_DEFAULT_TITLES[branch],
+        username=username,
+        temp_password=temp_password,
+        is_reset=False,
+    )
+
+    payload = _serialize_admin(user)
+    payload["temporary_password"] = temp_password
+    return Response(payload, status=status.HTTP_201_CREATED)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([IsSoftwareAdmin])
+def manage_admin_detail(request, pk: int):
+    SessionAuthentication().enforce_csrf(request)
+    User = get_user_model()
+    target = get_object_or_404(User, pk=pk)
+
+    if request.method == "DELETE":
+        if target.pk == request.user.pk:
+            return Response({"detail": "You cannot delete your own active Software Admin account."}, status=400)
+        before = {"email": target.email, "branch": _primary_branch_code(target)}
+        record(request.user, "ADMIN_ACCOUNT_REVOKED", target, before=before)
+        target.is_staff = False
+        target.is_superuser = False
+        target.is_active = False
+        target.groups.clear()
+        target.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    before = {
+        "branch": _primary_branch_code(target),
+        "is_active": target.is_active,
+        "email": target.email,
+    }
+    data = request.data
+    temp_password = None
+
+    with transaction.atomic():
+        if "full_name" in data:
+            full_name = str(data.get("full_name", "")).strip()
+            if full_name:
+                parts = full_name.split(None, 1)
+                target.first_name = parts[0]
+                target.last_name = parts[1] if len(parts) > 1 else ""
+
+        if "email" in data:
+            new_email = str(data.get("email", "")).strip().lower()
+            if new_email and new_email != target.email:
+                try:
+                    validate_email(new_email)
+                except DjangoValidationError:
+                    return Response({"detail": "Enter a valid email address."}, status=400)
+                if User.objects.filter(email__iexact=new_email).exclude(pk=target.pk).exists():
+                    return Response({"detail": "That email is already used by another account."}, status=400)
+                target.email = new_email
+
+        if "is_active" in data:
+            next_active = bool(data.get("is_active"))
+            if target.pk == request.user.pk and not next_active:
+                return Response({"detail": "You cannot suspend your own account."}, status=400)
+            target.is_active = next_active
+
+        if "branch" in data:
+            branch = str(data.get("branch", "")).strip().upper()
+            if branch not in BRANCH_GROUP_MAP:
+                return Response({"detail": "Choose a valid admin branch."}, status=400)
+            if target.pk == request.user.pk and branch != "SUPER_ADMIN":
+                return Response({"detail": "You cannot remove your own Software Admin role."}, status=400)
+            target.is_staff = True
+            target.is_superuser = branch == "SUPER_ADMIN"
+            target.groups.remove(
+                *Group.objects.filter(name__in=[CREATIVE_ADMIN, ALERT_ADMIN, ELECTORAL_ADMIN])
+            )
+            if branch != "SUPER_ADMIN":
+                grp, _ = Group.objects.get_or_create(name=BRANCH_GROUP_MAP[branch])
+                target.groups.add(grp)
+
+        meta, _ = AdminAccountMeta.objects.get_or_create(user=target)
+        if "branch_title" in data:
+            meta.branch_title = str(data.get("branch_title", "")).strip()[:120]
+
+        if data.get("reset_password"):
+            temp_password = _generate_temp_password()
+            target.set_password(temp_password)
+            meta.must_change_password = True
+            meta.temp_password_issued_at = timezone.now()
+
+        target.save()
+        meta.save()
+
+        after = {
+            "branch": _primary_branch_code(target),
+            "is_active": target.is_active,
+            "email": target.email,
+            "password_reset": bool(temp_password),
+        }
+        record(request.user, "ADMIN_ACCOUNT_UPDATED", target, before=before, after=after)
+
+    if temp_password and target.email:
+        _send_temp_login_email(
+            email=target.email,
+            full_name=target.get_full_name() or target.username,
+            branch_label=meta.branch_title or BRANCH_DEFAULT_TITLES.get(_primary_branch_code(target), "Admin"),
+            username=target.username,
+            temp_password=temp_password,
+            is_reset=True,
+        )
+
+    payload = _serialize_admin(target)
+    if temp_password:
+        payload["temporary_password"] = temp_password
+    return Response(payload)

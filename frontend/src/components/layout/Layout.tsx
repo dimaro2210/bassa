@@ -6,12 +6,16 @@ import FloatingWhatsAppButton from './FloatingWhatsAppButton'
 import Footer from './Footer'
 import Header from './Header'
 import MobileMenu from './MobileMenu'
+import PublicationToast from './PublicationToast'
+
+const FOOTER_ROUTES = new Set(['/', '/about'])
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const openMenu = useCallback(() => setMenuOpen(true), [])
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const { pathname } = useLocation()
+  const showFooter = FOOTER_ROUTES.has(pathname)
 
   // New page: start at the top, like a normal page load.
   useEffect(() => {
@@ -28,12 +32,13 @@ export default function Layout() {
       </a>
       <Header onOpenMenu={openMenu} />
       <MobileMenu open={menuOpen} onClose={closeMenu} />
-      <main id="main" className="min-h-[70vh] pt-20 sm:pt-24">
+      <main id="main" className={`min-h-[70vh] pt-20 sm:pt-24 ${showFooter ? '' : 'pb-24 md:pb-10'}`}>
         <Outlet />
       </main>
-      <Footer />
+      {showFooter && <Footer />}
       <FloatingWhatsAppButton />
       <FloatingVoiceButton />
+      <PublicationToast />
       <BottomTabBar onOpenMenu={openMenu} />
     </>
   )

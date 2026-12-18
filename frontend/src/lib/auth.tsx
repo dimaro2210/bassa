@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { apiGet, apiPost } from './api'
 import type { Me } from './types'
-import type { StudentRegistrationPayload } from './useAuth'
+import type { AdminSetupPayload, StudentRegistrationPayload } from './useAuth'
 import { AuthContext } from './useAuth'
 
 /**
@@ -21,11 +21,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (identifier: string, password: string) => {
     const result = await apiPost<Me>('/auth/login/', { identifier, password })
     if (result) setMe(result)
+    return result
   }, [])
 
   const registerStudent = useCallback(async (payload: StudentRegistrationPayload) => {
     const result = await apiPost<Me>('/auth/register-student/', payload)
     if (result) setMe(result)
+  }, [])
+
+  const completeSetup = useCallback(async (payload: AdminSetupPayload) => {
+    const result = await apiPost<Me>('/auth/complete-setup/', payload)
+    if (result) setMe(result)
+  }, [])
+
+  const refreshMe = useCallback(async () => {
+    const result = await apiGet<Me>('/auth/me/')
+    setMe(result)
   }, [])
 
   const logout = useCallback(async () => {
@@ -36,8 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ me, login, registerStudent, logout }),
-    [me, login, registerStudent, logout],
+    () => ({ me, login, registerStudent, completeSetup, refreshMe, logout }),
+    [me, login, registerStudent, completeSetup, refreshMe, logout],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

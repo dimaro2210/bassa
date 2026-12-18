@@ -8,7 +8,7 @@ Session login and student registration for the React frontend (blueprint A1 + Vo
 
 Errors never say whether an email or matric number exists on login.
 """
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -17,15 +17,19 @@ from django.db import transaction
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes, throttle_classes
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
+from audit.models import record
+from elections.models import CandidateApplication, Vote
 from faculty.models import Department
+from showcase.models import CreativeProfile, StudentProject
 
-from .models import StudentProfile
-from .roles import STUDENT, roles_for
+from .models import AdminAccountMeta, StudentProfile, UserProfile
+from .roles import STUDENT, admin_branches_for, roles_for
 
 GENERIC_ERROR = "Matric number / email or password is incorrect."
 
@@ -39,15 +43,41 @@ class LoginRateThrottle(SimpleRateThrottle):
         return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
 
 
-def me_payload(user) -> dict:
+def me_payload(user, request=None) -> dict:
     if not user.is_authenticated:
         return {"authenticated": False}
+    branches = admin_branches_for(user)
+    try:
+        meta = user.admin_meta
+    except AdminAccountMeta.DoesNotExist:
+        meta = None
+    try:
+        uprofile = user.profile
+    except UserProfile.DoesNotExist:
+        uprofile = None
+
+    avatar_url = None
+    if uprofile and uprofile.avatar:
+        avatar_url = request.build_absolute_uri(uprofile.avatar.url) if request else uprofile.avatar.url
+
     payload: dict = {
         "authenticated": True,
+        "id": user.pk,
+        "username": user.get_username(),
         "name": user.get_full_name() or user.get_username(),
         "email": user.email,
         "roles": roles_for(user),
+        "is_superuser": user.is_superuser,
         "can_open_admin": user.is_staff,
+        "can_open_control": bool(branches),
+        "admin_branches": branches,
+        "must_change_password": bool(meta.must_change_password) if meta else False,
+        "branch_title": meta.branch_title if meta else "",
+        "avatar_url": avatar_url,
+        "bio": uprofile.bio if uprofile else "",
+        "phone": uprofile.phone if uprofile else "",
+        "whatsapp": uprofile.whatsapp if uprofile else "",
+        "date_joined": user.date_joined.isoformat() if user.date_joined else None,
     }
     try:
         profile = user.student_profile
@@ -66,7 +96,7 @@ def me_payload(user) -> dict:
 @ensure_csrf_cookie
 @api_view(["GET"])
 def me(request):
-    return Response(me_payload(request.user))
+    return Response(me_payload(request.user, request))
 
 
 @api_view(["POST"])
@@ -101,6 +131,8 @@ def login_view(request):
         )
         if profile is not None:
             account = profile.user
+        else:
+            account = User.objects.filter(username__iexact=identifier, is_active=True).first()
 
     if account is None:
         # Hash anyway so a missing account takes as long as a wrong password.
@@ -112,7 +144,7 @@ def login_view(request):
         return Response({"detail": GENERIC_ERROR}, status=status.HTTP_400_BAD_REQUEST)
 
     login(request, user)
-    return Response(me_payload(user))
+    return Response(me_payload(user, request))
 
 
 @api_view(["POST"])
@@ -193,7 +225,184 @@ def register_student_view(request):
         )
 
     login(request, user)
-    return Response(me_payload(user), status=status.HTTP_201_CREATED)
+    return Response(me_payload(user, request), status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def complete_setup_view(request):
+    """Allow an admin created with a temporary password to set their own permanent login & password."""
+    SessionAuthentication().enforce_csrf(request)
+    user = request.user
+    new_password = str(request.data.get("new_password", ""))
+    new_username = str(request.data.get("username", "")).strip()
+    full_name = str(request.data.get("full_name", "")).strip()
+
+    if not new_password:
+        return Response({"detail": "Enter your new permanent password."}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        validate_password(new_password, user=user)
+    except DjangoValidationError as exc:
+        return Response({"detail": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+    User = get_user_model()
+    if new_username and new_username != user.username:
+        if len(new_username) < 3 or " " in new_username:
+            return Response(
+                {"detail": "Username must be at least 3 characters with no spaces."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if User.objects.filter(username__iexact=new_username).exclude(pk=user.pk).exists():
+            return Response({"detail": "That username is already taken."}, status=status.HTTP_400_BAD_REQUEST)
+        user.username = new_username
+
+    if full_name:
+        parts = full_name.split(None, 1)
+        user.first_name = parts[0]
+        user.last_name = parts[1] if len(parts) > 1 else ""
+
+    user.set_password(new_password)
+    user.save()
+
+    meta, _ = AdminAccountMeta.objects.get_or_create(user=user)
+    meta.must_change_password = False
+    meta.save(update_fields=["must_change_password", "updated_at"])
+
+    update_session_auth_hash(request, user)
+    record(user, "ADMIN_SETUP_COMPLETED", user, after={"username": user.username})
+    return Response(me_payload(user, request))
+
+
+@api_view(["GET", "PATCH"])
+@permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser, JSONParser])
+def profile_view(request):
+    """Fetch profile activity summary (GET) or update profile fields & avatar (PATCH)."""
+    user = request.user
+
+    if request.method == "GET":
+        votes_count = Vote.objects.filter(voter=user).count()
+        applications = list(
+            CandidateApplication.objects.filter(applicant=user)
+            .select_related("position__election")
+            .order_by("-created_at")[:10]
+        )
+        projects = list(StudentProject.objects.filter(submitted_by=user).order_by("-created_at")[:10])
+        creatives = list(CreativeProfile.objects.filter(submitted_by=user).order_by("-created_at")[:10])
+        return Response(
+            {
+                "profile": me_payload(user, request),
+                "summary": {
+                    "votes_cast": votes_count,
+                    "applications_count": CandidateApplication.objects.filter(applicant=user).count(),
+                    "projects_count": StudentProject.objects.filter(submitted_by=user).count(),
+                    "creatives_count": CreativeProfile.objects.filter(submitted_by=user).count(),
+                },
+                "applications": [
+                    {
+                        "id": a.pk,
+                        "position_title": a.position.title,
+                        "election_title": a.position.election.title,
+                        "payment_status": a.payment_status,
+                        "screening_status": a.screening_status,
+                        "created_at": a.created_at,
+                    }
+                    for a in applications
+                ],
+                "projects": [
+                    {
+                        "id": p.pk,
+                        "title": p.title,
+                        "category_label": p.get_category_display(),
+                        "status": p.status,
+                        "status_label": p.get_status_display(),
+                        "created_at": p.created_at,
+                    }
+                    for p in projects
+                ],
+                "creatives": [
+                    {
+                        "id": c.pk,
+                        "brand_name": c.brand_name or c.full_name,
+                        "craft_label": c.get_craft_display(),
+                        "status": c.status,
+                        "status_label": c.get_status_display(),
+                        "created_at": c.created_at,
+                    }
+                    for c in creatives
+                ],
+            }
+        )
+
+    SessionAuthentication().enforce_csrf(request)
+    data = request.data
+    full_name = str(data.get("full_name", "")).strip()
+    if full_name:
+        parts = full_name.split(None, 1)
+        user.first_name = parts[0][:150]
+        user.last_name = parts[1][:150] if len(parts) > 1 else ""
+        user.save(update_fields=["first_name", "last_name"])
+
+    uprofile, _ = UserProfile.objects.get_or_create(user=user)
+    if "bio" in data:
+        uprofile.bio = str(data.get("bio", "")).strip()[:500]
+    if "phone" in data:
+        uprofile.phone = str(data.get("phone", "")).strip()[:30]
+    if "whatsapp" in data:
+        uprofile.whatsapp = str(data.get("whatsapp", "")).strip()[:30]
+    if "avatar" in request.FILES:
+        avatar_file = request.FILES["avatar"]
+        if avatar_file.size > 5 * 1024 * 1024:
+            return Response({"detail": "Profile photo must be 5 MB or smaller."}, status=400)
+        uprofile.avatar = avatar_file
+    elif data.get("remove_avatar") in (True, "true", "1"):
+        uprofile.avatar = ""
+    uprofile.save()
+
+    try:
+        sprofile = user.student_profile
+    except StudentProfile.DoesNotExist:
+        sprofile = None
+
+    if sprofile is not None:
+        if "level" in data:
+            lvl = str(data.get("level", "")).strip()
+            if lvl in {c[0] for c in StudentProfile.LEVEL_CHOICES}:
+                sprofile.level = lvl
+        if "department" in data:
+            dept_slug = str(data.get("department", "")).strip()
+            if dept_slug:
+                dept = Department.objects.filter(slug=dept_slug).first()
+                if dept:
+                    sprofile.department = dept
+        sprofile.save()
+
+    return Response(me_payload(user, request))
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def change_password_view(request):
+    SessionAuthentication().enforce_csrf(request)
+    user = request.user
+    current_pw = str(request.data.get("current_password", ""))
+    new_pw = str(request.data.get("new_password", ""))
+
+    if not current_pw or not new_pw:
+        return Response({"detail": "Enter your current password and new password."}, status=400)
+    if not user.check_password(current_pw):
+        return Response({"detail": "Your current password is incorrect."}, status=400)
+
+    try:
+        validate_password(new_pw, user=user)
+    except DjangoValidationError as exc:
+        return Response({"detail": " ".join(exc.messages)}, status=400)
+
+    user.set_password(new_pw)
+    user.save(update_fields=["password"])
+    update_session_auth_hash(request, user)
+    return Response({"detail": "Password updated successfully."})
 
 
 @api_view(["POST"])

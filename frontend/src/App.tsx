@@ -4,10 +4,12 @@ import Layout from './components/layout/Layout'
 import GreetingPreloader from './components/ui/components-preloaders-greetings'
 import About from './pages/About'
 import Account from './pages/Account'
+import AdminSetup from './pages/AdminSetup'
 import Alumni from './pages/Alumni'
 import Blog from './pages/Blog'
 import BlogPost from './pages/BlogPost'
 import Constitution from './pages/Constitution'
+import ControlCenter from './pages/ControlCenter'
 import DepartmentDetail from './pages/DepartmentDetail'
 import Departments from './pages/Departments'
 import Executives from './pages/Executives'
@@ -20,6 +22,7 @@ import Login from './pages/Login'
 import NotFound from './pages/NotFound'
 import OfficeHistory from './pages/OfficeHistory'
 import Privacy from './pages/Privacy'
+import Publications from './pages/Publications'
 import Scams from './pages/Scams'
 import Search from './pages/Search'
 import Showcase from './pages/Showcase'
@@ -41,7 +44,9 @@ export default function App() {
         {/* Public guest routes: limited essentials only */}
         <Route index element={<Home />} /> {/* S1 */}
         <Route path="about" element={<About />} /> {/* S3 */}
-        <Route path="scams" element={<Scams />} /> {/* S14 */}
+        <Route path="publications" element={<Publications />} /> {/* Public Information & Digital Bills */}
+        <Route path="alert" element={<Scams />} /> {/* S14: Safety Alert */}
+        <Route path="scams" element={<Scams />} /> {/* S14 alias */}
         <Route path="privacy" element={<Privacy />} /> {/* S21 */}
         <Route path="login" element={<Login />} /> {/* A1 */}
 
@@ -68,6 +73,8 @@ export default function App() {
           <Route path="voice/submitted" element={<VoiceSubmitted />} /> {/* S16 */}
           <Route path="voice/status" element={<VoiceStatus />} /> {/* S17 */}
           <Route path="account" element={<Account />} />
+          <Route path="control" element={<ControlCenter />} />
+          <Route path="control/setup" element={<AdminSetup />} />
 
           <Route path="blog" element={<Blog />} /> {/* S19 */}
           <Route path="blog/:slug" element={<BlogPost />} /> {/* S20 */}

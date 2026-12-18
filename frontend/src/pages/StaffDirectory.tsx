@@ -49,7 +49,7 @@ export default function StaffDirectory() {
       <PageHero
         title="Staff Directory"
         subtitle="Find a lecturer or officer by name, office or department."
-        image="/images/newds.webp"
+        image="/images/academic-staff.webp"
         crumbs={[{ label: 'Staff Directory' }]}
       />
 

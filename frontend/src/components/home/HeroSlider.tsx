@@ -13,25 +13,25 @@ interface Slide {
 // Photos come from the University of Africa portal homepage.
 const slides: Slide[] = [
   {
-    image: '/images/uat_studt2.webp',
+    image: '/images/student-hub.webp',
     title: 'Welcome to Bassa',
     text: 'One trusted place for everything in the Faculty of Basic and Applied Sciences.',
     cta: { to: '/start', label: 'Start Here' },
   },
   {
-    image: '/images/newds.webp',
+    image: '/images/science-lab.webp',
     title: 'Knowledge, Research & Service',
     text: 'Meet your departments, your lecturers and the leaders who serve you.',
     cta: { to: '/departments', label: 'Explore Departments' },
   },
   {
-    image: '/images/library.webp',
-    title: 'Know the Facts, Avoid the Scams',
-    text: 'Official fees and payment channels, checked by your association.',
-    cta: { to: '/scams', label: 'See the Scam Alert' },
+    image: '/images/safety-support.webp',
+    title: 'Feel Threatened? Speak Up Safely',
+    text: 'Confidential reporting for physical or cyber bullying, extortion, and lecturer harassment.',
+    cta: { to: '/alert', label: 'Open Safety Alert' },
   },
   {
-    image: '/images/campus.webp',
+    image: '/images/student-voice.webp',
     title: 'Your Voice Matters',
     text: 'Share an idea or a complaint and track the response with your own ID.',
     cta: { to: '/voice', label: 'Open Student Voice' },

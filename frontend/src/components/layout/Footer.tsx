@@ -16,8 +16,9 @@ const guestFooterColumns = [
     title: 'Public Information',
     links: [
       { to: '/', label: 'Home' },
+      { to: '/publications', label: 'Public Information' },
       { to: '/about', label: 'About the Faculty' },
-      { to: '/scams', label: 'Scam Alert' },
+      { to: '/alert', label: 'Safety Alert' },
       { to: '/privacy', label: 'Privacy Notice' },
       { to: '/login', label: 'Log In / Register' },
     ],
@@ -49,7 +50,8 @@ const footerColumns = [
     title: 'Resources',
     links: [
       { to: '/tutorials', label: 'Portal Guides' },
-      { to: '/scams', label: 'Scam Alert' },
+      { to: '/publications', label: 'Public Information' },
+      { to: '/alert', label: 'Safety Alert' },
       { to: '/voice', label: 'Student Voice' },
       { to: '/blog', label: 'Campus Blog' },
       { to: '/privacy', label: 'Privacy Notice' },

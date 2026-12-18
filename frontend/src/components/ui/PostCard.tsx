@@ -4,7 +4,14 @@ import type { PostSummary } from '../../lib/types'
 
 // UAT campus photos used when a post has no cover image. The same post
 // always gets the same photo.
-const FALLBACK_COVERS = ['/images/uat_studt2.webp', '/images/newds.webp', '/images/library.webp', '/images/campus.webp']
+const FALLBACK_COVERS = [
+  '/images/student-hub.webp',
+  '/images/science-lab.webp',
+  '/images/apps-creatives.webp',
+  '/images/student-voice.webp',
+  '/images/newds.webp',
+  '/images/library.webp',
+]
 
 function fallbackCover(slug: string): string {
   const sum = [...slug].reduce((total, char) => total + char.charCodeAt(0), 0)

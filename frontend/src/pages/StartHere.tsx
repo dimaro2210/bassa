@@ -237,10 +237,10 @@ const steps: Step[] = [
   },
   {
     id: 'scams',
-    title: 'Pay Dues Only on the Portal',
-    text: 'Verify official fees and red flags. Always pay Faculty dues strictly on my.uat.edu.ng.',
-    to: '/scams',
-    action: 'Scam Alert',
+    title: 'Know How to Report Safety Threats',
+    text: 'Use Safety Alert anytime to confidentially report bullying, extortion, threats, or lecturer harassment.',
+    to: '/alert',
+    action: 'Safety Alert',
     icon: ShieldAlert,
   },
   {
@@ -273,7 +273,7 @@ export default function StartHere() {
       <PageHero
         title="Student Hub & Resource Center"
         subtitle="Your download point for official guides & slides, 3-format portal training, Faculty websites, and real IT / SIWES defense experiences."
-        image="/images/campus.webp"
+        image="/images/student-hub.webp"
         crumbs={[{ label: 'Student Hub' }]}
       />
 

@@ -146,6 +146,79 @@ export interface ScamAwareness {
   red_flags: RedFlag[]
 }
 
+export type SafetyCategory =
+  | 'PHYSICAL_BULLYING'
+  | 'CYBER_BULLYING'
+  | 'THREAT_INTIMIDATION'
+  | 'CHEATED_EXTORTION'
+  | 'LECTURER_MISCONDUCT'
+  | 'OTHER_SAFETY'
+
+export type SafetyUrgency = 'STANDARD' | 'URGENT'
+
+export type AccusedRole =
+  | 'FELLOW_STUDENT'
+  | 'LECTURER_STAFF'
+  | 'GROUP_OR_OUTSIDER'
+  | 'PREFER_NOT_TO_SAY'
+
+export type SafetyReportStatusCode = 'RECEIVED' | 'UNDER_REVIEW' | 'ACTION_TAKEN' | 'CLOSED'
+
+export interface SafetyReportReceipt {
+  tracking_id: string
+  category: SafetyCategory
+  category_label: string
+  urgency: SafetyUrgency
+  urgency_label: string
+  created_at: string
+}
+
+export interface SafetyReportStatus {
+  tracking_id: string
+  category: SafetyCategory
+  category_label: string
+  urgency: SafetyUrgency
+  urgency_label: string
+  status: SafetyReportStatusCode
+  status_label: string
+  public_response: string
+  created_at: string
+  updated_at: string
+}
+
+// ---------- Public Information & Digital Noticeboard (backend/publications/serializers.py) ----------
+
+export type PublisherType = 'SCHOOL' | 'ASSOCIATION' | 'ORGANISATION' | 'BRAND' | 'STUDENT'
+export type PublicationMediaKind = 'IMAGE' | 'VIDEO'
+
+export interface PublicPublication {
+  id: number
+  title: string
+  slug: string
+  publisher_type: PublisherType
+  publisher_type_label: string
+  publisher_name: string
+  summary: string
+  media_kind: PublicationMediaKind
+  media_kind_label: string
+  image_url: string | null
+  video_url: string | null
+  external_link: string
+  is_pinned: boolean
+  is_sample: boolean
+  published_at: string
+}
+
+export interface PublicationListResponse {
+  latest_id: number
+  results: PublicPublication[]
+}
+
+export interface PublicationNotificationsResponse {
+  latest_id: number
+  items: PublicPublication[]
+}
+
 // ---------- Leadership (backend/leadership/serializers.py) ----------
 
 export interface LeaderRef {
@@ -225,16 +298,111 @@ export interface StudentProfileInfo {
   level: string
 }
 
+export type AdminBranch = 'software' | 'creative' | 'alert' | 'electoral'
+
 export type Me =
   | { authenticated: false }
   | {
       authenticated: true
+      id?: number
+      username?: string
       name: string
       email: string
       roles: string[]
+      is_superuser?: boolean
       can_open_admin: boolean
+      can_open_control?: boolean
+      admin_branches?: AdminBranch[]
+      must_change_password?: boolean
+      branch_title?: string
+      avatar_url?: string | null
+      bio?: string
+      phone?: string
+      whatsapp?: string
+      date_joined?: string | null
       student?: StudentProfileInfo
     }
+
+export interface ProfileSummaryResponse {
+  profile: Me
+  summary: {
+    votes_cast: number
+    applications_count: number
+    projects_count: number
+    creatives_count: number
+  }
+  applications: {
+    id: number
+    position_title: string
+    election_title: string
+    payment_status: string
+    screening_status: string
+    created_at: string
+  }[]
+  projects: {
+    id: number
+    title: string
+    category_label: string
+    status: string
+    status_label: string
+    created_at: string
+  }[]
+  creatives: {
+    id: number
+    brand_name: string
+    craft_label: string
+    status: string
+    status_label: string
+    created_at: string
+  }[]
+}
+
+export interface AdminAccountRecord {
+  id: number
+  username: string
+  email: string
+  full_name: string
+  branch: 'CREATIVE_ADMIN' | 'ALERT_ADMIN' | 'ELECTORAL_ADMIN' | 'SUPER_ADMIN'
+  branch_label: string
+  branch_title: string
+  branches: AdminBranch[]
+  is_active: boolean
+  is_superuser: boolean
+  must_change_password: boolean
+  temp_password_issued_at: string | null
+  last_login: string | null
+  date_joined: string
+  temporary_password?: string
+}
+
+export interface ControlOverviewResponse {
+  branches: AdminBranch[]
+  metrics: {
+    creative?: {
+      blog_posts: number
+      announcements: number
+      guides: number
+      pending_projects: number
+      pending_creatives: number
+    }
+    alert?: {
+      open_safety_reports: number
+      urgent_safety_reports: number
+      open_feedback: number
+    }
+    electoral?: {
+      elections: number
+      active_voting: number
+      pending_screening: number
+    }
+    software?: {
+      admin_accounts: number
+      publications: number
+      open_privacy_requests: number
+      audit_events: number
+    }
+  }
+}
 
 // ---------- Elections & Voting (backend/elections/serializers.py) ----------
 

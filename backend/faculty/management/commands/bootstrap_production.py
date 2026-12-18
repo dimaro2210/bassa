@@ -19,14 +19,15 @@ from django.db import transaction
 
 from accounts.models import StudentProfile
 from accounts.roles import STUDENT
-from faculty.models import Department
+from faculty.management.commands.seed import DEPARTMENTS as SEEDED_DEPARTMENTS
+from faculty.models import Department, Programme, StaffMember
 from leadership import services
 from leadership.models import Alumnus, Leader, Office, Tenure
 
 PAST_LEADER_META = {
-    "Akwirorogbr Oghenemaro Jude": {
+    "Oghenemaro Jude Akwirorogbe": {
         "dept_slug": "biochemistry",
-        "photo_file": "",
+        "photo_file": "oghenemaro-jude-akwirorogbe.jpg",
     },
     "Chukwuma Chiamaka Jennifer": {
         "dept_slug": "microbiology",
@@ -34,25 +35,115 @@ PAST_LEADER_META = {
     },
     "Comr. Ehnomen Wealth Enogholase": {
         "dept_slug": "computer-science",
-        "photo_file": "",
+        "photo_file": "comr-ehnomen-wealth-enogholase.jpg",
     },
 }
 
 PAST_TENURES = [
+    # 2025/2026 Executive Council
     (
         "president",
         "2025/2026",
-        "Akwirorogbr Oghenemaro Jude",
-        "+234 701 237 2891",
-        "+234 701 237 2891",
+        "Oghenemaro Jude Akwirorogbe",
+        "09132762488",
+        "09132762488",
         "Consistent service across leadership roles builds lasting trust among students.",
     ),
     (
         "vice-president",
+        "2025/2026",
+        "Owei Peace",
+        "0916 084 4036",
+        "0916 084 4036",
+        "Standing in steady support of student welfare and academic representation.",
+    ),
+    (
+        "general-secretary",
+        "2025/2026",
+        "Moses Kelvin",
+        "0803 953 3385",
+        "0803 953 3385",
+        "Accurate secretariat records and timely communication across all departments.",
+    ),
+    (
+        "asst-general-secretary",
+        "2025/2026",
+        "Esther",
+        "0808 526 8965",
+        "0808 526 8965",
+        "Supporting secretariat coordination and student correspondence.",
+    ),
+    (
+        "financial-secretary",
+        "2025/2026",
+        "Recess Joy",
+        "0814 643 5686",
+        "0814 643 5686",
+        "Transparent recording and accountability in every financial transaction.",
+    ),
+    (
+        "treasurer",
+        "2025/2026",
+        "Onoriode Emmanuella Oghenefegor",
+        "0902 599 0446",
+        "0902 599 0446",
+        "Prudent stewardship of association resources for student impact.",
+    ),
+    (
+        "director-of-socials",
+        "2025/2026",
+        "Osapolor J.R.",
+        "0701 037 1064",
+        "0701 037 1064",
+        "Uniting Basic and Applied Sciences students through vibrant campus events.",
+    ),
+    (
+        "director-of-religion",
+        "2025/2026",
+        "Akpotor Peace",
+        "0802 820 5856",
+        "0802 820 5856",
+        "Fostering moral harmony, respect, and spiritual wellbeing across campus.",
+    ),
+    (
+        "director-of-sports",
+        "2025/2026",
+        "Nelson Prosper Korre",
+        "0913 653 9150",
+        "0913 653 9150",
+        "Building teamwork, fitness, and healthy faculty rivalry through sports.",
+    ),
+    (
+        "director-of-welfare",
+        "2025/2026",
+        "Emmanuel Philomena",
+        "0816 848 9458",
+        "0816 848 9458",
+        "Listening with empathy and advocating swiftly for student wellbeing.",
+    ),
+    (
+        "public-relations-officer",
+        "2025/2026",
+        "David Peremobowei",
+        "0902 393 5204",
+        "0902 393 5204",
+        "Delivering timely, verified information to every science student.",
+    ),
+    (
+        "provost",
+        "2025/2026",
+        "Seyifa Satari",
+        "0816 284 2269",
+        "0816 284 2269",
+        "Upholding order, protocol, and mutual respect at BASSA assemblies.",
+    ),
+    # Earlier Executive Tenures
+    (
+        "vice-president",
         "2024/2025",
-        "Akwirorogbr Oghenemaro Jude",
-        "+234 701 237 2891",
-        "+234 701 237 2891",
+        "Oghenemaro Jude Akwirorogbe",
+        "09132762488",
+        "09132762488",
         "Supporting executive leadership with steady coordination across all departments.",
     ),
     (
@@ -63,6 +154,15 @@ PAST_TENURES = [
         "+234 706 578 1681",
         "Empowering every science student to lead, excel academically, and represent BASSA with pride.",
     ),
+    # 2023/2024 Executive Council
+    (
+        "president",
+        "2023/2024",
+        "Comr. Ehnomen Wealth Enogholase",
+        "+234 808 423 7129",
+        "+234 808 423 7129",
+        "Laying strong foundations of student representation, unity, and purposeful service.",
+    ),
     (
         "vice-president",
         "2023/2024",
@@ -72,27 +172,35 @@ PAST_TENURES = [
         "Strengthening student support and academic orientation across the Faculty.",
     ),
     (
-        "president",
+        "general-secretary",
         "2023/2024",
-        "Comr. Ehnomen Wealth Enogholase",
-        "+234 808 423 7129",
-        "+234 808 423 7129",
-        "Laying strong foundations of student representation, unity, and purposeful service.",
+        "Jasmine Oyindenyefa",
+        "",
+        "",
+        "Accurate secretariat records, coordination, and timely student communication.",
+    ),
+    (
+        "director-of-socials",
+        "2023/2024",
+        "Emmanuel",
+        "",
+        "",
+        "Uniting Basic and Applied Sciences students through memorable campus social life.",
     ),
 ]
 
 PAST_PRESIDENT_ALUMNI = [
     {
-        "full_name": "Akwirorogbr Oghenemaro Jude",
+        "full_name": "Oghenemaro Jude Akwirorogbe",
         "dept_slug": "biochemistry",
         "graduation_year": 2026,
         "current_role": "Past BASSA President (2025/2026)",
         "organization": "Faculty of Basic & Applied Sciences",
         "former_office": "BASSA President (2025/2026) · Vice President (2024/2025)",
         "advice": "Lead with consistency—every role you serve prepares you for greater responsibility.",
-        "phone": "+234 701 237 2891",
-        "whatsapp": "+234 701 237 2891",
-        "photo_file": "",
+        "phone": "09132762488",
+        "whatsapp": "09132762488",
+        "photo_file": "oghenemaro-jude-akwirorogbe.jpg",
     },
     {
         "full_name": "Chukwuma Chiamaka Jennifer",
@@ -116,7 +224,7 @@ PAST_PRESIDENT_ALUMNI = [
         "advice": "Stay committed to service and integrity across every season of university life.",
         "phone": "+234 808 423 7129",
         "whatsapp": "+234 808 423 7129",
-        "photo_file": "",
+        "photo_file": "comr-ehnomen-wealth-enogholase.jpg",
     },
 ]
 
@@ -210,7 +318,7 @@ REAL_EXECUTIVES = [
         "comr-oluwagbotemi-o-heritage.jpg",
         "+234 814 812 3656",
         "+234 814 812 3656",
-        "Keeping every student informed accurately, promptly, and truthfully across all 8 departments.",
+        "Keeping every student informed accurately, promptly, and truthfully across all 10 departments.",
     ),
     (
         "director-of-welfare",
@@ -272,6 +380,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         call_command("seed")
+        self._sync_departments()
         call_command("seed_scams")
         call_command("seed_leaders")
         call_command("setup_roles")
@@ -291,10 +400,64 @@ class Command(BaseCommand):
         self._sync_executives()
         self._sync_past_presidents_and_alumni()
         call_command("seed_elections")
+        call_command("seed_publications")
         call_command("seed_showcase")
         self._ensure_demo_student()
         self._ensure_env_superuser()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
+
+    @transaction.atomic
+    def _sync_departments(self):
+        """Ensure the exact 10 BASSA departments exist with programmes and staff."""
+        from django.utils.text import slugify
+
+        expected_slugs = {slugify(item["name"]) for item in SEEDED_DEPARTMENTS}
+        # Remove old placeholder Biotechnology department if not in the active 10
+        Department.objects.filter(slug="biotechnology").exclude(slug__in=expected_slugs).delete()
+
+        for order, item in enumerate(SEEDED_DEPARTMENTS, start=1):
+            slug = slugify(item["name"])
+            slug_email = item["name"].lower().replace(" ", "")
+            dept, created = Department.objects.get_or_create(
+                slug=slug,
+                defaults={
+                    "name": item["name"],
+                    "short_description": item["short"],
+                    "overview": (
+                        f"The Department of {item['name']} offers rigorous teaching, hands-on "
+                        f"practicals and supervised research projects. {item['short']}"
+                    ),
+                    "contact_email": f"{slug_email}@example.edu.ng",
+                    "contact_phone": "+234 800 000 0000",
+                    "office_location": "Faculty of Basic and Applied Sciences building",
+                    "display_order": order,
+                },
+            )
+            if not created and dept.display_order != order:
+                dept.display_order = order
+                dept.save(update_fields=["display_order"])
+
+            if not dept.programmes.exists():
+                for pname, award in item["programmes"]:
+                    Programme.objects.create(department=dept, name=pname, award=award)
+            if not dept.staff.exists():
+                for title, full_name, position, is_hod in item["staff"]:
+                    first = full_name.split()[0].lower()
+                    StaffMember.objects.create(
+                        title=title,
+                        full_name=full_name,
+                        position=position,
+                        department=dept,
+                        is_hod=is_hod,
+                        official_email=f"{first}.{slug_email}@example.edu.ng",
+                        tenure_start=date(2024, 9, 1) if is_hod else None,
+                        bio=f"Teaches and supervises research in {item['name'].lower()}.",
+                    )
+
+        # Ensure Chemistry no longer lists a duplicate Industrial Chemistry programme if Industrial Chemistry is its own department
+        chem = Department.objects.filter(slug="chemistry").first()
+        if chem and Department.objects.filter(slug="industrial-chemistry").exists():
+            chem.programmes.filter(name="Industrial Chemistry").delete()
 
     @transaction.atomic
     def _sync_executives(self):
@@ -384,12 +547,29 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def _sync_past_presidents_and_alumni(self):
-        # Normalize prior name spelling without leaving orphan records
+        # Normalize prior name spellings without leaving orphan records
         Leader.objects.filter(full_name="Jennifer Chiamaka Chukwuma").update(
             full_name="Chukwuma Chiamaka Jennifer"
         )
         Alumnus.objects.filter(full_name="Jennifer Chiamaka Chukwuma").update(
             full_name="Chukwuma Chiamaka Jennifer"
+        )
+        Leader.objects.filter(full_name="Akwirorogbr Oghenemaro Jude").update(
+            full_name="Oghenemaro Jude Akwirorogbe"
+        )
+        Alumnus.objects.filter(full_name="Akwirorogbr Oghenemaro Jude").update(
+            full_name="Oghenemaro Jude Akwirorogbe"
+        )
+
+        # Ensure historical office "Director of Religion" exists (inactive for current 2026/2027 council)
+        Office.objects.get_or_create(
+            slug="director-of-religion",
+            defaults={
+                "name": "Director of Religion",
+                "description": "Coordinates moral, religious, and interfaith wellbeing across the Faculty.",
+                "display_order": 12,
+                "is_active": False,
+            },
         )
 
         assets_dir = Path(settings.BASE_DIR) / "leadership" / "seed_assets" / "leaders"
@@ -457,6 +637,19 @@ class Command(BaseCommand):
                     changed.append("philosophy")
                 if changed:
                     tenure.save(update_fields=changed)
+            else:
+                try:
+                    start_yr = int(session_label.split("/")[0])
+                except (ValueError, IndexError):
+                    start_yr = 2025
+                Tenure.objects.create(
+                    office=office,
+                    leader=leader,
+                    session_label=session_label,
+                    start_date=date(start_yr, 10, 1),
+                    end_date=date(start_yr + 1, 9, 30),
+                    philosophy=philosophy,
+                )
 
         # Replace sample placeholder past-president alumni cards with verified past presidents.
         Alumnus.objects.filter(

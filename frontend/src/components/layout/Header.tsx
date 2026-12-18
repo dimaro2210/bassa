@@ -1,10 +1,11 @@
-import { CircleUser, LogIn, Menu, Moon, Search, Sun } from 'lucide-react'
+import { CircleUser, LogIn, Menu, Moon, Search, Settings2, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { firstName, useAuth } from '../../lib/useAuth'
 import { ICON } from '../../lib/icons'
 import { useDataSaver, useTheme } from '../../lib/storage'
 import Logo from '../brand/Logo'
+import NotificationBell from './NotificationBell'
 import { primaryNav, publicNav } from './navigation'
 
 interface HeaderProps {
@@ -60,6 +61,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
         </nav>
 
         <div className="flex items-center gap-1 sm:gap-2">
+          <NotificationBell />
           <button
             type="button"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -69,14 +71,23 @@ export default function Header({ onOpenMenu }: HeaderProps) {
           >
             {theme === 'dark' ? <Sun size={ICON.lg} aria-hidden /> : <Moon size={ICON.lg} aria-hidden />}
           </button>
+          {me?.authenticated && me.can_open_control && (
+            <Link to="/control" className={iconButton} aria-label="BASSA Control Center" title="Control Center">
+              <Settings2 size={ICON.lg} aria-hidden />
+            </Link>
+          )}
           {me?.authenticated && (
             <Link to="/search" className={iconButton} aria-label="Search">
               <Search size={ICON.lg} aria-hidden />
             </Link>
           )}
           {name ? (
-            <Link to="/account" className="btn-outline ml-1 hidden sm:inline-flex" aria-label={`Your account, ${name}`}>
-              <CircleUser size={ICON.md} aria-hidden />
+            <Link to="/account" className="btn-outline ml-1 hidden sm:inline-flex" aria-label={`Your profile, ${name}`}>
+              {me?.authenticated && me.avatar_url ? (
+                <img src={me.avatar_url} alt="" className="h-6 w-6 rounded-full object-cover" />
+              ) : (
+                <CircleUser size={ICON.md} aria-hidden />
+              )}
               {name}
             </Link>
           ) : (

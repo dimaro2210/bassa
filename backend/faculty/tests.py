@@ -81,11 +81,11 @@ class PhotoConsentTests(TestCase):
 
 @override_settings(MEDIA_ROOT="test-bootstrap-media-tmp")
 class BootstrapProductionTests(TestCase):
-    def test_bootstrap_production_populates_8_departments_and_11_executives(self):
+    def test_bootstrap_production_populates_10_departments_and_11_executives(self):
         call_command("bootstrap_production", stdout=StringIO())
         client = APIClient()
         depts = client.get("/api/departments/").json()
-        self.assertEqual(len(depts), 8)
+        self.assertEqual(len(depts), 10)
         execs = client.get("/api/leadership/current/").json()
         self.assertEqual(len(execs), 11)
         pres = next(e for e in execs if e["slug"] == "president")

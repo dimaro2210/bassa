@@ -36,8 +36,8 @@ const quickAccessCards: TiltStackCard[] = [
     title: 'Student Hub',
     kicker: 'Downloads · Portal · IT Defense',
     description: 'Download portal slides & guides, watch video walkthroughs, and learn from past IT & SIWES defense students.',
-    image: '/images/uat_studt2.webp',
-    alt: 'University of Africa students on campus',
+    image: '/images/student-hub.webp',
+    alt: 'African university students walking across campus',
     tags: ['Download Point', 'Slides & Videos', 'IT Defense'],
     cta: 'Open Student Hub',
     href: '/start',
@@ -55,22 +55,33 @@ const quickAccessCards: TiltStackCard[] = [
     accent: '#8cbcea',
   },
   {
-    title: 'Scam Alert',
-    kicker: 'Verified Channels',
-    description: 'Official fees and payment channels. Learn the red flags before you pay anyone.',
-    image: '/images/campus.webp',
-    alt: 'University of Africa campus grounds',
-    tags: ['Official Fees', 'Red Flags', 'Stay Safe'],
-    cta: 'Stay Safe',
-    href: '/scams',
+    title: 'Public Information',
+    kicker: 'Digital Wall · Flyers & Videos',
+    description: 'Official school circulars, association bills, student club posters, and event videos with live alerts.',
+    image: '/images/student-hub.webp',
+    alt: 'University students reading public campus announcements',
+    tags: ['School Bills', 'Posters & Video', 'Live Alerts'],
+    cta: 'Open Noticeboard',
+    href: '/publications',
+    accent: '#7fe8ff',
+  },
+  {
+    title: 'Safety Alert',
+    kicker: 'Bullying · Threats · Misconduct',
+    description: 'Confidentially report physical or cyber bullying, threats, cheating, or lecturer harassment.',
+    image: '/images/safety-support.webp',
+    alt: 'Campus welfare counselor supporting a student with a protective shield',
+    tags: ['Anonymous', 'Anti-Bullying', 'Tracking ID'],
+    cta: 'Report Safely',
+    href: '/alert',
     accent: '#ff8a8a',
   },
   {
     title: 'Student Voice',
     kicker: 'Feedback · Welfare',
     description: 'Send an idea, suggestion or complaint and follow it with a tracking ID.',
-    image: '/images/newds.webp',
-    alt: 'Faculty leadership and students at University of Africa',
+    image: '/images/student-voice.webp',
+    alt: 'African university students sharing ideas and speaking up on campus',
     tags: ['Anonymous Option', 'Tracking ID', 'Direct Reply'],
     cta: 'Speak Up',
     href: '/voice',
@@ -91,8 +102,8 @@ const quickAccessCards: TiltStackCard[] = [
     title: 'Voting Portal',
     kicker: 'Elections · Nominations',
     description: 'Vote in Faculty, Departmental, Senate and Class Rep elections, or apply for office.',
-    image: '/images/uat_studt2.webp',
-    alt: 'Students participating in BASSA governance',
+    image: '/images/voting-ballot.webp',
+    alt: 'Casting a ballot during a student election',
     tags: ['Matric Login', 'One-Time Ballot', 'System Tally'],
     cta: 'Go to Voting',
     href: '/voting',
@@ -102,8 +113,8 @@ const quickAccessCards: TiltStackCard[] = [
     title: 'Apps & Creatives',
     kicker: 'Faculty App Store · Creatives',
     description: 'Discover & download apps built by FBAS students or connect with designers, photographers & creators.',
-    image: '/images/library.webp',
-    alt: 'FBAS student software and creative community',
+    image: '/images/apps-creatives.webp',
+    alt: 'University students building software and projects in a computer lab',
     tags: ['App Store', 'Downloads', 'Social Handles'],
     cta: 'Explore Showcase',
     href: '/showcase',
@@ -113,8 +124,8 @@ const quickAccessCards: TiltStackCard[] = [
     title: 'BASSA Alumni',
     kicker: 'Graduates Network',
     description: 'Discover graduates from the Faculty, their careers, and advice.',
-    image: '/images/campus.webp',
-    alt: 'Graduating students celebrating',
+    image: '/images/alumni-graduation.webp',
+    alt: 'University graduates celebrating in academic gowns and caps',
     tags: ['Career Paths', 'Alumni Advice', 'Class Archive'],
     cta: 'Explore Alumni',
     href: '/alumni',
@@ -124,9 +135,9 @@ const quickAccessCards: TiltStackCard[] = [
     title: 'Departments',
     kicker: 'Basic & Applied Sciences',
     description: 'Programmes, Heads of Department and staff for every department.',
-    image: '/images/library.webp',
-    alt: 'Students studying in faculty library',
-    tags: ['8 Departments', 'HOD Info', 'Curriculum'],
+    image: '/images/science-lab.webp',
+    alt: 'African science students conducting laboratory research',
+    tags: ['10 Departments', 'HOD Info', 'Curriculum'],
     cta: 'Explore Departments',
     href: '/departments',
     accent: '#9ef2c5',
@@ -135,8 +146,8 @@ const quickAccessCards: TiltStackCard[] = [
     title: 'Staff Directory',
     kicker: 'Academic Faculty',
     description: 'Find a lecturer by name or department, with official contact details.',
-    image: '/images/uat_studt2.webp',
-    alt: 'Academic community at University of Africa',
+    image: '/images/academic-staff.webp',
+    alt: 'University lecturer teaching students in a lecture hall',
     tags: ['Lecturers', 'HOD Contacts', 'Departments'],
     cta: 'Find Staff',
     href: '/leadership/staff',
@@ -146,8 +157,8 @@ const quickAccessCards: TiltStackCard[] = [
     title: 'Constitution',
     kicker: 'Governance · PDF',
     description: 'Read or download the current BASSA constitution and its version date.',
-    image: '/images/library.webp',
-    alt: 'Official faculty reference archive',
+    image: '/images/constitution-gavel.webp',
+    alt: 'Governance gavel resting beside a constitution book',
     tags: ['Read Online', 'PDF Download', 'Student Rights'],
     cta: 'Read the Constitution',
     href: '/constitution',
@@ -527,7 +538,7 @@ function GuestAccessPreview() {
               <TypewriterText text="Log In to Unlock the Full BASSA Hub" />
             </h2>
             <p className="text-sm leading-relaxed text-fg-muted sm:text-base">
-              Guests can view basic Faculty details and official Scam Alert payment rules. Sign in with your UAT Matric Number to unlock the Student Hub downloads &amp; IT defense videos, all 8 Departments, Executives, Voting Portal, Alumni, Constitution, and Student Voice.
+              Guests can view basic Faculty details and use Safety Alert to report bullying, threats, or harassment. Sign in with your UAT Matric Number to unlock the Student Hub downloads &amp; IT defense videos, all 10 Departments, Executives, Voting Portal, Alumni, Constitution, and Student Voice.
             </p>
           </div>
 
@@ -536,14 +547,26 @@ function GuestAccessPreview() {
               <LogIn size={ICON.md} aria-hidden />
               Log In / Sign Up
             </Link>
-            <Link to="/scams" className="btn-outline">
+            <Link to="/publications" className="btn-outline">
+              <Megaphone size={ICON.md} aria-hidden />
+              Public Info
+            </Link>
+            <Link to="/alert" className="btn-outline">
               <ShieldAlert size={ICON.md} aria-hidden />
-              Scam Alert
+              Safety Alert
             </Link>
           </div>
         </div>
 
-        <div className="mt-8 grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
+        <div className="mt-8 grid gap-4 border-t border-line pt-6 sm:grid-cols-3">
+          <Link to="/publications" className="card card-interactive flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="eyebrow">Digital Wall</p>
+              <h3 className="mt-1 font-bold text-fg">Public Information</h3>
+              <p className="mt-0.5 text-xs text-fg-muted">Official school circulars, flyers &amp; event videos without wall clutter.</p>
+            </div>
+            <ArrowRight size={ICON.md} className="shrink-0 text-success" aria-hidden />
+          </Link>
           <Link to="/about" className="card card-interactive flex items-center justify-between gap-4 p-5">
             <div>
               <p className="eyebrow">Public Overview</p>
@@ -552,11 +575,11 @@ function GuestAccessPreview() {
             </div>
             <ArrowRight size={ICON.md} className="shrink-0 text-link" aria-hidden />
           </Link>
-          <Link to="/scams" className="card card-interactive flex items-center justify-between gap-4 p-5">
+          <Link to="/alert" className="card card-interactive flex items-center justify-between gap-4 p-5">
             <div>
-              <p className="eyebrow">Safety First</p>
-              <h3 className="mt-1 font-bold text-fg">Dues Payment Disclaimer</h3>
-              <p className="mt-0.5 text-xs text-fg-muted">Always pay Faculty dues strictly on my.uat.edu.ng.</p>
+              <p className="eyebrow">Student Protection</p>
+              <h3 className="mt-1 font-bold text-fg">Confidential Safety Alert</h3>
+              <p className="mt-0.5 text-xs text-fg-muted">Report bullying, threats, cheating, or lecturer harassment anonymously.</p>
             </div>
             <ArrowRight size={ICON.md} className="shrink-0 text-signal" aria-hidden />
           </Link>

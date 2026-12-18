@@ -13,9 +13,9 @@ export default function ScamBanner() {
       <div className="mx-auto flex max-w-[1400px] items-center gap-3 px-4 py-2 sm:px-8 lg:px-12">
         <ShieldAlert size={ICON.lg} className="shrink-0" aria-hidden />
         <p className="flex-1 text-sm font-medium sm:text-base">
-          Never pay fees to a person. Pay only through official university channels.{' '}
-          <Link to="/scams" className="font-bold underline underline-offset-2">
-            See the Scam Alert
+          Feeling threatened, bullied, or pressured by a lecturer? You can report safely and anonymously.{' '}
+          <Link to="/alert" className="font-bold underline underline-offset-2">
+            Open Safety Alert
           </Link>
         </p>
         <button

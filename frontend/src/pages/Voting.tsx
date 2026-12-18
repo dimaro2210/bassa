@@ -51,7 +51,7 @@ const ELECTION_BADGES: Record<string, { kicker: string; accentClass: string; des
     desc: 'Faculty-wide executive seats for BASSA President, Vice President, Secretariat and Welfare.',
   },
   DEPARTMENTAL: {
-    kicker: '8 DEPARTMENTS',
+    kicker: '10 DEPARTMENTS',
     accentClass: 'ui-notice-banner--graphite',
     desc: 'Select your department across Basic & Applied Sciences to vote or contest departmental offices.',
   },
@@ -383,7 +383,7 @@ export default function Voting() {
       <PageHero
         title="BASSA Electoral & Voting Portal"
         subtitle="Log in as a student with your Matric Number to vote once per office, inspect live system totals, or apply and pay form fees."
-        image="/images/newds.webp"
+        image="/images/voting-ballot.webp"
         crumbs={[{ label: 'Voting' }]}
         className="rounded-[28px] border border-line shadow-card sm:rounded-[36px]"
       />
@@ -676,7 +676,7 @@ export default function Voting() {
                         className="ui-notice-cta"
                       >
                         <ArrowLeft size={15} aria-hidden />
-                        All 8 Departments
+                        All 10 Departments
                       </button>
                     )}
                   </div>
@@ -706,7 +706,7 @@ export default function Voting() {
                       <p className="mt-1.5 max-w-2xl text-sm text-white/85">{electionDetail.description}</p>
                     </div>
 
-                    {/* Departmental Election Step A: Show all 8 Departments */}
+                    {/* Departmental Election Step A: Show all 10 Departments */}
                     {electionDetail.election_type === 'DEPARTMENTAL' && !selectedDeptSlug && departments && (
                       <div>
                         <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-emerald-200">

@@ -10,10 +10,18 @@ export interface StudentRegistrationPayload {
   password: string
 }
 
+export interface AdminSetupPayload {
+  username?: string
+  full_name?: string
+  new_password: string
+}
+
 export interface AuthState {
   me: Me | null // null while the first check is loading
-  login: (identifier: string, password: string) => Promise<void>
+  login: (identifier: string, password: string) => Promise<Me | null>
   registerStudent: (payload: StudentRegistrationPayload) => Promise<void>
+  completeSetup: (payload: AdminSetupPayload) => Promise<void>
+  refreshMe: () => Promise<void>
   logout: () => Promise<void>
 }
 

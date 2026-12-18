@@ -1,5 +1,5 @@
 """
-Seed sample BASSA elections (Faculty, Departmental across all 8 departments,
+Seed sample BASSA elections (Faculty, Departmental across all 10 departments,
 Senate, and Class Rep), electoral positions, approved sample candidates, and
 Faculty payment configuration.
 """
@@ -73,7 +73,7 @@ class Command(BaseCommand):
             (fac_pos_objs[1], "Tariere S. Amadi", "UAT/CHM/2023/011", "chemistry", "300L", "3.94", "PAST", "300L Course Rep", "Championing student lab safety and exam timetable advocacy."),
             (fac_pos_objs[2], "Kurotimi D. Owei", "UAT/PHY/2023/005", "physics", "300L", "4.05", "NONE", "", "Digital secretariat records and timely publication of faculty notices."),
             (fac_pos_objs[3], "Peremoboere A. Zuofa", "UAT/MTH/2023/018", "mathematics", "300L", "4.41", "PAST", "Maths Dept Financial Sec", "Clear quarterly financial reports and verified portal payment channels."),
-            (fac_pos_objs[4], "Timi E. Alagoa", "UAT/BIO/2024/031", "biology", "300L", "3.78", "NONE", "", "Fast, accurate updates across all 8 departments of the Faculty."),
+            (fac_pos_objs[4], "Timi E. Alagoa", "UAT/BIO/2024/031", "biology", "300L", "3.78", "NONE", "", "Fast, accurate updates across all 10 departments of the Faculty."),
         ]
         for pos, name, matric, dept_slug, cls, cgpa, off_status, off_det, reason in sample_faculty_candidates:
             CandidateApplication.objects.create(

@@ -1,4 +1,4 @@
-import { ArrowRight, Quote } from 'lucide-react'
+import { ArrowRight, Phone, Quote } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar'
 import PageHero from '../components/ui/PageHero'
@@ -129,6 +129,12 @@ function PastLeaders() {
                     {tenure.office.name}
                   </Link>
                   <p className="text-sm text-fg-muted">{formatTenure(tenure.start_date, tenure.end_date)}</p>
+                  {(tenure.leader.phone || tenure.leader.whatsapp) && (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs font-mono font-semibold text-link">
+                      <Phone size={12} aria-hidden />
+                      {tenure.leader.phone || tenure.leader.whatsapp}
+                    </p>
+                  )}
                 </div>
               </li>
             ))}

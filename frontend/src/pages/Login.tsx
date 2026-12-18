@@ -56,8 +56,12 @@ export default function Login() {
       }
       setSubmitting(true)
       try {
-        await login(identifier.trim(), password)
-        navigate(next, { replace: true })
+        const loggedIn = await login(identifier.trim(), password)
+        if (loggedIn?.authenticated && loggedIn.must_change_password) {
+          navigate('/control/setup', { replace: true })
+        } else {
+          navigate(next, { replace: true })
+        }
       } catch (err) {
         if (err instanceof ApiError && err.status === 429) {
           setError('Too many attempts. Wait one minute, then try again.')

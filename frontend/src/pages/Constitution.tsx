@@ -17,7 +17,7 @@ export default function Constitution() {
       <PageHero
         title="Constitution"
         subtitle="The rules that govern the Basic and Applied Sciences Student Association."
-        image="/images/library.webp"
+        image="/images/constitution-gavel.webp"
         crumbs={[{ label: 'Constitution' }]}
       />
 

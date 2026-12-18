@@ -436,7 +436,7 @@ export default function Alumni() {
       <PageHero
         title="BASSA Alumni"
         subtitle="Past Presidents and graduates of the Faculty of Basic & Applied Sciences — click any profile picture to inspect their full card."
-        image="/images/campus.webp"
+        image="/images/alumni-graduation.webp"
         crumbs={[{ label: 'Alumni' }]}
       />
 

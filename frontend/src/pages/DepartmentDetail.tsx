@@ -21,7 +21,7 @@ export default function DepartmentDetail() {
       <PageHero
         title={data?.name ?? 'Department'}
         subtitle={data?.short_description}
-        image="/images/uat_studt2.webp"
+        image="/images/science-lab.webp"
         crumbs={[{ to: '/departments', label: 'Departments' }, { label: data?.name ?? '...' }]}
       />
 

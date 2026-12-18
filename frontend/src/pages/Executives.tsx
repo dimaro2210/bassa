@@ -46,7 +46,7 @@ const DEFAULT_OFFICE_QUOTES: Record<string, string> = {
   'asst-general-secretary': 'Consistent secretariat coordination ensures no student request or notice is ever overlooked.',
   'financial-secretary': 'Every naira received is documented accurately and accounted for with student trust in mind.',
   treasurer: 'Prudent stewardship of BASSA funds turns student dues into measurable impact.',
-  'public-relations-officer': 'Keeping every student informed accurately, promptly, and truthfully across all 8 departments.',
+  'public-relations-officer': 'Keeping every student informed accurately, promptly, and truthfully across all 10 departments.',
   'director-of-welfare': 'Student wellbeing comes first—listening with empathy and acting swiftly on campus concerns.',
   'director-of-socials': 'Building vibrant campus memories that unite Basic and Applied Sciences beyond the lecture hall.',
   'director-of-sports': 'Teamwork, discipline, and healthy competition bring energy and unity to our faculty.',

@@ -32,36 +32,50 @@ function csrfToken(): string {
   return match ? decodeURIComponent(match[1]) : ''
 }
 
-/**
- * POST JSON with the Django session cookie and CSRF token. Throws ApiError
- * with the server's "detail" message when the request fails.
- */
-export async function apiPost<T>(path: string, body?: unknown): Promise<T | null> {
+async function parseErrorResponse(response: Response): Promise<never> {
+  let detail = `Request failed (${response.status})`
+  const fields: Record<string, string[]> = {}
+  try {
+    const data = (await response.json()) as Record<string, unknown>
+    for (const [key, value] of Object.entries(data)) {
+      if (key === 'detail' && typeof value === 'string') detail = value
+      else if (Array.isArray(value)) fields[key] = value.map(String)
+    }
+  } catch {
+    // No JSON body.
+  }
+  throw new ApiError(response.status, detail, fields)
+}
+
+async function apiJsonRequest<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T | null> {
   const response = await fetch(`${API_BASE}${path}`, {
-    method: 'POST',
+    method,
     credentials: 'include',
     headers: {
       Accept: 'application/json',
-      'Content-Type': 'application/json',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       'X-CSRFToken': csrfToken(),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!response.ok) {
-    let detail = `Request failed (${response.status})`
-    const fields: Record<string, string[]> = {}
-    try {
-      const data = (await response.json()) as Record<string, unknown>
-      for (const [key, value] of Object.entries(data)) {
-        if (key === 'detail' && typeof value === 'string') detail = value
-        else if (Array.isArray(value)) fields[key] = value.map(String)
-      }
-    } catch {
-      // No JSON body.
-    }
-    throw new ApiError(response.status, detail, fields)
-  }
+  if (!response.ok) return parseErrorResponse(response)
   return response.status === 204 ? null : ((await response.json()) as T)
+}
+
+/**
+ * POST JSON with the Django session cookie and CSRF token. Throws ApiError
+ * with the server's "detail" message when the request fails.
+ */
+export function apiPost<T>(path: string, body?: unknown): Promise<T | null> {
+  return apiJsonRequest<T>('POST', path, body)
+}
+
+export function apiPatch<T>(path: string, body?: unknown): Promise<T | null> {
+  return apiJsonRequest<T>('PATCH', path, body)
+}
+
+export async function apiDelete(path: string): Promise<void> {
+  await apiJsonRequest<void>('DELETE', path)
 }
 
 export async function apiPostForm<T>(path: string, body: FormData): Promise<T> {
@@ -74,20 +88,21 @@ export async function apiPostForm<T>(path: string, body: FormData): Promise<T> {
     },
     body,
   })
-  if (!response.ok) {
-    let detail = `Request failed (${response.status})`
-    const fields: Record<string, string[]> = {}
-    try {
-      const data = (await response.json()) as Record<string, unknown>
-      for (const [key, value] of Object.entries(data)) {
-        if (key === 'detail' && typeof value === 'string') detail = value
-        else if (Array.isArray(value)) fields[key] = value.map(String)
-      }
-    } catch {
-      // No JSON body.
-    }
-    throw new ApiError(response.status, detail, fields)
-  }
+  if (!response.ok) return parseErrorResponse(response)
+  return (await response.json()) as T
+}
+
+export async function apiPatchForm<T>(path: string, body: FormData): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'X-CSRFToken': csrfToken(),
+    },
+    body,
+  })
+  if (!response.ok) return parseErrorResponse(response)
   return (await response.json()) as T
 }
 

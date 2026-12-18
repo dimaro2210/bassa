@@ -77,7 +77,7 @@ export default function LeaderProfile() {
               </div>
             </div>
 
-            <dl className="mt-6 grid gap-4 rounded-2xl bg-canvas p-4 sm:grid-cols-3">
+            <dl className="mt-6 grid gap-4 rounded-2xl bg-canvas p-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt className="eyebrow">Name</dt>
                 <dd className="mt-1 font-semibold text-fg">{data.full_name}</dd>
@@ -89,6 +89,10 @@ export default function LeaderProfile() {
               <div>
                 <dt className="eyebrow">Department</dt>
                 <dd className="mt-1 font-semibold text-fg">{data.department || 'Not specified'}</dd>
+              </div>
+              <div>
+                <dt className="eyebrow">Phone</dt>
+                <dd className="mt-1 font-mono text-sm font-semibold text-fg">{data.phone || data.whatsapp || 'Not listed'}</dd>
               </div>
             </dl>
 

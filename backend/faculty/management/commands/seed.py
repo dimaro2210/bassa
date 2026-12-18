@@ -36,39 +36,12 @@ DEPARTMENTS = [
         ],
     },
     {
-        "name": "Physics",
-        "short": "Matter, energy and the instruments that measure them.",
-        "programmes": [("Physics", "B.Sc."), ("Geophysics", "B.Sc.")],
-        "staff": [
-            ("Dr.", "Ebikabowei Peretu", "Reader and Head of Department", True),
-            ("Dr.", "Chinedu Eze", "Lecturer I", False),
-        ],
-    },
-    {
         "name": "Microbiology",
         "short": "Microorganisms in health, food, industry and the environment.",
         "programmes": [("Microbiology", "B.Sc.")],
         "staff": [
             ("Dr.", "Oyinkansola Adeyemi", "Senior Lecturer and Head of Department", True),
             ("Mr.", "Timipre Alagoa", "Assistant Lecturer", False),
-        ],
-    },
-    {
-        "name": "Biology",
-        "short": "Biodiversity, ecology and cellular sciences across living organisms.",
-        "programmes": [("Biology", "B.Sc.")],
-        "staff": [
-            ("Dr.", "Tarila Pereowei", "Senior Lecturer and Head of Department", True),
-            ("Mrs.", "Ebiowei Douglas", "Lecturer I", False),
-        ],
-    },
-    {
-        "name": "Chemistry",
-        "short": "Pure and industrial chemistry with strong laboratory practice.",
-        "programmes": [("Chemistry", "B.Sc."), ("Industrial Chemistry", "B.Sc.")],
-        "staff": [
-            ("Dr.", "Ayibakuro Ebi", "Reader and Head of Department", True),
-            ("Mrs.", "Tonye Briggs", "Lecturer I", False),
         ],
     },
     {
@@ -81,6 +54,51 @@ DEPARTMENTS = [
         ],
     },
     {
+        "name": "Physics",
+        "short": "Matter, energy and the instruments that measure them.",
+        "programmes": [("Physics", "B.Sc."), ("Geophysics", "B.Sc.")],
+        "staff": [
+            ("Dr.", "Ebikabowei Peretu", "Reader and Head of Department", True),
+            ("Dr.", "Chinedu Eze", "Lecturer I", False),
+        ],
+    },
+    {
+        "name": "Chemistry",
+        "short": "Pure and analytical chemistry with strong laboratory practice.",
+        "programmes": [("Chemistry", "B.Sc.")],
+        "staff": [
+            ("Dr.", "Ayibakuro Ebi", "Reader and Head of Department", True),
+            ("Mrs.", "Tonye Briggs", "Lecturer I", False),
+        ],
+    },
+    {
+        "name": "Environmental Health",
+        "short": "Environmental safety, sanitation, toxicology and community health protection.",
+        "programmes": [("Environmental Health Science", "B.Sc.")],
+        "staff": [
+            ("Dr.", "Alaere Woyengikuro", "Senior Lecturer and Head of Department", True),
+            ("Mr.", "Tariere Opuama", "Lecturer I", False),
+        ],
+    },
+    {
+        "name": "Industrial Chemistry",
+        "short": "Chemical process engineering, materials science and industrial production.",
+        "programmes": [("Industrial Chemistry", "B.Sc.")],
+        "staff": [
+            ("Dr.", "Boma Lawson", "Senior Lecturer and Head of Department", True),
+            ("Mr.", "Ebitimi Kola", "Lecturer II", False),
+        ],
+    },
+    {
+        "name": "Public Health",
+        "short": "Epidemiology, disease prevention and community health promotion.",
+        "programmes": [("Public Health", "B.Sc.")],
+        "staff": [
+            ("Dr.", "Ngozi Okafor", "Senior Lecturer and Head of Department", True),
+            ("Mrs.", "Precious Yekorogha", "Lecturer I", False),
+        ],
+    },
+    {
         "name": "Mathematics",
         "short": "Pure, applied and statistical mathematics.",
         "programmes": [("Mathematics", "B.Sc."), ("Statistics", "B.Sc.")],
@@ -90,12 +108,12 @@ DEPARTMENTS = [
         ],
     },
     {
-        "name": "Biotechnology",
-        "short": "Molecular genetics, bioprocessing and applied bioengineering solutions.",
-        "programmes": [("Biotechnology", "B.Sc.")],
+        "name": "Biology",
+        "short": "Biodiversity, ecology and cellular sciences across living organisms.",
+        "programmes": [("Biology", "B.Sc.")],
         "staff": [
-            ("Dr.", "Alaere Woyengikuro", "Senior Lecturer and Head of Department", True),
-            ("Mr.", "Tariere Opuama", "Lecturer I", False),
+            ("Dr.", "Tarila Pereowei", "Senior Lecturer and Head of Department", True),
+            ("Mrs.", "Ebiowei Douglas", "Lecturer I", False),
         ],
     },
 ]

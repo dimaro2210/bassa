@@ -1,0 +1,23 @@
+import { createContext, useContext } from 'react'
+import type { PublicPublication } from './types'
+
+export interface NotificationsContextValue {
+  items: PublicPublication[]
+  unreadCount: number
+  lastReadId: number
+  liveToast: PublicPublication | null
+  dismissToast: () => void
+  markAllRead: () => void
+  openPublication: (pub: PublicPublication) => void
+  prependPublication: (pub: PublicPublication) => void
+}
+
+export const NotificationsContext = createContext<NotificationsContextValue | null>(null)
+
+export function usePublicationNotifications(): NotificationsContextValue {
+  const ctx = useContext(NotificationsContext)
+  if (!ctx) {
+    throw new Error('usePublicationNotifications must be used inside PublicationNotificationsProvider')
+  }
+  return ctx
+}

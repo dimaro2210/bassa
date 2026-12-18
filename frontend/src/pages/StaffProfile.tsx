@@ -22,7 +22,7 @@ export default function StaffProfile() {
       <PageHero
         title={data?.display_name ?? 'Staff profile'}
         subtitle={data?.position}
-        image="/images/newds.webp"
+        image="/images/academic-staff.webp"
         crumbs={[{ to: '/leadership/staff', label: 'Staff Directory' }, { label: data?.display_name ?? '...' }]}
       />
 

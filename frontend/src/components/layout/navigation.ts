@@ -28,27 +28,28 @@ export interface NavItem {
 /** Public header links visible before login (minimal guest preview). */
 export const publicNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
+  { to: '/publications', label: 'Public Info', icon: Newspaper },
   { to: '/about', label: 'About', icon: Info },
-  { to: '/scams', label: 'Scam Alert', icon: ShieldAlert },
+  { to: '/alert', label: 'Safety Alert', icon: ShieldAlert },
 ]
 
 /** Desktop header links when signed in. */
 export const primaryNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/start', label: 'Student Hub', icon: Sparkles },
+  { to: '/publications', label: 'Public Info', icon: Newspaper },
   { to: '/departments', label: 'Departments', icon: Building2 },
   { to: '/executives', label: 'Executives', icon: UserRound },
   { to: '/voting', label: 'Voting', icon: Vote },
   { to: '/showcase', label: 'Creatives', icon: Palette },
   { to: '/alumni', label: 'Alumni', icon: GraduationCap },
-  { to: '/constitution', label: 'Constitution', icon: FileText },
 ]
 
 /** Public bottom bar tabs before login. */
 export const publicTabNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
-  { to: '/about', label: 'About', icon: Info },
-  { to: '/scams', label: 'Scams', icon: ShieldAlert },
+  { to: '/publications', label: 'Info', icon: Newspaper },
+  { to: '/alert', label: 'Alert', icon: ShieldAlert },
   { to: '/login', label: 'Log In', icon: LogIn },
 ]
 
@@ -64,6 +65,7 @@ export const tabNav: NavItem[] = [
 export const fullNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/start', label: 'Student Hub', icon: Sparkles },
+  { to: '/publications', label: 'Public Information', icon: Newspaper },
   { to: '/about', label: 'About', icon: Info },
   { to: '/departments', label: 'Departments', icon: Building2 },
   { to: '/executives', label: 'Current Executives', icon: UserRound },
@@ -75,7 +77,7 @@ export const fullNav: NavItem[] = [
   { to: '/leadership/students', label: 'Leadership Archive', icon: UserRound },
   { to: '/constitution', label: 'Constitution', icon: FileText },
   { to: '/tutorials', label: 'Portal Guides', icon: BookOpen },
-  { to: '/scams', label: 'Scam Alert', icon: ShieldAlert },
+  { to: '/alert', label: 'Safety Alert', icon: ShieldAlert },
   { to: '/voice', label: 'Student Voice', icon: Megaphone },
   { to: '/blog', label: 'Blog', icon: Newspaper },
   { to: '/login', label: 'Log In', icon: LogIn },

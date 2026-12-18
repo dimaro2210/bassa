@@ -38,10 +38,10 @@ const heroSlides: HeroSlide[] = [
   },
   {
     id: 'safety',
-    eyebrow: 'Scam Alert · Official Channels',
-    headingLine1: 'Know Official Fees.',
-    headingLine2: 'Pay Safely Always.',
-    body: 'Check verified university payment channels and red flags before sending money to anyone on campus.',
+    eyebrow: 'Safety Alert · Student Protection',
+    headingLine1: 'Feel Threatened?',
+    headingLine2: 'Speak Up Safely.',
+    body: 'Confidentially report physical or cyber bullying, extortion, or lecturer harassment with anonymous tracking.',
   },
 ]
 
@@ -68,9 +68,9 @@ const ctaLinks = [
     primary: false,
   },
   {
-    to: '/scams',
-    label: 'Scam Alert',
-    description: 'Know the official fees',
+    to: '/alert',
+    label: 'Safety Alert',
+    description: 'Report bullying, threats, or harassment',
     icon: ShieldAlert,
     primary: false,
   },
@@ -85,6 +85,13 @@ const guestCtaLinks = [
     primary: true,
   },
   {
+    to: '/publications',
+    label: 'Public Information',
+    description: 'School circulars, digital bills & event flyers',
+    icon: Megaphone,
+    primary: false,
+  },
+  {
     to: '/about',
     label: 'About the Faculty',
     description: 'Overview, Dean’s message & official Faculty channels',
@@ -92,9 +99,9 @@ const guestCtaLinks = [
     primary: false,
   },
   {
-    to: '/scams',
-    label: 'Scam Alert',
-    description: 'Official payment rules & portal safety',
+    to: '/alert',
+    label: 'Safety Alert',
+    description: 'Report bullying, threats, or lecturer harassment confidentially',
     icon: ShieldAlert,
     primary: false,
   },

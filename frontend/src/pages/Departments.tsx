@@ -71,8 +71,8 @@ export default function Departments() {
     <div className="mx-auto flex max-w-[1460px] flex-col gap-5 px-2.5 py-3 sm:gap-7 sm:px-5 sm:py-5">
       <PageHero
         title="Departments"
-        subtitle="Explore all 8 departments in the Faculty of Basic & Applied Sciences, with their programmes and Heads of Department."
-        image="/images/library.webp"
+        subtitle="Explore all 10 departments in the Faculty of Basic & Applied Sciences, with their programmes and Heads of Department."
+        image="/images/science-lab.webp"
         crumbs={[{ label: 'Departments' }]}
         className="rounded-[28px] border border-line shadow-card sm:rounded-[36px]"
       />

@@ -42,3 +42,49 @@ class StudentProfile(models.Model):
 
     def __str__(self) -> str:
         return f"{self.matric_number} ({self.user.get_full_name() or self.user.email})"
+
+
+class AdminAccountMeta(models.Model):
+    """Tracks temporary password onboarding and title for branch admin accounts."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="admin_meta",
+    )
+    branch_title = models.CharField(
+        max_length=120,
+        blank=True,
+        help_text="For example Electoral Chairman, Creative Lead, or Safety Officer.",
+    )
+    must_change_password = models.BooleanField(default=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    temp_password_issued_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"AdminMeta({self.user.email or self.user.username})"
+
+
+class UserProfile(models.Model):
+    """Universal profile details (avatar, bio, contact) for any BASSA account."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile",
+    )
+    avatar = models.ImageField(upload_to="profiles/avatars/", blank=True)
+    bio = models.TextField(max_length=500, blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    whatsapp = models.CharField(max_length=30, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"Profile({self.user.email or self.user.username})"

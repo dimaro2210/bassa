@@ -687,6 +687,28 @@ class Command(BaseCommand):
             )
 
     def _ensure_demo_student(self):
+        """
+        The demo student's password is in the public repository, so on a live
+        site anyone could sign in with it and vote. It is only created when
+        BASSA_CREATE_DEMO_STUDENT is set (for a UAT/staging deploy). Otherwise
+        an existing demo account is switched off and its password wiped.
+        """
+        if os.environ.get("BASSA_CREATE_DEMO_STUDENT", "").lower() not in {"1", "true", "yes", "on"}:
+            self._disable_demo_student()
+            return
+        self._create_demo_student()
+
+    def _disable_demo_student(self):
+        User = get_user_model()
+        user = User.objects.filter(username="demo-student").first()
+        if user is None:
+            return
+        user.is_active = False
+        user.set_unusable_password()
+        user.save(update_fields=["is_active", "password"])
+        self.stdout.write("Demo student account disabled.")
+
+    def _create_demo_student(self):
         User = get_user_model()
         email = "adaeze.okafor@student.uat.edu.ng"
         cs_dept = Department.objects.filter(slug="computer-science").first()

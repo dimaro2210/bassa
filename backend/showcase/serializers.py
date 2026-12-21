@@ -1,9 +1,15 @@
+import os
+
 from rest_framework import serializers
 
 from faculty.models import Department
 from faculty.serializers import consented_photo_url
 
 from .models import AppCategory, CreativeCraft, CreativeProfile, StudentProject
+
+# Files a browser cannot run as a web page. HTML, SVG and scripts are refused
+# because /media/ is served from the site's own origin.
+ALLOWED_PACKAGE_EXTENSIONS = {".apk", ".aab", ".zip", ".rar", ".7z", ".pdf"}
 
 
 def _file_url(request, field) -> str | None:
@@ -103,8 +109,14 @@ class ProjectSubmitSerializer(serializers.Serializer):
         if icon and icon.size > 5 * 1024 * 1024:
             raise serializers.ValidationError({"icon": "App icon image must be 5 MB or less."})
         pkg = attrs.get("download_file")
-        if pkg and pkg.size > 15 * 1024 * 1024:
-            raise serializers.ValidationError({"download_file": "Download file must be 15 MB or less."})
+        if pkg:
+            ext = os.path.splitext(pkg.name)[1].lower()
+            if ext not in ALLOWED_PACKAGE_EXTENSIONS:
+                raise serializers.ValidationError(
+                    {"download_file": "Download file must be an APK, AAB, ZIP, RAR, 7Z or PDF file."}
+                )
+            if pkg.size > 15 * 1024 * 1024:
+                raise serializers.ValidationError({"download_file": "Download file must be 15 MB or less."})
         return attrs
 
 

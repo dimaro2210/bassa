@@ -285,7 +285,9 @@ export default function Voting() {
         })
         setVoteFeedback({
           posId: positionId,
-          message: 'Your vote has been recorded and tallied. Voting for this office is now locked.',
+          message: electionDetail.show_results
+            ? 'Your vote has been recorded and tallied. Voting for this office is now locked.'
+            : 'Your vote has been recorded. Voting for this office is now locked. Results appear once the Electoral Commission publishes them.',
         })
       }
     } catch (err) {
@@ -831,11 +833,12 @@ export default function Voting() {
                                   <ul className="mt-5 grid gap-4 md:grid-cols-2">
                                     {position.candidates.map((cand) => {
                                       const isSelected = position.voted_candidate_id === cand.id
+                                      const candVotes = cand.vote_count ?? 0
                                       const pct =
                                         position.total_votes > 0
-                                          ? Math.round((cand.vote_count / position.total_votes) * 100)
+                                          ? Math.round((candVotes / position.total_votes) * 100)
                                           : 0
-                                      const showTally = electionDetail.show_results || hasVoted
+                                      const showTally = electionDetail.show_results && cand.vote_count !== null
 
                                       return (
                                         <li
@@ -886,7 +889,7 @@ export default function Voting() {
                                                 <div className="mb-1 flex items-center justify-between text-xs text-fg-muted">
                                                   <span>System Tally</span>
                                                   <span className="font-semibold text-fg">
-                                                    {cand.vote_count} vote{cand.vote_count === 1 ? '' : 's'} ({pct}%)
+                                                    {candVotes} vote{candVotes === 1 ? '' : 's'} ({pct}%)
                                                   </span>
                                                 </div>
                                                 <div className="h-2 overflow-hidden rounded-full bg-line">

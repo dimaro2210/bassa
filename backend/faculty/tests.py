@@ -97,3 +97,42 @@ class BootstrapProductionTests(TestCase):
 
         shutil.rmtree("test-bootstrap-media-tmp", ignore_errors=True)
         super().tearDownClass()
+
+
+class DemoStudentBootstrapTests(TestCase):
+    """The demo password is public, so production must not leave that account usable."""
+
+    def test_existing_demo_student_is_disabled_by_default(self):
+        import os
+        from unittest import mock
+
+        from django.contrib.auth import get_user_model
+
+        from faculty.management.commands.bootstrap_production import Command
+
+        User = get_user_model()
+        User.objects.create_user(username="demo-student", password="DemoStudent!2026")
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("BASSA_CREATE_DEMO_STUDENT", None)
+            Command()._ensure_demo_student()
+        user = User.objects.get(username="demo-student")
+        self.assertFalse(user.is_active)
+        self.assertFalse(user.has_usable_password())
+
+    def test_demo_student_created_only_when_enabled(self):
+        import os
+        from unittest import mock
+
+        from django.contrib.auth import get_user_model
+
+        from faculty.management.commands.bootstrap_production import Command
+
+        User = get_user_model()
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("BASSA_CREATE_DEMO_STUDENT", None)
+            Command()._ensure_demo_student()
+        self.assertFalse(User.objects.filter(username="demo-student").exists())
+
+        with mock.patch.dict(os.environ, {"BASSA_CREATE_DEMO_STUDENT": "true"}):
+            Command()._ensure_demo_student()
+        self.assertTrue(User.objects.get(username="demo-student").is_active)

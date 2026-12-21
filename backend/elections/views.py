@@ -139,7 +139,7 @@ def election_detail(request, slug: str):
     user_votes = _user_vote_map(request.user, election)
     serializer = ElectionDetailSerializer(
         election,
-        context={"request": request, "user_votes": user_votes},
+        context={"request": request, "user_votes": user_votes, "show_results": election.show_results},
     )
     return Response(serializer.data)
 
@@ -379,12 +379,20 @@ def cast_vote(request, position_id: int):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    # Only accounts with a matric profile vote: admins, alumni and other accounts have no ballot.
+    try:
+        student_profile = request.user.student_profile
+    except StudentProfile.DoesNotExist:
+        student_profile = None
+    if student_profile is None:
+        return Response(
+            {"detail": "Only registered student accounts can vote. Sign in with your matric number."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
     if position.election.election_type == "DEPARTMENTAL" and position.department_id is not None:
-        try:
-            student_profile = request.user.student_profile
-        except StudentProfile.DoesNotExist:
-            student_profile = None
-        if student_profile and student_profile.department_id and student_profile.department_id != position.department_id:
+        # A student with no department on file cannot vote in a departmental race.
+        if student_profile.department_id != position.department_id:
             return Response(
                 {
                     "detail": f"Only students in {position.department.name} can vote in this departmental race."
@@ -425,7 +433,11 @@ def cast_vote(request, position_id: int):
             "position_id": position.id,
             "voted_candidate_id": candidate.id,
             "total_votes": total_votes,
-            "candidates": BallotCandidateSerializer(approved, many=True, context={"request": request}).data,
+            "candidates": BallotCandidateSerializer(
+                approved,
+                many=True,
+                context={"request": request, "show_results": position.election.show_results},
+            ).data,
         },
         status=status.HTTP_201_CREATED,
     )

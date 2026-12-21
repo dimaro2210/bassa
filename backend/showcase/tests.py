@@ -111,3 +111,70 @@ class ShowcaseApiTests(TestCase):
         mine = self.client.get("/api/showcase/my-submissions/").json()
         self.assertEqual(len(mine["projects"]), 1)
         self.assertEqual(len(mine["creatives"]), 1)
+
+
+class ShowcaseUploadSafetyTests(TestCase):
+    """Uploads are served from the site's own origin, so pages and scripts must never run."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.student = User.objects.create_user(username="uploader", password="x")
+        self.client.force_login(self.student)
+
+    def _submit(self, upload):
+        return self.client.post(
+            "/api/showcase/projects/submit/",
+            {
+                "title": "Packaged App",
+                "description": "An app with a download",
+                "builder_name": "Ada Okafor",
+                "download_file": upload,
+            },
+            format="multipart",
+        )
+
+    def test_html_and_svg_packages_are_refused(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        for name, ctype in [("evil.html", "text/html"), ("evil.svg", "image/svg+xml"), ("evil.js", "text/javascript")]:
+            res = self._submit(SimpleUploadedFile(name, b"<script>alert(1)</script>", content_type=ctype))
+            self.assertEqual(res.status_code, 400, name)
+        self.assertFalse(StudentProject.objects.filter(title="Packaged App").exists())
+
+    def test_apk_package_is_accepted(self):
+        import shutil
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+
+        with override_settings(MEDIA_ROOT="test-showcase-media"):
+            try:
+                res = self._submit(
+                    SimpleUploadedFile("app.apk", b"PK\x03\x04", content_type="application/vnd.android.package-archive")
+                )
+            finally:
+                shutil.rmtree("test-showcase-media", ignore_errors=True)
+        self.assertEqual(res.status_code, 201)
+
+    def test_media_serves_unsafe_types_as_downloads(self):
+        import shutil
+        import tempfile
+        from pathlib import Path
+
+        from django.test import override_settings
+
+        media = tempfile.mkdtemp()
+        try:
+            (Path(media) / "page.html").write_text("<script>alert(1)</script>")
+            (Path(media) / "photo.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+            with override_settings(MEDIA_ROOT=media):
+                html = self.client.get("/media/page.html")
+                png = self.client.get("/media/photo.png")
+            self.assertEqual(html["Content-Type"], "application/octet-stream")
+            self.assertTrue(html["Content-Disposition"].startswith("attachment"))
+            self.assertEqual(png["Content-Type"], "image/png")
+            self.assertFalse(png.get("Content-Disposition", "").startswith("attachment"))
+            html.close()
+            png.close()
+        finally:
+            shutil.rmtree(media, ignore_errors=True)

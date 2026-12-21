@@ -119,3 +119,78 @@ class ElectionWorkflowTests(TestCase):
             format="json",
         )
         self.assertEqual(vote2.status_code, 409)
+
+
+@override_settings(MEDIA_ROOT="test-elections-media")
+class VotingSafeguardTests(TestCase):
+    """Who may vote, and when per-candidate counts are visible."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed")
+        call_command("seed_elections")
+
+    def setUp(self):
+        self.client = APIClient()
+        User = get_user_model()
+        self.cs_dept = Department.objects.get(slug="computer-science")
+        self.student = User.objects.create_user(username="voter-1", password="VoterPassword!2026")
+        StudentProfile.objects.create(
+            user=self.student, matric_number="UAT/CSC/2023/101", department=self.cs_dept, level="300L"
+        )
+        self.president = ElectoralPosition.objects.get(election__election_type="FACULTY", title="President")
+        self.candidate = CandidateApplication.objects.filter(
+            position=self.president, screening_status="APPROVED", payment_status="PAID"
+        ).first()
+        self.assertIsNotNone(self.candidate)
+
+    def _vote(self, position, candidate):
+        return self.client.post(
+            f"/api/elections/positions/{position.id}/vote/", {"candidate_id": candidate.id}, format="json"
+        )
+
+    def test_account_without_matric_profile_cannot_vote(self):
+        admin = get_user_model().objects.create_user(username="admin-1", password="x", is_staff=True)
+        self.client.force_authenticate(user=admin)
+        res = self._vote(self.president, self.candidate)
+        self.assertEqual(res.status_code, 403)
+        self.assertFalse(self.candidate.votes_received.exists())
+
+    def test_student_without_department_cannot_vote_in_departmental_race(self):
+        position = ElectoralPosition.objects.filter(
+            election__election_type="DEPARTMENTAL", department=self.cs_dept
+        ).first()
+        candidate = CandidateApplication.objects.filter(
+            position=position, screening_status="APPROVED", payment_status="PAID"
+        ).first()
+        self.assertIsNotNone(candidate)
+        no_dept = get_user_model().objects.create_user(username="voter-2", password="x")
+        StudentProfile.objects.create(user=no_dept, matric_number="UAT/CSC/2023/102", department=None)
+        self.client.force_authenticate(user=no_dept)
+        self.assertEqual(self._vote(position, candidate).status_code, 403)
+
+        # A student in that department still can.
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self._vote(position, candidate).status_code, 201)
+
+    def test_candidate_counts_hidden_until_results_published(self):
+        election = self.president.election
+        election.show_results = False
+        election.save()
+        self.client.force_authenticate(user=self.student)
+
+        vote = self._vote(self.president, self.candidate)
+        self.assertEqual(vote.status_code, 201)
+        self.assertTrue(all(c["vote_count"] is None for c in vote.json()["candidates"]))
+
+        detail = self.client.get(f"/api/elections/{election.slug}/").json()
+        counts = [c["vote_count"] for p in detail["positions"] for c in p["candidates"]]
+        self.assertTrue(counts)
+        self.assertTrue(all(count is None for count in counts))
+
+        election.show_results = True
+        election.save()
+        detail = self.client.get(f"/api/elections/{election.slug}/").json()
+        president = next(p for p in detail["positions"] if p["id"] == self.president.id)
+        voted = next(c for c in president["candidates"] if c["id"] == self.candidate.id)
+        self.assertEqual(voted["vote_count"], 1)

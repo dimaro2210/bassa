@@ -40,7 +40,7 @@ class Command(BaseCommand):
             description="Faculty-wide executive council election and nomination portal for all Basic & Applied Sciences students.",
             nominations_open=True,
             voting_open=True,
-            show_results=True,
+            show_results=False,
             publish_announcement=True,
             display_order=1,
         )
@@ -103,7 +103,7 @@ class Command(BaseCommand):
             description="Select your department to view departmental offices, apply as a candidate, or cast your vote.",
             nominations_open=True,
             voting_open=True,
-            show_results=True,
+            show_results=False,
             display_order=2,
         )
 
@@ -173,7 +173,7 @@ class Command(BaseCommand):
             description="Elect Faculty Senators representing Basic & Applied Sciences in the Student Representative Assembly.",
             nominations_open=True,
             voting_open=True,
-            show_results=True,
+            show_results=False,
             display_order=3,
         )
         sen_pos = ElectoralPosition.objects.create(
@@ -212,7 +212,7 @@ class Command(BaseCommand):
             description="Class and course representative nominations and voting across 100L to 400L.",
             nominations_open=True,
             voting_open=True,
-            show_results=True,
+            show_results=False,
             display_order=4,
         )
         for idx, lvl in enumerate(["100L", "200L", "300L", "400L"], start=1):

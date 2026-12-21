@@ -11,6 +11,24 @@ admin.site.site_title = "Bassa admin"
 admin.site.index_title = "Manage faculty content"
 
 
+# Uploaded files live on the site's own origin, so only types a browser shows
+# passively are displayed inline. Everything else (HTML, SVG, scripts, any
+# unknown type) is sent as a download so it can never run as a page here.
+INLINE_MEDIA_EXTENSIONS = {
+    ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif",
+    ".mp4", ".webm", ".mov", ".mp3", ".ogg", ".pdf",
+}
+
+
+def serve_media(request, path):
+    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    if Path(path).suffix.lower() not in INLINE_MEDIA_EXTENSIONS:
+        response["Content-Type"] = "application/octet-stream"
+        response["Content-Disposition"] = f'attachment; filename="{Path(path).name}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 def spa_index(_request, *_args, **_kwargs):
     index_file = Path(settings.FRONTEND_DIST_DIR) / "index.html"
     if not index_file.exists():
@@ -33,7 +51,7 @@ urlpatterns = [
     path("api/publications/", include("publications.urls")),
     path("api/showcase/", include("showcase.urls")),
     # Serve uploaded/seeded media files cleanly across local dev and Render.
-    re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
+    re_path(r"^media/(?P<path>.*)$", serve_media),
 ]
 
 if Path(settings.FRONTEND_DIST_DIR).exists():

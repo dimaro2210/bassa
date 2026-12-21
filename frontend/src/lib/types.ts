@@ -446,7 +446,8 @@ export interface BallotCandidate {
   prior_office_details: string
   reasons_to_apply: string
   photo_url: string | null
-  vote_count: number
+  /** null until the Electoral Admin publishes results */
+  vote_count: number | null
 }
 
 export interface ElectoralPosition {

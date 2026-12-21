@@ -1058,11 +1058,12 @@ export default function Showcase() {
                   </div>
                   <div>
                     <label htmlFor="p-file" className="mb-1 block text-xs font-semibold">
-                      Upload Downloadable Package (APK/ZIP, optional)
+                      Upload Downloadable Package (APK, AAB, ZIP, RAR, 7Z or PDF, up to 15 MB, optional)
                     </label>
                     <input
                       id="p-file"
                       type="file"
+                      accept=".apk,.aab,.zip,.rar,.7z,.pdf"
                       onChange={(e) => setPDownloadFile(e.target.files?.[0] ?? null)}
                       className="block w-full text-xs text-fg-muted"
                     />

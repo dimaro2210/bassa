@@ -19,7 +19,10 @@ class ElectionConfigSerializer(serializers.ModelSerializer):
 class BallotCandidateSerializer(serializers.ModelSerializer):
     photo_url = serializers.SerializerMethodField()
     department_name = serializers.CharField(source="department.name", read_only=True, default=None)
-    vote_count = serializers.IntegerField(read_only=True, default=0)
+    # Per-candidate counts stay hidden until the Electoral Admin publishes
+    # results, so nobody can watch the race while voting is open. Pass
+    # show_results in the serializer context; it defaults to hidden.
+    vote_count = serializers.SerializerMethodField()
 
     class Meta:
         model = CandidateApplication
@@ -39,6 +42,11 @@ class BallotCandidateSerializer(serializers.ModelSerializer):
 
     def get_photo_url(self, obj):
         return consented_photo_url(self.context.get("request"), obj.photo, True)
+
+    def get_vote_count(self, obj):
+        if not self.context.get("show_results"):
+            return None
+        return getattr(obj, "vote_count", 0)
 
 
 class ElectoralPositionSerializer(serializers.ModelSerializer):

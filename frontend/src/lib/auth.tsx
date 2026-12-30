@@ -27,6 +27,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const registerStudent = useCallback(async (payload: StudentRegistrationPayload) => {
     const result = await apiPost<Me>('/auth/register-student/', payload)
     if (result) setMe(result)
+    return result
+  }, [])
+
+  const verifyEmail = useCallback(async (code: string) => {
+    const result = await apiPost<Me>('/auth/verify-email/', { code })
+    if (result) setMe(result)
+    return result
+  }, [])
+
+  const resendVerification = useCallback(async () => {
+    const result = await apiPost<{ detail: string }>('/auth/resend-verification/')
+    return result?.detail ?? 'Verification code sent.'
+  }, [])
+
+  const forgotPassword = useCallback(async (identifier: string) => {
+    const result = await apiPost<{ detail: string }>('/auth/forgot-password/', { identifier })
+    return result?.detail ?? 'If an account matches, a reset code has been sent.'
+  }, [])
+
+  const resetPassword = useCallback(async (identifier: string, code: string, newPassword: string) => {
+    const result = await apiPost<{ detail: string }>('/auth/reset-password/', {
+      identifier,
+      code,
+      new_password: newPassword,
+    })
+    return result?.detail ?? 'Your password has been reset.'
   }, [])
 
   const completeSetup = useCallback(async (payload: AdminSetupPayload) => {
@@ -47,8 +73,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ me, login, registerStudent, completeSetup, refreshMe, logout }),
-    [me, login, registerStudent, completeSetup, refreshMe, logout],
+    () => ({
+      me,
+      login,
+      registerStudent,
+      verifyEmail,
+      resendVerification,
+      forgotPassword,
+      resetPassword,
+      completeSetup,
+      refreshMe,
+      logout,
+    }),
+    [
+      me,
+      login,
+      registerStudent,
+      verifyEmail,
+      resendVerification,
+      forgotPassword,
+      resetPassword,
+      completeSetup,
+      refreshMe,
+      logout,
+    ],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

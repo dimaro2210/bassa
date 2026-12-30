@@ -250,3 +250,65 @@ class VotingSafeguardTests(TestCase):
         president = next(p for p in detail["positions"] if p["id"] == self.president.id)
         voted = next(c for c in president["candidates"] if c["id"] == self.candidate.id)
         self.assertEqual(voted["vote_count"], 1)
+
+    def test_unverified_student_cannot_vote_and_paystack_webhook_verifies_hmac(self):
+        import hashlib
+        import hmac
+        import json
+        from django.test import override_settings
+
+        unverified = get_user_model().objects.create_user(username="unver", password="x")
+        StudentProfile.objects.create(
+            user=unverified,
+            matric_number="UAT/CSC/2023/199",
+            department=self.cs_dept,
+            email_verified=False,
+        )
+        self.client.force_authenticate(user=unverified)
+        res = self._vote(self.president, self.candidate)
+        self.assertEqual(res.status_code, 403)
+
+        app = CandidateApplication.objects.create(
+            applicant=self.student,
+            position=self.president,
+            full_name="Test Nominee",
+            matric_number="UAT/CSC/2023/101",
+            student_class="300L",
+            cgpa="4.00",
+            reasons_to_apply="Serve.",
+            payment_method="PAYSTACK",
+            payment_reference="BASSA-HOOK-001",
+            amount_naira=self.president.form_fee_naira,
+            payment_status="PENDING",
+        )
+        payload = json.dumps(
+            {
+                "event": "charge.success",
+                "data": {
+                    "reference": "BASSA-HOOK-001",
+                    "status": "success",
+                    "amount": int(self.president.form_fee_naira * 100),
+                },
+            }
+        ).encode("utf-8")
+
+        self.client.force_authenticate(user=None)
+        with override_settings(PAYSTACK_SECRET_KEY="sk_test_secret_123"):
+            bad = self.client.post(
+                "/api/elections/paystack/webhook/",
+                data=payload,
+                content_type="application/json",
+                HTTP_X_PAYSTACK_SIGNATURE="invalid",
+            )
+            self.assertEqual(bad.status_code, 403)
+
+            sig = hmac.new(b"sk_test_secret_123", payload, hashlib.sha512).hexdigest()
+            good = self.client.post(
+                "/api/elections/paystack/webhook/",
+                data=payload,
+                content_type="application/json",
+                HTTP_X_PAYSTACK_SIGNATURE=sig,
+            )
+            self.assertEqual(good.status_code, 200)
+        app.refresh_from_db()
+        self.assertEqual(app.payment_status, "PAID")

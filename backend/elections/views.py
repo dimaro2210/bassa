@@ -1,4 +1,6 @@
 from decimal import Decimal, InvalidOperation
+import hashlib
+import hmac
 import json
 import os
 from urllib import error as url_error
@@ -9,6 +11,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Prefetch, Q
 from django.http import Http404
+from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes, throttle_classes
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -148,6 +151,17 @@ def election_detail(request, slug: str):
 @parser_classes([MultiPartParser, FormParser])
 @throttle_classes([ElectionActionThrottle])
 def submit_application(request):
+    try:
+        applicant_profile = request.user.student_profile
+    except StudentProfile.DoesNotExist:
+        applicant_profile = None
+
+    if applicant_profile is not None and not applicant_profile.email_verified:
+        return Response(
+            {"detail": "Verify your student email address before applying for electoral office."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
     position_id = request.data.get("position")
     position = (
         ElectoralPosition.objects.select_related("election", "department")
@@ -164,6 +178,13 @@ def submit_application(request):
 
     full_name = str(request.data.get("full_name", "")).strip()
     matric_number = str(request.data.get("matric_number", "")).strip().upper()
+    if applicant_profile is not None:
+        if matric_number and matric_number != applicant_profile.matric_number:
+            return Response(
+                {"detail": "Matric number must match your registered student profile."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        matric_number = applicant_profile.matric_number
     department_slug = str(request.data.get("department", "")).strip()
     student_class = str(request.data.get("student_class", "")).strip()
     cgpa_raw = str(request.data.get("cgpa", "")).strip()
@@ -352,6 +373,38 @@ def verify_paystack(request):
     return Response(CandidateApplicationSerializer(application, context={"request": request}).data)
 
 
+@csrf_exempt
+@api_view(["POST"])
+def paystack_webhook(request):
+    """HMAC-SHA512 verified Paystack webhook confirming nomination form payments."""
+    secret_key = getattr(settings, "PAYSTACK_SECRET_KEY", "")
+    signature = request.headers.get("X-Paystack-Signature", "")
+    if not secret_key or not signature:
+        return Response({"detail": "Invalid webhook signature."}, status=status.HTTP_403_FORBIDDEN)
+
+    computed = hmac.new(secret_key.encode("utf-8"), request.body, hashlib.sha512).hexdigest()
+    if not hmac.compare_digest(computed, signature):
+        return Response({"detail": "Invalid webhook signature."}, status=status.HTTP_403_FORBIDDEN)
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except json.JSONDecodeError:
+        return Response({"detail": "Invalid JSON payload."}, status=status.HTTP_400_BAD_REQUEST)
+
+    if payload.get("event") == "charge.success":
+        data = payload.get("data") or {}
+        reference = str(data.get("reference", "")).strip()
+        if reference:
+            application = CandidateApplication.objects.filter(payment_reference=reference).first()
+            if application and application.payment_status != "PAID":
+                expected_kobo = int(application.amount_naira * 100)
+                if int(data.get("amount", 0)) >= expected_kobo and data.get("status") == "success":
+                    application.payment_status = "PAID"
+                    application.save(update_fields=["payment_status"])
+
+    return Response({"received": True})
+
+
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def my_applications(request):
@@ -386,6 +439,11 @@ def cast_vote(request, position_id: int):
     if student_profile is None:
         return Response(
             {"detail": "Only registered student accounts can vote. Sign in with your matric number."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    if not student_profile.email_verified:
+        return Response(
+            {"detail": "Please verify your email address before casting a vote."},
             status=status.HTTP_403_FORBIDDEN,
         )
 

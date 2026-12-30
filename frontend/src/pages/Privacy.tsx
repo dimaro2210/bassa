@@ -7,52 +7,57 @@ import { ApiError, apiPost } from '../lib/api'
 import { ICON } from '../lib/icons'
 
 // Update this date whenever the notice changes.
-const LAST_UPDATED = '12 November 2026'
+const LAST_UPDATED = '30 December 2026'
 
-// Retention periods are Open Decision #7 in the blueprint. Replace
-// "To be confirmed" once the association agrees them.
 const DATA_MAP = [
   {
-    what: 'Student Voice messages',
-    collected: 'Your message and its category. Your name and email only if you turn off "Send anonymously".',
-    why: 'So moderators can respond and fix the problem.',
-    who: 'BASSA moderators and super admins. Only the status and public reply are shown to anyone with the tracking ID.',
-    howLong: 'To be confirmed.',
+    what: 'Student accounts & profiles',
+    collected: 'Full name, matriculation number, email address, department, level, and optional avatar, cover photo, bio, phone, and WhatsApp.',
+    why: 'To authenticate members, verify voter eligibility, and personalize campus profiles.',
+    who: 'Core account records are restricted to Software Admins; avatars/bios on public posts follow your profile activity.',
+    howLong: 'Retained while your student account is active, then deleted or anonymized within 12 months of graduation or deletion request.',
   },
   {
-    what: 'Student leader profiles',
-    collected: 'Name, offices held, dates, the statement you wrote and, only with written consent, a photo.',
-    why: 'To keep a permanent public record of who has served BASSA.',
-    who: 'Everyone. The record is public.',
-    howLong: 'Kept as association history. Photos are removed on request.',
+    what: 'Elections, nominations & voting',
+    collected: 'Candidate name, matric number, CGPA, class level, manifesto, clearance/testimonial documents, and payment references/receipts; one vote link per office.',
+    why: 'To verify candidate eligibility, audit nomination fees via Paystack/bank transfer, and enforce one-person-one-vote.',
+    who: 'Supporting documents & receipts are strictly restricted to you, Electoral Admins, and Software Admins.',
+    howLong: 'Supporting documents and payment receipts are purged within 90 days after election closure; aggregate results and audit logs remain as association records.',
   },
   {
-    what: 'Staff directory',
-    collected: 'Name, office, department, official email and phone and, only with written consent, a photo.',
-    why: 'So students can find and contact the right person.',
-    who: 'Everyone. The directory is public.',
-    howLong: 'While the person holds the office.',
+    what: 'Safety & harassment alerts',
+    collected: 'Incident category, urgency, location/department, description, and optional contact details when not sent anonymously.',
+    why: 'To investigate bullying, extortion, scams, and misconduct safely and provide status replies.',
+    who: 'Strictly restricted to Alert Admins and Software Admins. Anonymous tracking IDs reveal only status and public reply.',
+    howLong: 'Active case notes are retained for 24 months for campus safety accountability or removed sooner upon verified legal/NDPA request.',
   },
   {
-    what: 'Staff and executive accounts',
-    collected: 'Name, email and role. Passwords are stored only as secure hashes.',
-    why: 'To let editors, moderators and administrators manage the site.',
-    who: 'Super admins.',
-    howLong: 'While the person holds the role.',
+    what: 'Student Voice messages & attachments',
+    collected: 'Your message, category, optional image attachment, and optional name/email if anonymity is turned off.',
+    why: 'So Alert Admins/moderators can respond, or publish to Campus Blog when you explicitly opt in.',
+    who: 'Private feedback images and messages stay restricted to the submitter and Alert Admins unless shared to Campus Blog.',
+    howLong: 'Closed tickets are retained for 12 months for service metrics, then archived without personal contact details.',
   },
   {
-    what: 'Guide ratings',
-    collected: 'Only "helpful" or "not helpful". Nothing that identifies you.',
-    why: 'To find guides that need fixing.',
-    who: 'BASSA editors and moderators.',
-    howLong: 'To be confirmed.',
+    what: 'Student Showcase (Apps & Creatives)',
+    collected: 'App details, links/APKs, WhatsApp contact, social handles, and optional consented creator portraits.',
+    why: 'To showcase verified student software and creative portfolios within the authenticated Faculty community.',
+    who: 'Signed-in BASSA members (once approved by Creative Admins).',
+    howLong: 'Listed while active or until you request removal or unpublish.',
   },
   {
-    what: 'Privacy requests',
-    collected: 'Your name, email and what you want removed or corrected.',
-    why: 'To act on your request and reply to you.',
-    who: 'Super admins only.',
-    howLong: 'To be confirmed.',
+    what: 'Student leaders, staff & alumni directories',
+    collected: 'Name, offices held, tenures, bios, official contacts, and photos only where written consent (`photo_consent`) is recorded.',
+    why: 'To preserve association governance history and help students contact lecturers and alumni mentors.',
+    who: 'Signed-in members / public directory views.',
+    howLong: 'Leadership history is preserved as institutional archive; photos and staff contacts are removed immediately on withdrawal of consent.',
+  },
+  {
+    what: 'Privacy removal requests & email enquiries',
+    collected: 'Name, email, relationship, request details (plus enquiries sent via Web3Forms to official BASSA email).',
+    why: 'To respond to enquiries and fulfill Nigeria Data Protection Act 2023 access/erasure tickets.',
+    who: 'Software / Super Admins only.',
+    howLong: 'Retained for 24 months as compliance proof, then purged.',
   },
 ]
 
@@ -255,10 +260,6 @@ export default function Privacy() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-sm text-fg-muted">
-            "To be confirmed" means the association has not yet agreed how long to keep this data. This page will be
-            updated when it does.
-          </p>
         </section>
 
         <section aria-labelledby="device">

@@ -8,12 +8,20 @@ Session login and student registration for the React frontend (blueprint A1 + Vo
 
 Errors never say whether an email or matric number exists on login.
 """
+from datetime import timedelta
+import hashlib
+import logging
+import secrets
+
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.db import transaction
+from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
@@ -31,10 +39,93 @@ from faculty.models import Department
 from feedback.models import FeedbackSubmission
 from showcase.models import CreativeProfile, StudentProject
 
-from .models import AdminAccountMeta, StudentProfile, UserProfile
+from .models import AccountOTP, AdminAccountMeta, StudentProfile, UserProfile
 from .roles import STUDENT, admin_branches_for, roles_for
+from .sessions import revoke_user_sessions
 
+logger = logging.getLogger(__name__)
 GENERIC_ERROR = "Matric number / email or password is incorrect."
+OTP_TTL_MINUTES = 15
+OTP_MAX_ATTEMPTS = 5
+
+
+def _hash_otp(raw_code: str) -> str:
+    return hashlib.sha256(f"{settings.SECRET_KEY}:{raw_code.strip()}".encode("utf-8")).hexdigest()
+
+
+def _issue_otp_email(user, purpose: str) -> bool:
+    """Create a 6-digit OTP and deliver it via email; invalidate prior unused codes."""
+    if not user.email:
+        return False
+    code = f"{secrets.randbelow(900000) + 100000}"
+    now = timezone.now()
+    AccountOTP.objects.filter(user=user, purpose=purpose, used_at__isnull=True).update(used_at=now)
+    AccountOTP.objects.create(
+        user=user,
+        purpose=purpose,
+        code_hash=_hash_otp(code),
+        expires_at=now + timedelta(minutes=OTP_TTL_MINUTES),
+    )
+    if purpose == "VERIFY_EMAIL":
+        subject = "BASSA Hub: Verify Your Student Email"
+        intro = "Use this 6-digit verification code to verify your student email address:"
+    else:
+        subject = "BASSA Hub: Password Reset Code"
+        intro = "Use this 6-digit security code to reset your BASSA account password:"
+    message = (
+        f"Hello {user.get_full_name() or user.username},\n\n"
+        f"{intro}\n\n"
+        f"Code: {code}\n\n"
+        f"This code expires in {OTP_TTL_MINUTES} minutes. If you did not request it, ignore this email.\n"
+    )
+    try:
+        send_mail(subject=subject, message=message, from_email=None, recipient_list=[user.email], fail_silently=False)
+        return True
+    except Exception:
+        logger.exception("Failed to send %s OTP email to %s", purpose, user.email)
+        return False
+
+
+def _verify_otp(user, purpose: str, raw_code: str) -> tuple[bool, str | None]:
+    code = (raw_code or "").strip()
+    if len(code) != 6 or not code.isdigit():
+        return False, "Enter the 6-digit code sent to your email."
+    now = timezone.now()
+    otp = (
+        AccountOTP.objects.filter(user=user, purpose=purpose, used_at__isnull=True, expires_at__gte=now)
+        .order_by("-created_at")
+        .first()
+    )
+    if otp is None:
+        return False, "This verification code is invalid or has expired. Request a new code."
+    if not secrets.compare_digest(otp.code_hash, _hash_otp(code)):
+        otp.attempts += 1
+        if otp.attempts >= OTP_MAX_ATTEMPTS:
+            otp.used_at = now
+        otp.save(update_fields=["attempts", "used_at"])
+        if otp.attempts >= OTP_MAX_ATTEMPTS:
+            return False, "Too many incorrect attempts. Request a new 6-digit code."
+        return False, "Incorrect 6-digit code. Check your email and try again."
+    otp.used_at = now
+    otp.save(update_fields=["used_at"])
+    return True, None
+
+
+def _resolve_active_account(identifier: str):
+    User = get_user_model()
+    ident = (identifier or "").strip()
+    if not ident:
+        return None
+    if "@" in ident:
+        return User.objects.filter(email__iexact=ident, is_active=True).first()
+    profile = (
+        StudentProfile.objects.select_related("user")
+        .filter(matric_number__iexact=ident.upper(), user__is_active=True)
+        .first()
+    )
+    if profile is not None:
+        return profile.user
+    return User.objects.filter(username__iexact=ident, is_active=True).first()
 
 
 class LoginRateThrottle(SimpleRateThrottle):
@@ -90,12 +181,14 @@ def me_payload(user, request=None) -> dict:
         profile = user.student_profile
     except StudentProfile.DoesNotExist:
         profile = None
+    payload["email_verified"] = bool(profile.email_verified) if profile is not None else True
     if profile is not None:
         payload["student"] = {
             "matric_number": profile.matric_number,
             "department": profile.department.slug if profile.department else None,
             "department_name": profile.department.name if profile.department else None,
             "level": profile.level,
+            "email_verified": bool(profile.email_verified),
         }
     return payload
 
@@ -229,10 +322,114 @@ def register_student_view(request):
             matric_number=matric_number,
             department=department,
             level=level,
+            email_verified=False,
         )
 
+    _issue_otp_email(user, "VERIFY_EMAIL")
     login(request, user)
     return Response(me_payload(user, request), status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def verify_email_view(request):
+    SessionAuthentication().enforce_csrf(request)
+    user = request.user
+    try:
+        profile = user.student_profile
+    except StudentProfile.DoesNotExist:
+        return Response(me_payload(user, request))
+    if profile.email_verified:
+        return Response(me_payload(user, request))
+
+    ok, err = _verify_otp(user, "VERIFY_EMAIL", str(request.data.get("code", "")))
+    if not ok:
+        return Response({"detail": err}, status=status.HTTP_400_BAD_REQUEST)
+
+    profile.email_verified = True
+    profile.save(update_fields=["email_verified"])
+    record(user, "STUDENT_EMAIL_VERIFIED", user)
+    return Response(me_payload(user, request))
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@throttle_classes([LoginRateThrottle])
+def resend_verification_view(request):
+    SessionAuthentication().enforce_csrf(request)
+    user = request.user
+    try:
+        profile = user.student_profile
+    except StudentProfile.DoesNotExist:
+        return Response({"detail": "Account email is already verified."})
+    if profile.email_verified:
+        return Response({"detail": "Account email is already verified."})
+    sent = _issue_otp_email(user, "VERIFY_EMAIL")
+    if not sent:
+        return Response(
+            {"detail": "Could not deliver verification email right now. Try again shortly."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    return Response({"detail": f"A new 6-digit verification code was sent to {user.email}."})
+
+
+@api_view(["POST"])
+@throttle_classes([LoginRateThrottle])
+def forgot_password_view(request):
+    SessionAuthentication().enforce_csrf(request)
+    identifier = str(request.data.get("identifier") or request.data.get("email") or "").strip()
+    if not identifier:
+        return Response({"detail": "Enter your matric number or email address."}, status=status.HTTP_400_BAD_REQUEST)
+
+    account = _resolve_active_account(identifier)
+    if account is not None and account.email:
+        _issue_otp_email(account, "PASSWORD_RESET")
+
+    return Response(
+        {
+            "detail": (
+                "If an active account matches that matric number or email, "
+                "a 6-digit password reset code has been sent."
+            )
+        }
+    )
+
+
+@api_view(["POST"])
+@throttle_classes([LoginRateThrottle])
+def reset_password_view(request):
+    SessionAuthentication().enforce_csrf(request)
+    identifier = str(request.data.get("identifier") or request.data.get("email") or "").strip()
+    code = str(request.data.get("code", "")).strip()
+    new_password = str(request.data.get("new_password", ""))
+
+    if not identifier or not code or not new_password:
+        return Response(
+            {"detail": "Enter your matric number/email, 6-digit code, and new password."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    account = _resolve_active_account(identifier)
+    if account is None:
+        return Response(
+            {"detail": "This verification code is invalid or has expired. Request a new code."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    ok, err = _verify_otp(account, "PASSWORD_RESET", code)
+    if not ok:
+        return Response({"detail": err}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        validate_password(new_password, user=account)
+    except DjangoValidationError as exc:
+        return Response({"detail": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+    account.set_password(new_password)
+    account.save(update_fields=["password"])
+    revoke_user_sessions(account.pk)
+    record(account, "PASSWORD_RESET_COMPLETED", account)
+    return Response({"detail": "Your password has been reset. You can now log in."})
 
 
 @api_view(["POST"])

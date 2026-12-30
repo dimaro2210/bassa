@@ -296,6 +296,7 @@ export interface StudentProfileInfo {
   department: string | null
   department_name: string | null
   level: string
+  email_verified?: boolean
 }
 
 export type AdminBranch = 'software' | 'creative' | 'alert' | 'electoral'
@@ -314,6 +315,7 @@ export type Me =
       can_open_control?: boolean
       admin_branches?: AdminBranch[]
       must_change_password?: boolean
+      email_verified?: boolean
       branch_title?: string
       avatar_url?: string | null
       cover_url?: string | null

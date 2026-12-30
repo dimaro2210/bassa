@@ -398,6 +398,16 @@ export default function Account() {
                 {signOutError}
               </p>
             )}
+            {me.email_verified === false && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-signal bg-signal/5 p-4 text-sm">
+                <p className="font-semibold text-signal">
+                  Your student email ({me.email}) is not verified yet. Verify your 6-digit code to unlock voting and nominations.
+                </p>
+                <Link to="/login?next=/account" className="btn-maroon px-4 py-2 text-xs">
+                  Verify Email Now
+                </Link>
+              </div>
+            )}
           </div>
         </section>
 

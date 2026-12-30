@@ -21,10 +21,13 @@ from accounts.models import AdminAccountMeta
 from accounts.roles import (
     ALERT_ADMIN,
     CREATIVE_ADMIN,
+    EDITOR,
     ELECTORAL_ADMIN,
+    MODERATOR,
     SUPER_ADMIN,
     admin_branches_for,
 )
+from accounts.sessions import revoke_user_sessions
 from audit.models import record
 
 from .permissions import IsSoftwareAdmin
@@ -231,6 +234,7 @@ def manage_admin_detail(request, pk: int):
         target.is_active = False
         target.groups.clear()
         target.save()
+        revoke_user_sessions(target.pk)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     before = {
@@ -275,7 +279,9 @@ def manage_admin_detail(request, pk: int):
             target.is_staff = True
             target.is_superuser = branch == "SUPER_ADMIN"
             target.groups.remove(
-                *Group.objects.filter(name__in=[CREATIVE_ADMIN, ALERT_ADMIN, ELECTORAL_ADMIN])
+                *Group.objects.filter(
+                    name__in=[CREATIVE_ADMIN, ALERT_ADMIN, ELECTORAL_ADMIN, MODERATOR, EDITOR]
+                )
             )
             if branch != "SUPER_ADMIN":
                 grp, _ = Group.objects.get_or_create(name=BRANCH_GROUP_MAP[branch])
@@ -293,6 +299,8 @@ def manage_admin_detail(request, pk: int):
 
         target.save()
         meta.save()
+        if not target.is_active or temp_password:
+            revoke_user_sessions(target.pk)
 
         after = {
             "branch": _primary_branch_code(target),

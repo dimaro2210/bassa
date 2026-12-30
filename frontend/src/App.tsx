@@ -29,6 +29,7 @@ import Showcase from './pages/Showcase'
 import StaffDirectory from './pages/StaffDirectory'
 import StaffProfile from './pages/StaffProfile'
 import StartHere from './pages/StartHere'
+import Terms from './pages/Terms'
 import Voice from './pages/Voice'
 import VoiceStatus from './pages/VoiceStatus'
 import VoiceSubmitted from './pages/VoiceSubmitted'
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="alert" element={<Scams />} /> {/* S14: Safety Alert */}
         <Route path="scams" element={<Scams />} /> {/* S14 alias */}
         <Route path="privacy" element={<Privacy />} /> {/* S21 */}
+        <Route path="terms" element={<Terms />} />
         <Route path="login" element={<Login />} /> {/* A1 */}
 
         {/* Authenticated student & member routes */}

@@ -31,6 +31,7 @@ class StudentProfile(models.Model):
         related_name="students",
     )
     level = models.CharField(max_length=10, choices=LEVEL_CHOICES, default="100L")
+    email_verified = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -89,3 +90,31 @@ class UserProfile(models.Model):
 
     def __str__(self) -> str:
         return f"Profile({self.user.email or self.user.username})"
+
+
+class AccountOTP(models.Model):
+    """Short-lived hashed 6-digit OTP for email verification and password reset."""
+
+    PURPOSE_CHOICES = [
+        ("VERIFY_EMAIL", "Verify email address"),
+        ("PASSWORD_RESET", "Reset password"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="account_otps",
+    )
+    purpose = models.CharField(max_length=24, choices=PURPOSE_CHOICES, db_index=True)
+    code_hash = models.CharField(max_length=64)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "purpose", "used_at"])]
+
+    def __str__(self) -> str:
+        return f"OTP({self.purpose}, user={self.user_id})"

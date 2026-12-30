@@ -20,6 +20,7 @@ const guestFooterColumns = [
       { to: '/about', label: 'About the Faculty' },
       { to: '/alert', label: 'Safety Alert' },
       { to: '/privacy', label: 'Privacy Notice' },
+      { to: '/terms', label: 'Terms & Conditions' },
       { to: '/login', label: 'Log In / Register' },
     ],
   },
@@ -55,6 +56,7 @@ const footerColumns = [
       { to: '/voice', label: 'Student Voice' },
       { to: '/blog', label: 'Campus Blog' },
       { to: '/privacy', label: 'Privacy Notice' },
+      { to: '/terms', label: 'Terms & Conditions' },
     ],
   },
 ]

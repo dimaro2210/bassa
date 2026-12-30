@@ -19,7 +19,11 @@ export interface AdminSetupPayload {
 export interface AuthState {
   me: Me | null // null while the first check is loading
   login: (identifier: string, password: string) => Promise<Me | null>
-  registerStudent: (payload: StudentRegistrationPayload) => Promise<void>
+  registerStudent: (payload: StudentRegistrationPayload) => Promise<Me | null>
+  verifyEmail: (code: string) => Promise<Me | null>
+  resendVerification: () => Promise<string>
+  forgotPassword: (identifier: string) => Promise<string>
+  resetPassword: (identifier: string, code: string, newPassword: string) => Promise<string>
   completeSetup: (payload: AdminSetupPayload) => Promise<void>
   refreshMe: () => Promise<void>
   logout: () => Promise<void>

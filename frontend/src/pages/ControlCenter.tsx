@@ -15,6 +15,7 @@ import PageHero from '../components/ui/PageHero'
 import { ErrorState, SkeletonCards, SkeletonText } from '../components/ui/States'
 import { useApi } from '../lib/api'
 import { ICON } from '../lib/icons'
+import { useRealtimeRefresh } from '../lib/realtime'
 import type { AdminBranch, ControlOverviewResponse } from '../lib/types'
 import { useAuth } from '../lib/useAuth'
 
@@ -47,6 +48,10 @@ const BRANCH_META: Record<
 export default function ControlCenter() {
   const { me } = useAuth()
   const overview = useApi<ControlOverviewResponse>(me?.authenticated && me.can_open_control ? '/control/overview/' : null)
+  useRealtimeRefresh(
+    ['publication', 'blog', 'voice', 'safety', 'announcement', 'election', 'showcase'],
+    overview.refreshSilent,
+  )
   const [selectedBranch, setSelectedBranch] = useState<AdminBranch | null>(null)
 
   if (me === null) {

@@ -27,6 +27,7 @@ import { WarpCarousel } from '../components/ui/warp-carousel'
 import type { WarpCard } from '../components/ui/warp-carousel'
 import { useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
+import { useRealtimeRefresh } from '../lib/realtime'
 import type { Announcement, HubStats } from '../lib/types'
 import { ICON } from '../lib/icons'
 import { useAuth } from '../lib/useAuth'
@@ -41,7 +42,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['Download Point', 'Slides & Videos', 'IT Defense'],
     cta: 'Open Student Hub',
     href: '/start',
-    accent: '#74d39d',
+    accent: '#1a5490',
   },
   {
     title: 'Portal Guides',
@@ -52,7 +53,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['Course Form', 'School Fees', 'Results'],
     cta: 'Read the Guides',
     href: '/tutorials',
-    accent: '#8cbcea',
+    accent: '#2563eb',
   },
   {
     title: 'Public Information',
@@ -63,7 +64,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['School Bills', 'Posters & Video', 'Live Alerts'],
     cta: 'Open Noticeboard',
     href: '/publications',
-    accent: '#7fe8ff',
+    accent: '#15803d',
   },
   {
     title: 'Safety Alert',
@@ -74,7 +75,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['Anonymous', 'Anti-Bullying', 'Tracking ID'],
     cta: 'Report Safely',
     href: '/alert',
-    accent: '#ff8a8a',
+    accent: '#dc2626',
   },
   {
     title: 'Student Voice',
@@ -85,7 +86,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['Anonymous Option', 'Tracking ID', 'Direct Reply'],
     cta: 'Speak Up',
     href: '/voice',
-    accent: '#f6c177',
+    accent: '#1a5490',
   },
   {
     title: 'Current Executives',
@@ -96,7 +97,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['President & Exco', 'WhatsApp & Call', 'Manifestos'],
     cta: 'Meet the Executives',
     href: '/executives',
-    accent: '#f4a093',
+    accent: '#111827',
   },
   {
     title: 'Voting Portal',
@@ -107,7 +108,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['Matric Login', 'One-Time Ballot', 'System Tally'],
     cta: 'Go to Voting',
     href: '/voting',
-    accent: '#ffd166',
+    accent: '#1a5490',
   },
   {
     title: 'Apps & Creatives',
@@ -118,7 +119,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['App Store', 'Downloads', 'Social Handles'],
     cta: 'Explore Showcase',
     href: '/showcase',
-    accent: '#ff9ebb',
+    accent: '#15803d',
   },
   {
     title: 'BASSA Alumni',
@@ -129,7 +130,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['Career Paths', 'Alumni Advice', 'Class Archive'],
     cta: 'Explore Alumni',
     href: '/alumni',
-    accent: '#c9b6ff',
+    accent: '#111827',
   },
   {
     title: 'Departments',
@@ -140,7 +141,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['10 Departments', 'HOD Info', 'Curriculum'],
     cta: 'Explore Departments',
     href: '/departments',
-    accent: '#9ef2c5',
+    accent: '#1a5490',
   },
   {
     title: 'Staff Directory',
@@ -151,7 +152,7 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['Lecturers', 'HOD Contacts', 'Departments'],
     cta: 'Find Staff',
     href: '/leadership/staff',
-    accent: '#8fd3f4',
+    accent: '#2563eb',
   },
   {
     title: 'Constitution',
@@ -162,19 +163,15 @@ const quickAccessCards: TiltStackCard[] = [
     tags: ['Read Online', 'PDF Download', 'Student Rights'],
     cta: 'Read the Constitution',
     href: '/constitution',
-    accent: '#ffd166',
+    accent: '#111827',
   },
 ]
 
 
-function readBrandStrong(): string {
-  if (typeof window === 'undefined') return 'rgb(46, 125, 87)'
-  return getComputedStyle(document.documentElement).getPropertyValue('--brand-strong').trim() || 'rgb(46, 125, 87)'
-}
-
 function StatsBand() {
-  const { data } = useApi<HubStats>('/stats/')
-  const stageBg = useMemo(() => readBrandStrong(), [])
+  const { data, refreshSilent } = useApi<HubStats>('/stats/')
+  useRealtimeRefresh(['announcement', 'publication'], refreshSilent)
+  const stageBg = '#0f172a'
 
   const cards: WarpCard[] | null = useMemo(() => {
     if (!data) return null
@@ -184,10 +181,9 @@ function StatsBand() {
         value: String(data.departments),
         footer: 'Basic & Applied Sciences',
         detail: 'ring',
-        numeral: ['#d9fff0', '#74d39d'],
-        accent: '#9ef2c5',
-        glow: '#4fb383',
-        mesh: ['#0b3b29', '#124f38', '#196649', '#2e7d57'],
+        numeral: ['#ffffff', '#93c5fd'],
+        accent: '#60a5fa',
+        mesh: ['#0b1220', '#0f1b33', '#152a52', '#1a5490'],
       },
       {
         title: 'Degree\nProgrammes',
@@ -195,10 +191,9 @@ function StatsBand() {
         footer: 'Accredited B.Sc. tracks',
         detail: 'slider',
         labels: ['100L', '400L'],
-        numeral: ['#cce8ff', '#8cbcea'],
-        accent: '#8cbcea',
-        glow: '#2980b9',
-        mesh: ['#0f2847', '#163f6e', '#1a5490', '#2577ad'],
+        numeral: ['#ffffff', '#cbd5e1'],
+        accent: '#93c5fd',
+        mesh: ['#111827', '#1e293b', '#27364d', '#334155'],
       },
       {
         title: 'Academic\nStaff',
@@ -206,20 +201,18 @@ function StatsBand() {
         footer: 'Lecturers & HOD contacts',
         detail: 'cross',
         labels: ['Directory', 'HOD', 'Staff'],
-        numeral: ['#ffdce8', '#f4a093'],
-        accent: '#f4a093',
-        glow: '#b92965',
-        mesh: ['#4f0e17', '#731621', '#901a24', '#b92965'],
+        numeral: ['#ffffff', '#fca5a5'],
+        accent: '#dc2626',
+        mesh: ['#111827', '#1f2937', '#3f1d24', '#7f1d1d'],
       },
       {
         title: 'Recent\nNotices',
         value: String(data.announcements),
         footer: 'Faculty & BASSA updates',
         detail: 'wave',
-        numeral: ['#e6f8f1', '#7fe8ff'],
-        accent: '#7fe8ff',
-        glow: '#399067',
-        mesh: ['#0e1f1c', '#14332d', '#1c4d41', '#2e7d57'],
+        numeral: ['#ffffff', '#86efac'],
+        accent: '#16a34a',
+        mesh: ['#0b0f17', '#111827', '#143326', '#166534'],
       },
     ]
   }, [data])
@@ -227,7 +220,7 @@ function StatsBand() {
   return (
     <section
       aria-label="Faculty at a glance"
-      className="overflow-hidden rounded-[28px] border border-line bg-brand-strong px-4 py-12 text-white shadow-card sm:rounded-[36px] sm:py-16"
+      className="overflow-hidden rounded-[28px] border border-line bg-[#0f172a] px-4 py-12 text-white shadow-card sm:rounded-[36px] sm:py-16"
     >
       <div className="mx-auto max-w-[1100px]">
         <div className="mb-4 text-center">
@@ -267,6 +260,7 @@ function StatsBand() {
             <WarpCarousel
               cards={cards}
               background={stageBg}
+              warp={0}
               step={1}
               interval={4}
               ariaLabel="Faculty at a glance stat cards"
@@ -339,7 +333,8 @@ function getNoticePresentation(item: Announcement, index: number) {
 }
 
 function Announcements() {
-  const { data, error, loading, retry } = useApi<Announcement[]>('/announcements/?limit=3')
+  const { data, error, loading, retry, refreshSilent } = useApi<Announcement[]>('/announcements/?limit=3')
+  useRealtimeRefresh('announcement', refreshSilent)
   const [activeNotice, setActiveNotice] = useState<Announcement | null>(null)
 
   useEffect(() => {
@@ -357,7 +352,7 @@ function Announcements() {
       className="announcements-static-section px-4 py-14 sm:px-8 sm:py-20"
     >
       <div className="relative z-[1] mx-auto max-w-[1260px]">
-        <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.22em] text-emerald-200/90">
+        <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/75">
           Faculty &amp; BASSA Bulletin
         </p>
         <SectionHeading

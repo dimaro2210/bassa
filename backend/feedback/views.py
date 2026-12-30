@@ -9,7 +9,8 @@ access logs. Every attempt counts toward the limit, including wrong IDs.
 """
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, throttle_classes
+from rest_framework.decorators import api_view, parser_classes, throttle_classes
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
@@ -41,6 +42,7 @@ class StatusThrottle(_PerIpThrottle):
 
 
 @api_view(["POST"])
+@parser_classes([MultiPartParser, FormParser, JSONParser])
 @throttle_classes([SubmitThrottle])
 def submit(request):
     SessionAuthentication().enforce_csrf(request)
@@ -55,6 +57,9 @@ def submit(request):
         contact_email=data["contact_email"],
         reference=data["reference"],
         user=request.user,
+        title=data.get("title", ""),
+        image=data.get("image"),
+        share_to_blog=data.get("share_to_blog", False),
     )
     return Response(
         {
@@ -63,6 +68,9 @@ def submit(request):
             "category_label": submission.get_category_display(),
             "target_hours": services.target_hours(submission.category),
             "response_due_by": submission.response_due_by,
+            "image_url": request.build_absolute_uri(submission.image.url) if submission.image else None,
+            "shared_to_blog": submission.share_to_blog,
+            "blog_slug": submission.blog_post.slug if submission.blog_post else None,
         },
         status=status.HTTP_201_CREATED,
     )

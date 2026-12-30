@@ -1,4 +1,4 @@
-import { Check, CircleCheck, Copy, TriangleAlert } from 'lucide-react'
+import { Check, CircleCheck, Copy, Newspaper, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero'
@@ -55,16 +55,28 @@ export default function VoiceSubmitted() {
               </p>
             </div>
 
+            {receipt.image_url && (
+              <div className="overflow-hidden rounded-2xl border border-line bg-canvas">
+                <img src={receipt.image_url} alt="Attached picture" className="max-h-64 w-full object-cover" />
+              </div>
+            )}
+
             <p className="text-fg-muted">
               We aim to reply within {daysText(receipt.target_hours)}, by {formatDate(receipt.response_due_by)}.
             </p>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Link to="/voice/status" state={{ tracking_id: receipt.tracking_id }} className="btn-maroon">
+            <div className="flex flex-wrap gap-3 sm:justify-center">
+              {receipt.blog_slug && (
+                <Link to={`/blog/${receipt.blog_slug}`} className="btn-maroon">
+                  <Newspaper size={ICON.md} aria-hidden />
+                  View on Campus Blog
+                </Link>
+              )}
+              <Link to="/voice/status" state={{ tracking_id: receipt.tracking_id }} className={receipt.blog_slug ? 'btn-outline' : 'btn-maroon'}>
                 Check Status
               </Link>
-              <Link to="/" className="btn-outline">
-                Back to Home
+              <Link to="/account" className="btn-outline">
+                My Profile Posts
               </Link>
             </div>
           </div>

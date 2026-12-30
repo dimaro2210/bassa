@@ -41,6 +41,15 @@ class FeedbackSubmission(models.Model):
     submitter = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    image = models.ImageField(upload_to="feedback/", blank=True)
+    share_to_blog = models.BooleanField(default=False)
+    blog_post = models.OneToOneField(
+        "blog.BlogPost",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="voice_submission",
+    )
 
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.RECEIVED)
     public_response = models.TextField(

@@ -134,6 +134,14 @@ class PublicationsApiTests(TestCase):
         self.assertIn("event: publication", body)
         self.assertIn("Tech Club Hackathon", body)
 
+        rt = self.client.get(f"/api/realtime/stream/?once=1&since_pub_id={pub1.id}")
+        self.assertEqual(rt.status_code, 200)
+        self.assertTrue(rt["Content-Type"].startswith("text/event-stream"))
+        rt_body = b"".join(rt.streaming_content).decode("utf-8")
+        self.assertIn("event: ready", rt_body)
+        self.assertIn("event: publication", rt_body)
+        self.assertIn("Tech Club Hackathon", rt_body)
+
     def test_django_admin_is_superuser_only(self):
         self.client.force_login(self.moderator)
         self.assertEqual(self.client.get("/admin/publications/publicpublication/").status_code, 403)

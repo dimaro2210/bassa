@@ -104,8 +104,8 @@ const CSS =
   '.tss-buy{flex:none;text-align:right}' +
   '.tss-price{font:400 clamp(28px,3.4vw,44px)/1 ' + SERIF + ';letter-spacing:-.02em}' +
   '.tss-note{display:block;font:500 11px/1 ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.65);margin:8px 0 16px}' +
-  '.tss-cta{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:600 14px/1 ui-sans-serif,system-ui,sans-serif;color:#0b0b0d;background:var(--tss-accent);padding:12px 20px;border-radius:999px;text-decoration:none;border:0;cursor:pointer;' +
-  'box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 24px -10px var(--tss-accent);transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}' +
+  '.tss-cta{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:600 14px/1 ui-sans-serif,system-ui,sans-serif;color:#ffffff;background:var(--tss-accent);padding:12px 20px;border-radius:999px;text-decoration:none;border:0;cursor:pointer;' +
+  'box-shadow:0 4px 12px rgb(0 0 0 / 0.25);transition:transform .25s ease,opacity .2s}' +
   '.tss-cta:hover{transform:translateY(-2px) scale(1.03)}' +
   '.tss-cta:active{transform:scale(.97)}' +
   '.tss-cta:focus-visible{outline:2px solid #fff;outline-offset:3px}' +

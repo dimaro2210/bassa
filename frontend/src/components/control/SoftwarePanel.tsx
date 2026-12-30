@@ -17,6 +17,7 @@ import type { FormEvent } from 'react'
 import { apiDelete, apiPatch, apiPost, apiPostForm, useApi } from '../../lib/api'
 import { formatDate } from '../../lib/format'
 import { ICON } from '../../lib/icons'
+import { useRealtimeRefresh } from '../../lib/realtime'
 import type { AdminAccountRecord, PublicPublication, PublisherType } from '../../lib/types'
 import { ErrorState, SkeletonCards } from '../ui/States'
 
@@ -62,6 +63,10 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
   const leadership = useApi<{ offices: OfficeRow[] }>('/control/software/leadership/')
   const privacy = useApi<{ statuses: { value: string; label: string }[]; results: PrivacyRow[] }>('/control/software/privacy/')
   const audit = useApi<{ results: AuditRow[] }>('/control/software/audit/')
+  useRealtimeRefresh(['publication', 'blog', 'voice', 'safety', 'announcement', 'election', 'showcase'], () => {
+    publications.refreshSilent()
+    audit.refreshSilent()
+  })
 
   // Create Admin form
   const [email, setEmail] = useState('')

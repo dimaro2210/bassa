@@ -1,0 +1,175 @@
+"""
+Unified Server-Sent Events (SSE) real-time hub for the BASSA portal.
+
+Streams live updates across all dynamic sections (Publications, Blog/Voice,
+Safety Reports, Announcements, Elections/Votes, and Showcase) over a single
+persistent browser EventSource connection without requiring Redis or ASGI.
+"""
+import json
+import threading
+import time
+
+from django.db import close_old_connections
+from django.db.models import Max
+from django.db.models.signals import post_delete, post_save
+from django.http import StreamingHttpResponse
+from django.views.decorators.http import require_GET
+
+from blog.models import BlogPost
+from content.workflow import ContentStatus
+from elections.models import CandidateApplication, Election, ElectoralPosition, Vote
+from faculty.models import Announcement
+from feedback.models import FeedbackSubmission
+from publications.models import PublicPublication
+from publications.serializers import PublicPublicationSerializer
+from scams.models import SafetyReport
+from showcase.models import CreativeProfile, ProjectRecommendation, StudentProject
+
+_realtime_condition = threading.Condition()
+_signals_connected = False
+
+
+def notify_realtime() -> None:
+    """Wake every SSE listener in this worker process immediately."""
+    with _realtime_condition:
+        _realtime_condition.notify_all()
+
+
+def _on_model_change(**_kwargs) -> None:
+    notify_realtime()
+
+
+def ensure_realtime_signals() -> None:
+    """Connect lightweight post_save/post_delete hooks once per process."""
+    global _signals_connected
+    if _signals_connected:
+        return
+    _signals_connected = True
+    watched = (
+        PublicPublication,
+        BlogPost,
+        FeedbackSubmission,
+        SafetyReport,
+        Announcement,
+        Election,
+        ElectoralPosition,
+        CandidateApplication,
+        Vote,
+        StudentProject,
+        ProjectRecommendation,
+        CreativeProfile,
+    )
+    for model in watched:
+        post_save.connect(_on_model_change, sender=model, weak=False)
+        post_delete.connect(_on_model_change, sender=model, weak=False)
+
+
+def _ts(val) -> str:
+    return val.isoformat() if val is not None else ""
+
+
+def _snapshot() -> dict:
+    """Fast indexed fingerprint of current live content across all modules."""
+    pub_id = (
+        PublicPublication.objects.filter(is_published=True)
+        .aggregate(m=Max("id"))
+        .get("m")
+        or 0
+    )
+    blog_agg = BlogPost.objects.filter(status=ContentStatus.PUBLISHED).aggregate(
+        m=Max("updated_at"), p=Max("published_at")
+    )
+    blog_fp = f"{BlogPost.objects.filter(status=ContentStatus.PUBLISHED).count()}:{_ts(blog_agg['m'])}:{_ts(blog_agg['p'])}"
+
+    voice_agg = FeedbackSubmission.objects.aggregate(m=Max("updated_at"), mid=Max("id"))
+    voice_fp = f"{FeedbackSubmission.objects.count()}:{voice_agg['mid'] or 0}:{_ts(voice_agg['m'])}"
+
+    safety_agg = SafetyReport.objects.aggregate(m=Max("updated_at"), mid=Max("id"))
+    safety_fp = f"{SafetyReport.objects.count()}:{safety_agg['mid'] or 0}:{_ts(safety_agg['m'])}"
+
+    ann_agg = Announcement.objects.filter(is_published=True).aggregate(m=Max("published_at"), mid=Max("id"))
+    ann_fp = f"{Announcement.objects.filter(is_published=True).count()}:{ann_agg['mid'] or 0}:{_ts(ann_agg['m'])}"
+
+    elec_rows = tuple(
+        Election.objects.order_by("id").values_list("id", "voting_open", "nominations_open", "show_results")
+    )
+    cand_rows = tuple(
+        CandidateApplication.objects.order_by("id").values_list("id", "payment_status", "screening_status")
+    )
+    election_fp = f"{Vote.objects.count()}:{len(cand_rows)}:{hash(cand_rows)}:{hash(elec_rows)}"
+
+    proj_agg = StudentProject.objects.aggregate(m=Max("updated_at"))
+    cre_rows = tuple(CreativeProfile.objects.order_by("id").values_list("id", "status"))
+    showcase_fp = (
+        f"{StudentProject.objects.count()}:{_ts(proj_agg['m'])}:"
+        f"{ProjectRecommendation.objects.count()}:{len(cre_rows)}:{hash(cre_rows)}"
+    )
+
+    return {
+        "publication_id": pub_id,
+        "blog": blog_fp,
+        "voice": voice_fp,
+        "safety": safety_fp,
+        "announcement": ann_fp,
+        "election": election_fp,
+        "showcase": showcase_fp,
+    }
+
+
+@require_GET
+def realtime_stream(request):
+    """
+    Unified SSE stream pushing live events for publications, blog/voice posts,
+    safety reports, announcements, elections/voting, and showcase updates.
+    Pass ?once=1 for non-blocking test checks.
+    """
+    ensure_realtime_signals()
+    try:
+        since_pub_id = max(0, int(request.GET.get("since_pub_id", "0")))
+    except ValueError:
+        since_pub_id = 0
+    once = request.GET.get("once") == "1"
+
+    def event_stream():
+        nonlocal since_pub_id
+        try:
+            yield "retry: 2500\n\n"
+            baseline = _snapshot()
+            if since_pub_id == 0 and not once:
+                since_pub_id = baseline["publication_id"]
+            yield f"event: ready\ndata: {json.dumps({'latest_pub_id': baseline['publication_id']})}\n\n"
+
+            deadline = time.monotonic() + 22.0
+            while True:
+                # 1) Push newly published Public Information payloads
+                newer_pubs = list(
+                    PublicPublication.objects.filter(is_published=True, id__gt=since_pub_id).order_by("id")[:10]
+                )
+                for pub in newer_pubs:
+                    since_pub_id = pub.id
+                    payload = PublicPublicationSerializer(pub, context={"request": request}).data
+                    yield f"id: pub-{pub.id}\nevent: publication\ndata: {json.dumps(payload, default=str)}\n\n"
+
+                # 2) Compare topic fingerprints for live UI refreshes
+                current = _snapshot()
+                for topic in ("blog", "voice", "safety", "announcement", "election", "showcase"):
+                    if current[topic] != baseline[topic]:
+                        baseline[topic] = current[topic]
+                        yield f"event: update\ndata: {json.dumps({'topic': topic, 'ts': int(time.time() * 1000)})}\n\n"
+
+                if current["publication_id"] != baseline["publication_id"]:
+                    baseline["publication_id"] = current["publication_id"]
+                    yield f"event: update\ndata: {json.dumps({'topic': 'publication', 'ts': int(time.time() * 1000)})}\n\n"
+
+                if once or time.monotonic() >= deadline:
+                    break
+
+                with _realtime_condition:
+                    _realtime_condition.wait(timeout=1.5)
+        finally:
+            close_old_connections()
+
+    response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
+    response["Cache-Control"] = "no-cache"
+    response["X-Accel-Buffering"] = "no"
+    return response

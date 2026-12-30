@@ -163,7 +163,7 @@ export default function HeroSection() {
         <div className="flex flex-col items-start gap-5 text-white md:w-[48%]">
           <div className="flex items-center gap-4">
             <img
-              src="/images/bassa-logo.webp"
+              src="/images/bassa-logo.webp?v=xmas"
               alt="BASSA seal"
               width={72}
               height={72}
@@ -265,6 +265,7 @@ export default function HeroSection() {
 
         {/* RIGHT — floating glassmorphic CTA stack */}
         <FloatingElement amplitude={14} className="flex w-full flex-col gap-3 md:w-[46%]">
+          <div data-tour="hero-cta" className="flex flex-col gap-3">
           {activeCtas.map(({ to, label, description, icon: Icon, primary }) =>
             primary ? (
               <Link
@@ -296,6 +297,7 @@ export default function HeroSection() {
               </Link>
             ),
           )}
+          </div>
         </FloatingElement>
       </div>
 

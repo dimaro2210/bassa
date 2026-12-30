@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { apiPatch, apiPost, useApi } from '../../lib/api'
 import { formatNaira } from '../../lib/format'
 import { ICON } from '../../lib/icons'
+import { useRealtimeRefresh } from '../../lib/realtime'
 import { ErrorState, SkeletonCards } from '../ui/States'
 
 interface ElectoralOverview {
@@ -55,6 +56,7 @@ const inputClass =
 
 export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }) {
   const overview = useApi<ElectoralOverview>('/control/electoral/overview/')
+  useRealtimeRefresh('election', overview.refreshSilent)
 
   // New election form
   const [title, setTitle] = useState('')

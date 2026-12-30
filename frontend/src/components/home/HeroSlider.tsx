@@ -168,7 +168,7 @@ export default function HeroSlider() {
           >
             <span
               className={`block h-3.5 w-3.5 rounded-full transition-[transform,background-color] duration-200 ${
-                dotIndex === index ? 'scale-125 bg-white shadow-glow' : 'bg-white/50'
+                dotIndex === index ? 'scale-125 bg-white' : 'bg-white/50'
               }`}
             />
           </button>

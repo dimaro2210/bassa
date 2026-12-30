@@ -77,6 +77,50 @@ class SubmitApiTests(TestCase):
     def test_spam_trap_rejects_bots(self):
         self.assertEqual(self.post(website="http://spam.example").status_code, 400)
 
+    def test_social_post_with_picture_publishes_to_blog_and_profile(self):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        user = get_user_model().objects.create_user(
+            "social-stu", "social@example.com", "pw-123456!", first_name="Chidi", last_name="Okoro"
+        )
+        self.client.force_login(user)
+
+        buf = BytesIO()
+        Image.new("RGB", (64, 48), color=(45, 140, 95)).save(buf, format="PNG")
+        photo = SimpleUploadedFile("campus.png", buf.getvalue(), content_type="image/png")
+
+        res = self.client.post(
+            "/api/feedback/",
+            {
+                "category": "SUGGESTION",
+                "title": "New water dispenser by Science Block",
+                "message": "Students would benefit from a chilled water dispenser near Lab 2.",
+                "is_anonymous": "false",
+                "share_to_blog": "true",
+                "image": photo,
+            },
+            format="multipart",
+        )
+        self.assertEqual(res.status_code, 201)
+        data = res.json()
+        self.assertTrue(data["shared_to_blog"])
+        self.assertTrue(data["image_url"])
+        self.assertTrue(data["blog_slug"])
+
+        # Visible in Blog feed alongside other posts
+        blog_data = self.client.get("/api/blog/").json()
+        slugs = [p["slug"] for p in blog_data["results"]]
+        self.assertIn(data["blog_slug"], slugs)
+
+        # Visible on the user's own Profile summary
+        prof = self.client.get("/api/auth/profile/").json()
+        self.assertEqual(prof["summary"]["voice_count"], 1)
+        self.assertEqual(prof["summary"]["blog_posts_count"], 1)
+        self.assertEqual(prof["voice_posts"][0]["tracking_id"], data["tracking_id"])
+        self.assertEqual(prof["blog_posts"][0]["slug"], data["blog_slug"])
+
     def test_requires_csrf_token(self):
         strict = APIClient(enforce_csrf_checks=True)
         response = strict.post("/api/feedback/", {"category": "IDEA", "message": "A long enough idea."}, format="json")

@@ -74,7 +74,7 @@ export default function About() {
                   subtitle={`Dean, ${profile.name}`}
                 />
                 <div>
-                  <Quote className="mb-2 text-uat-rose" size={ICON.xl} aria-hidden />
+                  <Quote className="mb-2 text-link" size={ICON.xl} aria-hidden />
                   <blockquote className="max-w-prose text-lg leading-relaxed">{profile.dean_message}</blockquote>
                   <figcaption className="mt-4 font-bold text-link">
                     {profile.dean_name}

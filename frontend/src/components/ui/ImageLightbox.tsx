@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 interface ImageLightboxProps {
   src: string | null
@@ -17,13 +18,18 @@ export default function ImageLightbox({ src, name, subtitle, onClose }: ImageLig
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKey)
+    }
   }, [src, onClose])
 
   if (!src) return null
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -65,6 +71,7 @@ export default function ImageLightbox({ src, name, subtitle, onClose }: ImageLig
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

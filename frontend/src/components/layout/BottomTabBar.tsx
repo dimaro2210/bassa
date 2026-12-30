@@ -21,6 +21,7 @@ export default function BottomTabBar({ onOpenMenu }: BottomTabBarProps) {
 
   return (
     <nav
+      data-tour="mobile-nav-bar"
       aria-label="Sections"
       className="bar-surface fixed inset-x-0 bottom-0 z-[900] border-t border-line pb-[env(safe-area-inset-bottom)] shadow-bar-up md:hidden"
     >

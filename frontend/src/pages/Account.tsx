@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ExternalLink,
   GraduationCap,
+  ImagePlus,
   KeyRound,
   LogOut,
   Mail,
@@ -15,6 +16,7 @@ import {
   Newspaper,
   Palette,
   Phone,
+  RotateCcw,
   Save,
   Settings2,
   ShieldAlert,
@@ -23,7 +25,7 @@ import {
   UserPen,
   Vote,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar'
@@ -31,12 +33,13 @@ import { SkeletonCards, SkeletonText } from '../components/ui/States'
 import { ApiError, apiPatchForm, apiPost, useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { ICON } from '../lib/icons'
-import { useStoredState } from '../lib/storage'
+import { useRealtimeRefresh } from '../lib/realtime'
 import type { DepartmentSummary, ProfileSummaryResponse } from '../lib/types'
 import { useAuth } from '../lib/useAuth'
 
+const DEFAULT_COVER_IMAGE = '/images/campus.webp'
 const ADMIN_URL = (import.meta.env.VITE_ADMIN_URL as string | undefined) ?? '/admin/'
-type ProfileTab = 'overview' | 'edit' | 'activity' | 'security'
+type ProfileTab = 'overview' | 'posts' | 'edit' | 'activity' | 'security'
 
 const inputClass =
   'min-h-12 w-full rounded-xl border-2 border-line bg-card px-4 text-sm text-fg outline-none transition-colors focus:border-link sm:text-base'
@@ -49,7 +52,7 @@ export default function Account() {
 
   const summary = useApi<ProfileSummaryResponse>(me?.authenticated ? '/auth/profile/' : null)
   const departments = useApi<DepartmentSummary[]>(me?.authenticated ? '/departments/' : null)
-  const [hubProgress] = useStoredState<string[]>('bassa:start-progress', [])
+  useRealtimeRefresh(['voice', 'blog', 'election', 'showcase'], summary.refreshSilent)
 
   // Edit Profile form state (null = inherit live values from `me`)
   const [draftName, setDraftName] = useState<string | null>(null)
@@ -60,8 +63,13 @@ export default function Account() {
   const [draftDepartment, setDraftDepartment] = useState<string | null>(null)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const [coverFile, setCoverFile] = useState<File | null>(null)
+  const [coverPreview, setCoverPreview] = useState<string | null>(null)
+  const [removeCover, setRemoveCover] = useState(false)
+  const [uploadingCover, setUploadingCover] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileNotice, setProfileNotice] = useState<{ error?: boolean; text: string } | null>(null)
+  const quickCoverInputRef = useRef<HTMLInputElement>(null)
 
   const fullName = draftName ?? (me?.authenticated ? me.name : '')
   const bio = draftBio ?? (me?.authenticated ? me.bio ?? '' : '')
@@ -87,6 +95,60 @@ export default function Account() {
     const reader = new FileReader()
     reader.onload = () => setAvatarPreview(typeof reader.result === 'string' ? reader.result : null)
     reader.readAsDataURL(file)
+  }
+
+  function handleCoverSelect(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null
+    setCoverFile(file)
+    setRemoveCover(false)
+    if (!file) {
+      setCoverPreview(null)
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => setCoverPreview(typeof reader.result === 'string' ? reader.result : null)
+    reader.readAsDataURL(file)
+  }
+
+  async function handleQuickCoverUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingCover(true)
+    setProfileNotice(null)
+    try {
+      const form = new FormData()
+      form.append('cover_image', file)
+      await apiPatchForm('/auth/profile/', form)
+      await refreshMe()
+      summary.retry()
+      setCoverFile(null)
+      setCoverPreview(null)
+      setRemoveCover(false)
+    } catch (err) {
+      setSignOutError(err instanceof ApiError ? err.message : 'Could not update cover image.')
+    } finally {
+      setUploadingCover(false)
+      e.target.value = ''
+    }
+  }
+
+  async function handleQuickCoverReset() {
+    setUploadingCover(true)
+    setSignOutError(null)
+    try {
+      const form = new FormData()
+      form.append('remove_cover', 'true')
+      await apiPatchForm('/auth/profile/', form)
+      await refreshMe()
+      summary.retry()
+      setCoverFile(null)
+      setCoverPreview(null)
+      setRemoveCover(false)
+    } catch (err) {
+      setSignOutError(err instanceof ApiError ? err.message : 'Could not reset cover image.')
+    } finally {
+      setUploadingCover(false)
+    }
   }
 
   if (me === null) {
@@ -126,11 +188,19 @@ export default function Account() {
       if (avatarFile) {
         form.append('avatar', avatarFile)
       }
+      if (coverFile) {
+        form.append('cover_image', coverFile)
+      } else if (removeCover) {
+        form.append('remove_cover', 'true')
+      }
       await apiPatchForm('/auth/profile/', form)
       await refreshMe()
       summary.retry()
       setAvatarFile(null)
       setAvatarPreview(null)
+      setCoverFile(null)
+      setCoverPreview(null)
+      setRemoveCover(false)
       setDraftName(null)
       setDraftBio(null)
       setDraftPhone(null)
@@ -180,6 +250,7 @@ export default function Account() {
   }
 
   const displayAvatar = avatarPreview || me.avatar_url || null
+  const displayCover = coverPreview || (removeCover ? DEFAULT_COVER_IMAGE : me.cover_url || DEFAULT_COVER_IMAGE)
   const s = summary.data?.summary
   const roleSubtitle =
     me.branch_title ||
@@ -189,27 +260,68 @@ export default function Account() {
     <div className="mx-auto max-w-[1260px] space-y-8 px-4 py-6 sm:px-8 sm:py-10">
       {/* Top Profile Banner Card */}
         <section aria-label="Profile header" className="card overflow-hidden p-0">
-          <div className="bg-footer relative h-28 sm:h-36">
-            <div className="absolute right-4 top-4 flex flex-wrap gap-2">
-              {me.must_change_password && (
-                <Link to="/control/setup" className="btn-white px-4 py-2 text-xs sm:text-sm">
-                  <KeyRound size={15} aria-hidden />
-                  Complete Admin Setup
-                </Link>
-              )}
-              {me.can_open_control && !me.must_change_password && (
-                <Link to="/control" className="btn-white px-4 py-2 text-xs sm:text-sm">
-                  <Settings2 size={15} aria-hidden />
-                  Open Control Center
-                </Link>
-              )}
+          <div className="relative h-40 overflow-hidden bg-brand-strong sm:h-52">
+            <img
+              src={displayCover}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="hero-overlay absolute inset-0 opacity-75" />
+
+            <input
+              ref={quickCoverInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleQuickCoverUpload}
+              className="hidden"
+              aria-label="Upload background cover photo"
+            />
+
+            <div className="relative z-10 flex h-full flex-col justify-between p-4">
+              <div className="flex flex-wrap justify-end gap-2">
+                {me.must_change_password && (
+                  <Link to="/control/setup" className="btn-white px-4 py-2 text-xs sm:text-sm">
+                    <KeyRound size={15} aria-hidden />
+                    Complete Admin Setup
+                  </Link>
+                )}
+                {me.can_open_control && !me.must_change_password && (
+                  <Link to="/control" className="btn-white px-4 py-2 text-xs sm:text-sm">
+                    <Settings2 size={15} aria-hidden />
+                    Open Control Center
+                  </Link>
+                )}
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2">
+                {me.cover_url && (
+                  <button
+                    type="button"
+                    disabled={uploadingCover}
+                    onClick={handleQuickCoverReset}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/75 disabled:opacity-60"
+                  >
+                    <RotateCcw size={13} aria-hidden />
+                    Default Cover
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={uploadingCover}
+                  onClick={() => quickCoverInputRef.current?.click()}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-black/55 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/75 disabled:opacity-60"
+                >
+                  <ImagePlus size={14} aria-hidden />
+                  {uploadingCover ? 'Uploading…' : 'Change Cover'}
+                </button>
+              </div>
             </div>
           </div>
 
           <div className="px-6 pb-6 sm:px-8 sm:pb-8">
-            <div className="-mt-12 flex flex-col gap-5 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-                <div className="relative inline-block self-start rounded-full bg-card p-1.5 shadow-float">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                <div className="relative z-10 -mt-12 inline-block self-start rounded-full bg-card p-1.5 shadow-float sm:-mt-16">
                   <Avatar
                     name={me.name}
                     photoUrl={displayAvatar}
@@ -228,7 +340,7 @@ export default function Account() {
                   </button>
                 </div>
 
-                <div className="space-y-1.5 pb-1">
+                <div className="space-y-1.5 pt-1 sm:pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-2xl font-extrabold text-heading sm:text-3xl">{me.name}</h1>
                     <BadgeCheck size={22} className="text-success" aria-label="Verified account" />
@@ -255,7 +367,7 @@ export default function Account() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2.5 sm:pt-3">
                 <button
                   type="button"
                   onClick={() => setTab('edit')}
@@ -383,6 +495,7 @@ export default function Account() {
               {(
                 [
                   { id: 'overview', label: 'Overview', icon: Award },
+                  { id: 'posts', label: 'My Posts & Voice', icon: Megaphone },
                   { id: 'edit', label: 'Edit Profile', icon: UserPen },
                   { id: 'activity', label: 'My Activity', icon: Activity },
                   { id: 'security', label: 'Security', icon: KeyRound },
@@ -447,12 +560,51 @@ export default function Account() {
                       <p className="mt-1 text-xs text-fg-muted">Apps &amp; Creative profiles submitted</p>
                     </div>
                     <div className="card p-5">
-                      <p className="eyebrow">Student Hub Checklist</p>
-                      <p className="mt-1 text-3xl font-black text-success">{hubProgress.length}</p>
-                      <p className="mt-1 text-xs text-fg-muted">Onboarding steps completed on this device</p>
+                      <p className="eyebrow">Posts &amp; Suggestions</p>
+                      <p className="mt-1 text-3xl font-black text-success">
+                        {(s?.voice_count ?? 0) + (s?.blog_posts_count ?? 0)}
+                      </p>
+                      <p className="mt-1 text-xs text-fg-muted">
+                        Blog posts &amp; Student Voice entries you shared
+                      </p>
                     </div>
                   </section>
                 )}
+
+                {/* Quick preview of user's own recent posts & suggestions right on Overview */}
+                {summary.data &&
+                  ((summary.data.voice_posts?.length ?? 0) > 0 || (summary.data.blog_posts?.length ?? 0) > 0) && (
+                    <section className="card space-y-4 p-6">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-lg font-bold text-heading">Recent Posts &amp; Suggestions</h3>
+                        <button
+                          type="button"
+                          onClick={() => setTab('posts')}
+                          className="text-xs font-bold text-link hover:underline"
+                        >
+                          View All →
+                        </button>
+                      </div>
+                      <ul className="space-y-2.5">
+                        {summary.data.voice_posts?.slice(0, 3).map((vp) => (
+                          <li key={`ov-vp-${vp.id}`} className="flex items-start justify-between gap-3 rounded-xl bg-canvas p-3.5 text-sm">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded-full bg-uat-blue/10 px-2.5 py-0.5 text-[11px] font-bold text-link">
+                                  {vp.category_label}
+                                </span>
+                                <span className="text-xs text-fg-muted">{formatDate(vp.created_at)}</span>
+                              </div>
+                              <p className="mt-1 line-clamp-2 font-medium text-fg">{vp.message}</p>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-success ring-1 ring-line">
+                              {vp.status_label}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
 
                 {me.can_open_control && (
                   <section className="card flex flex-col gap-4 border-l-4 border-l-brand-strong p-6 sm:flex-row sm:items-center sm:justify-between">
@@ -471,6 +623,129 @@ export default function Account() {
                     </Link>
                   </section>
                 )}
+              </div>
+            )}
+
+            {tab === 'posts' && (
+              <div className="space-y-6">
+                <section className="card space-y-4 p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-lg font-bold text-heading">My Student Voice Suggestions &amp; Posts</h3>
+                      <p className="text-xs text-fg-muted">
+                        Suggestions, ideas, and posts you submitted under your account (with replies from BASSA).
+                      </p>
+                    </div>
+                    <Link to="/voice" className="btn-maroon px-4 py-2 text-xs sm:text-sm">
+                      <Megaphone size={15} aria-hidden />
+                      New Post / Suggestion
+                    </Link>
+                  </div>
+
+                  {summary.data?.voice_posts && summary.data.voice_posts.length > 0 ? (
+                    <ul className="space-y-3">
+                      {summary.data.voice_posts.map((vp) => (
+                        <li key={vp.id} className="rounded-2xl border border-line bg-canvas p-4 text-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded-full bg-uat-blue px-2.5 py-0.5 text-[11px] font-bold text-white">
+                                {vp.category_label}
+                              </span>
+                              <span className="font-mono text-xs font-semibold text-fg-muted">{vp.tracking_id}</span>
+                              <span className="text-xs text-fg-muted">· {formatDate(vp.created_at)}</span>
+                            </div>
+                            <span className="rounded-full bg-brand-strong/15 px-2.5 py-0.5 text-xs font-bold text-success">
+                              {vp.status_label}
+                            </span>
+                          </div>
+
+                          <p className="mt-2.5 whitespace-pre-line text-fg">{vp.message}</p>
+
+                          {vp.image_url && (
+                            <img
+                              src={vp.image_url}
+                              alt="Attached post image"
+                              className="mt-3 max-h-60 w-full rounded-xl object-cover ring-1 ring-line"
+                            />
+                          )}
+
+                          {vp.public_response && (
+                            <div className="mt-3 rounded-xl border border-brand-strong/30 bg-card p-3">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-success">
+                                BASSA Response
+                              </p>
+                              <p className="mt-1 text-xs text-fg sm:text-sm">{vp.public_response}</p>
+                            </div>
+                          )}
+
+                          {vp.blog_slug && (
+                            <div className="mt-3">
+                              <Link
+                                to={`/blog/${vp.blog_slug}`}
+                                className="inline-flex items-center gap-1 text-xs font-bold text-link hover:underline"
+                              >
+                                View on Campus Blog <ExternalLink size={13} aria-hidden />
+                              </Link>
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-fg-muted">
+                      You have not shared any signed-in suggestions or posts yet.
+                    </p>
+                  )}
+                </section>
+
+                <section className="card space-y-4 p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-lg font-bold text-heading">My Campus Blog Posts</h3>
+                      <p className="text-xs text-fg-muted">
+                        All Campus Blog articles and community posts published under your name.
+                      </p>
+                    </div>
+                    <Link to="/blog" className="text-xs font-bold text-link hover:underline">
+                      Browse Campus Blog
+                    </Link>
+                  </div>
+
+                  {summary.data?.blog_posts && summary.data.blog_posts.length > 0 ? (
+                    <ul className="space-y-3">
+                      {summary.data.blog_posts.map((bp) => (
+                        <li key={bp.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-canvas p-4 sm:flex-row sm:items-center">
+                          {bp.cover_url && (
+                            <img
+                              src={bp.cover_url}
+                              alt=""
+                              className="h-20 w-full shrink-0 rounded-xl object-cover ring-1 ring-line sm:w-28"
+                            />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-heading">
+                                {bp.category_name}
+                              </span>
+                              <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-link ring-1 ring-line">
+                                {bp.status_label}
+                              </span>
+                            </div>
+                            <p className="mt-1 truncate text-base font-bold text-fg">{bp.title}</p>
+                            <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">{bp.excerpt}</p>
+                          </div>
+                          <Link to={`/blog/${bp.slug}`} className="btn-outline shrink-0 px-3.5 py-2 text-xs">
+                            Read Post
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-fg-muted">
+                      No Campus Blog posts under your account yet. Post in Student Voice with “Public · Campus Blog” enabled!
+                    </p>
+                  )}
+                </section>
               </div>
             )}
 
@@ -503,6 +778,41 @@ export default function Account() {
                       accept="image/*"
                       onChange={handleAvatarSelect}
                       className="block w-full text-xs text-fg file:mr-3 file:rounded-lg file:border-0 file:bg-brand-strong file:px-3 file:py-2 file:font-semibold file:text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-4 rounded-2xl border border-line bg-canvas p-4 sm:flex-row sm:items-center">
+                  <img
+                    src={displayCover}
+                    alt="Cover preview"
+                    className="h-20 w-full shrink-0 rounded-xl object-cover ring-1 ring-line sm:w-36"
+                  />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label htmlFor="prof-cover" className="block text-sm font-semibold">
+                        Background Cover Image <span className="font-normal text-fg-muted">(max 8 MB)</span>
+                      </label>
+                      {(me.cover_url || coverPreview) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCoverFile(null)
+                            setCoverPreview(null)
+                            setRemoveCover(true)
+                          }}
+                          className="text-xs font-semibold text-signal hover:underline"
+                        >
+                          Use default cover
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      id="prof-cover"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleCoverSelect}
+                      className="block w-full text-xs text-fg file:mr-3 file:rounded-lg file:border-0 file:bg-uat-blue file:px-3 file:py-2 file:font-semibold file:text-white"
                     />
                   </div>
                 </div>

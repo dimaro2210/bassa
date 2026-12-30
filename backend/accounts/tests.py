@@ -87,3 +87,21 @@ class LoginTests(TestCase):
             format="json",
         )
         self.assertEqual(good_pw.status_code, 200)
+
+    def test_profile_cover_image_upload_and_reset(self):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.post_login("ada@example.com", PASSWORD)
+        buf = BytesIO()
+        Image.new("RGB", (40, 20), color=(30, 120, 90)).save(buf, format="PNG")
+        cover = SimpleUploadedFile("cover.png", buf.getvalue(), content_type="image/png")
+
+        res = self.client.patch("/api/auth/profile/", {"cover_image": cover}, format="multipart")
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json().get("cover_url"))
+
+        reset = self.client.patch("/api/auth/profile/", {"remove_cover": "true"}, format="multipart")
+        self.assertEqual(reset.status_code, 200)
+        self.assertIsNone(reset.json().get("cover_url"))

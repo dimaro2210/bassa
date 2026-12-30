@@ -1,0 +1,131 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { PublicPublication } from './types'
+
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
+
+export type RealtimeTopic =
+  | 'publication'
+  | 'blog'
+  | 'voice'
+  | 'safety'
+  | 'announcement'
+  | 'election'
+  | 'showcase'
+
+export type ConnectionState = 'live' | 'reconnecting'
+
+interface RealtimeContextValue {
+  status: ConnectionState
+  subscribeTopic: (topics: RealtimeTopic[], handler: () => void) => () => void
+  subscribePublication: (handler: (pub: PublicPublication) => void) => () => void
+}
+
+const RealtimeContext = createContext<RealtimeContextValue | null>(null)
+
+export function RealtimeProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<ConnectionState>('reconnecting')
+  const topicListenersRef = useRef<Map<RealtimeTopic, Set<() => void>>>(new Map())
+  const pubListenersRef = useRef<Set<(pub: PublicPublication) => void>>(new Set())
+
+  const emitTopic = useCallback((topic: RealtimeTopic) => {
+    const set = topicListenersRef.current.get(topic)
+    if (!set) return
+    for (const cb of set) cb()
+  }, [])
+
+  useEffect(() => {
+    const streamUrl = `${API_BASE}/realtime/stream/`
+    const source = new EventSource(streamUrl, { withCredentials: true })
+
+    source.onopen = () => setStatus('live')
+    source.onerror = () => setStatus('reconnecting')
+
+    source.addEventListener('ready', () => {
+      setStatus('live')
+    })
+
+    source.addEventListener('publication', (event) => {
+      try {
+        const pub = JSON.parse((event as MessageEvent).data) as PublicPublication
+        for (const cb of pubListenersRef.current) cb(pub)
+        emitTopic('publication')
+      } catch {
+        // Ignore malformed SSE payload.
+      }
+    })
+
+    source.addEventListener('update', (event) => {
+      try {
+        const data = JSON.parse((event as MessageEvent).data) as { topic?: RealtimeTopic }
+        if (data.topic) emitTopic(data.topic)
+      } catch {
+        // Ignore malformed SSE payload.
+      }
+    })
+
+    return () => {
+      source.close()
+    }
+  }, [emitTopic])
+
+  const subscribeTopic = useCallback((topics: RealtimeTopic[], handler: () => void) => {
+    for (const topic of topics) {
+      let set = topicListenersRef.current.get(topic)
+      if (!set) {
+        set = new Set()
+        topicListenersRef.current.set(topic, set)
+      }
+      set.add(handler)
+    }
+    return () => {
+      for (const topic of topics) {
+        topicListenersRef.current.get(topic)?.delete(handler)
+      }
+    }
+  }, [])
+
+  const subscribePublication = useCallback((handler: (pub: PublicPublication) => void) => {
+    pubListenersRef.current.add(handler)
+    return () => {
+      pubListenersRef.current.delete(handler)
+    }
+  }, [])
+
+  const value = useMemo<RealtimeContextValue>(
+    () => ({ status, subscribeTopic, subscribePublication }),
+    [status, subscribeTopic, subscribePublication],
+  )
+
+  return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>
+}
+
+export function useRealtimeStatus(): ConnectionState {
+  const ctx = useContext(RealtimeContext)
+  return ctx?.status ?? 'reconnecting'
+}
+
+export function useRealtimePublication(handler: (pub: PublicPublication) => void): void {
+  const ctx = useContext(RealtimeContext)
+  const handlerRef = useRef(handler)
+  handlerRef.current = handler
+
+  useEffect(() => {
+    if (!ctx) return
+    return ctx.subscribePublication((pub) => handlerRef.current(pub))
+  }, [ctx])
+}
+
+/** Subscribe the current view to live server updates on one or more modules. */
+export function useRealtimeRefresh(topics: RealtimeTopic | RealtimeTopic[], onUpdate: () => void): void {
+  const ctx = useContext(RealtimeContext)
+  const callbackRef = useRef(onUpdate)
+  callbackRef.current = onUpdate
+  const key = Array.isArray(topics) ? topics.join(',') : topics
+
+  useEffect(() => {
+    if (!ctx) return
+    const list = key.split(',') as RealtimeTopic[]
+    return ctx.subscribeTopic(list, () => callbackRef.current())
+  }, [ctx, key])
+}

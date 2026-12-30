@@ -82,7 +82,7 @@ export default function Departments() {
         className="announcements-static-section px-4 py-14 sm:px-8 sm:py-20"
       >
         <div className="relative z-[1] mx-auto max-w-[1260px]">
-          <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.22em] text-emerald-200/90">
+          <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.22em] text-white/75">
             Faculty of Basic &amp; Applied Sciences
           </p>
           <SectionHeading

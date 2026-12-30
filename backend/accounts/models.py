@@ -81,6 +81,7 @@ class UserProfile(models.Model):
         related_name="profile",
     )
     avatar = models.ImageField(upload_to="profiles/avatars/", blank=True)
+    cover_image = models.ImageField(upload_to="profiles/covers/", blank=True)
     bio = models.TextField(max_length=500, blank=True)
     phone = models.CharField(max_length=30, blank=True)
     whatsapp = models.CharField(max_length=30, blank=True)

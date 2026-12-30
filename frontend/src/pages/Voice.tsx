@@ -1,72 +1,91 @@
-import { Send } from 'lucide-react'
+import {
+  ArrowRight,
+  CircleAlert,
+  EyeOff,
+  Globe,
+  ImagePlus,
+  Lightbulb,
+  Lock,
+  MessageSquarePlus,
+  Newspaper,
+  Send,
+  Sparkles,
+  UserCheck,
+  X,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import EmailBassaForm from '../components/ui/EmailBassaForm'
 import PageHero from '../components/ui/PageHero'
+import PostCard from '../components/ui/PostCard'
 import { SkeletonText } from '../components/ui/States'
-import { ApiError, apiPost } from '../lib/api'
-import { CATEGORIES, REFERENCES, isCategory } from '../lib/feedback'
-import { ICON } from '../lib/icons'
-import type { FeedbackCategory, FeedbackReceipt } from '../lib/types'
-import { useAuth } from '../lib/useAuth'
+import { ApiError, apiPostForm, useApi } from '../lib/api'
+import { REFERENCES, isCategory } from '../lib/feedback'
+import { useRealtimeRefresh } from '../lib/realtime'
+import type { FeedbackCategory, FeedbackReceipt, PostPage } from '../lib/types'
+import { firstName, useAuth } from '../lib/useAuth'
 
 const MAX = 2000
-const inputClass =
-  'w-full rounded-xl border-2 bg-card px-4 text-base text-fg outline-none transition-colors duration-150 placeholder:text-fg-muted focus:border-link'
 
-type Errors = Partial<Record<'category' | 'message' | 'contact_email' | 'contact_name' | 'form', string>>
+const SOCIAL_MODES: {
+  value: FeedbackCategory
+  label: string
+  hint: string
+  icon: typeof Lightbulb
+}[] = [
+  { value: 'SUGGESTION', label: 'Suggestion', hint: 'Recommend an improvement', icon: MessageSquarePlus },
+  { value: 'IDEA', label: 'Idea', hint: 'Pitch something new', icon: Lightbulb },
+  { value: 'OTHER', label: 'Campus Post', hint: 'Share news or thoughts', icon: Sparkles },
+  { value: 'COMPLAINT', label: 'Complaint', hint: 'Raise a concern privately or publicly', icon: CircleAlert },
+]
 
-function FieldError({ id, text }: { id: string; text?: string }) {
-  if (!text) return null
-  return (
-    <p id={id} className="mt-1.5 text-sm font-semibold text-signal">
-      {text}
-    </p>
-  )
+function initialsFor(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'B'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
 }
 
-/** S15: send an idea, suggestion, complaint or other message. */
+/** S15: Social-media style Student Voice composer with optional picture upload & Campus Blog publishing. */
 export default function Voice() {
   const { me } = useAuth()
   const location = useLocation()
   const [params] = useSearchParams()
   const navigate = useNavigate()
+
   const presetCategory = params.get('category')
+  const initialCategory: FeedbackCategory = isCategory(presetCategory) ? presetCategory : 'SUGGESTION'
   const reference = params.get('ref') ?? ''
   const referenceLabel = REFERENCES[reference]
 
-  const [category, setCategory] = useState<FeedbackCategory | null>(isCategory(presetCategory) ? presetCategory : null)
+  const [category, setCategory] = useState<FeedbackCategory>(initialCategory)
+  const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
-  const [anonymous, setAnonymous] = useState(true)
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [website, setWebsite] = useState('') // spam trap, hidden from people
-  const [errors, setErrors] = useState<Errors>({})
+  const [anonymous, setAnonymous] = useState(false)
+  const [shareToBlog, setShareToBlog] = useState(initialCategory !== 'COMPLAINT')
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [website, setWebsite] = useState('')
+  const [errorText, setErrorText] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const summaryRef = useRef<HTMLDivElement>(null)
 
-  const errorList = Object.values(errors).filter(Boolean)
-  // Move focus to the error summary whenever a new set of errors appears.
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
+
+  const recentBlog = useApi<PostPage>('/blog/?page=1')
+  useRealtimeRefresh('blog', recentBlog.refreshSilent)
+
   useEffect(() => {
-    if (Object.values(errors).some(Boolean)) summaryRef.current?.focus()
-  }, [errors])
-
-  function toggleAnonymous() {
-    const nextAnonymous = !anonymous
-    setAnonymous(nextAnonymous)
-    if (!nextAnonymous && me?.authenticated) {
-      if (!name && me.name) setName(me.name)
-      if (!email && me.email) setEmail(me.email)
-    }
-  }
+    if (errorText) errorRef.current?.focus()
+  }, [errorText])
 
   if (me === null) {
     return (
       <>
         <PageHero
           title="Student Voice"
-          subtitle="Send an idea, suggestion or complaint. Every message gets a tracking ID so you can follow it."
+          subtitle="Share your thoughts, suggestions, or campus photos with the Faculty community."
           image="/images/student-voice.webp"
           crumbs={[{ label: 'Student Voice' }]}
         />
@@ -82,45 +101,77 @@ export default function Voice() {
     return <Navigate to={`/login?next=${encodeURIComponent(nextUrl)}`} replace />
   }
 
-  function validate(): Errors {
-    const found: Errors = {}
-    if (!category) found.category = 'Choose what your message is about.'
-    if (message.trim().length < 10) found.message = 'Write at least 10 characters so we can understand the issue.'
-    if (!anonymous && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) found.contact_email = 'Enter a valid email address, or leave it empty.'
-    return found
+  const fName = firstName(me) || 'there'
+  const authorSub =
+    me.student
+      ? `${me.student.level} · ${me.student.department_name || 'Faculty of Basic & Applied Sciences'}`
+      : me.branch_title || me.roles.join(' · ') || 'BASSA Member'
+
+  function selectCategory(nextCat: FeedbackCategory) {
+    setCategory(nextCat)
+    if (nextCat === 'COMPLAINT') {
+      setShareToBlog(false)
+    } else {
+      setShareToBlog(true)
+    }
+  }
+
+  function handleImageSelect(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorText('Please choose an image smaller than 5 MB.')
+      e.target.value = ''
+      return
+    }
+    setErrorText(null)
+    setImageFile(file)
+    const reader = new FileReader()
+    reader.onload = () => setImagePreview(typeof reader.result === 'string' ? reader.result : null)
+    reader.readAsDataURL(file)
+  }
+
+  function removeImage() {
+    setImageFile(null)
+    setImagePreview(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    const found = validate()
-    setErrors(found)
-    if (Object.keys(found).length > 0) return
+    setErrorText(null)
+
+    if (message.trim().length < 10) {
+      setErrorText('Write at least 10 characters so everyone can understand your post.')
+      return
+    }
 
     setSubmitting(true)
     try {
-      const receipt = await apiPost<FeedbackReceipt>('/feedback/', {
-        category,
-        message: message.trim(),
-        is_anonymous: anonymous,
-        contact_name: anonymous ? '' : name.trim(),
-        contact_email: anonymous ? '' : email.trim(),
-        reference: referenceLabel ? reference : '',
-        website,
-      })
-      // The tracking ID travels in router state, never in the URL.
+      const form = new FormData()
+      form.append('category', category)
+      if (title.trim()) form.append('title', title.trim())
+      form.append('message', message.trim())
+      form.append('is_anonymous', anonymous ? 'true' : 'false')
+      form.append('share_to_blog', shareToBlog ? 'true' : 'false')
+      if (!anonymous && me?.authenticated) {
+        form.append('contact_name', me.name)
+        if (me.email) form.append('contact_email', me.email)
+      }
+      if (referenceLabel) form.append('reference', reference)
+      if (imageFile) form.append('image', imageFile)
+      if (website) form.append('website', website)
+
+      const receipt = await apiPostForm<FeedbackReceipt>('/feedback/', form)
       navigate('/voice/submitted', { state: receipt })
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {
-        setErrors({ form: 'You have sent several messages in a short time. Wait an hour, then try again.' })
-      } else if (err instanceof ApiError && err.status === 400) {
-        const fieldErrors: Errors = {}
-        for (const key of ['category', 'message', 'contact_email', 'contact_name'] as const) {
-          if (err.fields[key]) fieldErrors[key] = err.fields[key][0]
-        }
-        if (err.fields.non_field_errors) fieldErrors.form = err.fields.non_field_errors[0]
-        setErrors(Object.keys(fieldErrors).length > 0 ? fieldErrors : { form: err.message })
+        setErrorText('You have posted several times in a short period. Wait an hour, then try again.')
+      } else if (err instanceof ApiError) {
+        const firstField = Object.values(err.fields)[0]?.[0]
+        setErrorText(firstField || err.message)
       } else {
-        setErrors({ form: "Your message wasn't sent. Check your connection, then try again." })
+        setErrorText("Couldn't publish your post. Check your connection and try again.")
       }
     } finally {
       setSubmitting(false)
@@ -131,176 +182,260 @@ export default function Voice() {
     <>
       <PageHero
         title="Student Voice"
-        subtitle="Send an idea, suggestion or complaint. Every message gets a tracking ID so you can follow it."
+        subtitle="Post ideas, suggestions, campus moments, or complaints—share openly to the Campus Blog or privately with BASSA."
         image="/images/student-voice.webp"
         crumbs={[{ label: 'Student Voice' }]}
       />
 
-      <section className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
-        <p className="mb-6 text-fg-muted">
-          Already sent one?{' '}
-          <Link to="/voice/status" className="inline-flex min-h-11 items-center font-semibold text-link hover:underline">
-            Check Status
+      <section className="mx-auto max-w-3xl space-y-10 px-4 py-8 sm:py-12">
+        {/* Top quick links bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/blog" className="btn-outline px-4 py-2 text-xs sm:text-sm">
+              <Newspaper size={15} aria-hidden />
+              View Campus Blog
+            </Link>
+            <Link to="/account" className="btn-outline px-4 py-2 text-xs sm:text-sm">
+              My Posts &amp; Suggestions
+            </Link>
+          </div>
+          <Link
+            to="/voice/status"
+            className="inline-flex min-h-10 items-center text-sm font-semibold text-link hover:underline"
+          >
+            Track by ID <ArrowRight size={15} className="ml-1" aria-hidden />
           </Link>
-        </p>
+        </div>
 
-        <form onSubmit={submit} noValidate className="card space-y-8 p-6 sm:p-8">
-          {errorList.length > 0 && (
-            <div ref={summaryRef} tabIndex={-1} role="alert" className="rounded-xl border-2 border-signal p-4">
-              <p className="font-bold text-signal">Please fix the following:</p>
-              <ul className="mt-1 list-disc pl-5 text-signal">
-                {errorList.map((text) => (
-                  <li key={text}>{text}</li>
-                ))}
-              </ul>
+        {/* Social Media Style Post Composer Card */}
+        <form data-tour="voice-composer" onSubmit={submit} noValidate className="card overflow-hidden border border-line p-0 shadow-float">
+          {/* Author Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              {anonymous ? (
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-fg-muted/15 text-fg-muted ring-1 ring-line">
+                  <EyeOff size={20} aria-hidden />
+                </span>
+              ) : me.avatar_url ? (
+                <img
+                  src={me.avatar_url}
+                  alt={me.name}
+                  className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-brand/40"
+                />
+              ) : (
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-strong text-sm font-extrabold text-white">
+                  {initialsFor(me.name)}
+                </span>
+              )}
+
+              <div>
+                <p className="text-sm font-bold text-fg sm:text-base">
+                  {anonymous ? 'Anonymous Student' : me.name}
+                </p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
+                  <span>{anonymous ? 'Hidden from profile & public feed author' : authorSub}</span>
+                </div>
+              </div>
             </div>
-          )}
 
-          {referenceLabel && (
-            <p className="rounded-xl bg-canvas p-3 text-sm">
-              <span className="font-semibold">Topic:</span> {referenceLabel}
-            </p>
-          )}
+            {/* Audience badge */}
+            <button
+              type="button"
+              onClick={() => setShareToBlog((prev) => !prev)}
+              aria-pressed={shareToBlog}
+              title="Toggle whether this post appears on the public Campus Blog"
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                shareToBlog
+                  ? 'border-brand-strong bg-brand-strong/10 text-success'
+                  : 'border-line bg-canvas text-fg-muted hover:text-fg'
+              }`}
+            >
+              {shareToBlog ? <Globe size={13} aria-hidden /> : <Lock size={13} aria-hidden />}
+              {shareToBlog ? 'Public · Campus Blog' : 'Private · BASSA Moderators'}
+            </button>
+          </div>
 
-          <fieldset aria-describedby={errors.category ? 'category-error' : undefined}>
-            <legend className="mb-3 font-semibold">What is it about?</legend>
-            <div className="grid grid-cols-2 gap-3">
-              {CATEGORIES.map((option) => {
-                const selected = category === option.value
+          <div className="space-y-4 p-5 sm:p-6">
+            {errorText && (
+              <div
+                ref={errorRef}
+                tabIndex={-1}
+                role="alert"
+                className="rounded-xl border-2 border-signal bg-signal/5 px-4 py-3 text-sm font-semibold text-signal"
+              >
+                {errorText}
+              </div>
+            )}
+
+            {referenceLabel && (
+              <p className="rounded-xl bg-canvas px-3.5 py-2 text-xs font-semibold text-fg-muted">
+                Topic: <span className="text-fg">{referenceLabel}</span>
+              </p>
+            )}
+
+            {/* Category Tag Pills */}
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Post type">
+              {SOCIAL_MODES.map((opt) => {
+                const Icon = opt.icon
+                const active = category === opt.value
                 return (
-                  <label
-                    key={option.value}
-                    className={`flex min-h-24 cursor-pointer flex-col gap-1 rounded-2xl border-2 p-4 transition-colors duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--focus) ${
-                      selected ? 'border-link bg-link/10' : 'border-line hover:border-link/50'
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => selectCategory(opt.value)}
+                    title={opt.hint}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
+                      active
+                        ? 'bg-uat-blue text-white shadow-sm'
+                        : 'border border-line bg-canvas text-fg-muted hover:border-link/50 hover:text-fg'
                     }`}
                   >
-                    <input
-                      type="radio"
-                      name="category"
-                      value={option.value}
-                      checked={selected}
-                      onChange={() => setCategory(option.value)}
-                      className="sr-only"
-                    />
-                    <span className="flex items-center gap-2 font-bold">
-                      <option.icon size={ICON.md} className={selected ? 'text-link' : 'text-fg-muted'} aria-hidden />
-                      {option.label}
-                    </span>
-                    <span className="text-sm text-fg-muted">{option.hint}</span>
-                    <span className="text-xs text-fg-muted">Reply within {option.days} days</span>
-                  </label>
+                    <Icon size={14} aria-hidden />
+                    {opt.label}
+                  </button>
                 )
               })}
             </div>
-            <FieldError id="category-error" text={errors.category} />
-          </fieldset>
 
-          <div>
-            <label htmlFor="message" className="mb-1 block font-semibold">
-              Your message
-            </label>
-            <p id="message-help" className="mb-2 text-sm text-fg-muted">
-              Say what happened, where and when. Never include passwords, PINs or bank details.
-            </p>
-            <textarea
-              id="message"
-              rows={6}
-              maxLength={MAX}
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              aria-invalid={Boolean(errors.message)}
-              aria-describedby={`message-help message-count${errors.message ? ' message-error' : ''}`}
-              className={`${inputClass} py-3 ${errors.message ? 'border-signal' : 'border-line'}`}
+            {/* Optional headline */}
+            <input
+              type="text"
+              maxLength={160}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Headline (optional) — e.g. Wi-Fi suggestion for the Science Library"
+              aria-label="Optional headline"
+              className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm font-semibold text-fg outline-none transition-colors placeholder:font-normal placeholder:text-fg-muted focus:border-link"
             />
-            <div className="mt-1 flex justify-between gap-4">
-              <FieldError id="message-error" text={errors.message} />
-              <p id="message-count" className="ml-auto text-sm tabular-nums text-fg-muted" aria-live={message.length > MAX - 100 ? 'polite' : 'off'}>
-                {message.length} / {MAX}
-              </p>
+
+            {/* Main borderless social post textarea */}
+            <div>
+              <textarea
+                id="message"
+                rows={4}
+                maxLength={MAX}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder={`What's on your mind, ${fName}? Share a suggestion, campus story, or question...`}
+                aria-label="Write your post"
+                className="w-full resize-y bg-transparent text-base leading-relaxed text-fg outline-none placeholder:text-fg-muted sm:text-lg"
+              />
+              <div className="mt-1 flex items-center justify-between text-xs text-fg-muted">
+                <span>
+                  {shareToBlog
+                    ? 'Everyone can read this on the Campus Blog, and it stays on your Profile.'
+                    : 'Only BASSA moderators see private submissions.'}
+                </span>
+                <span className="tabular-nums">
+                  {message.length} / {MAX}
+                </span>
+              </div>
+            </div>
+
+            {/* Picture Preview Card */}
+            {imagePreview && (
+              <div className="relative overflow-hidden rounded-2xl border border-line bg-canvas">
+                <img
+                  src={imagePreview}
+                  alt="Selected upload preview"
+                  className="max-h-96 w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={removeImage}
+                  aria-label="Remove attached picture"
+                  className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-md transition-colors hover:bg-black"
+                >
+                  <X size={17} aria-hidden />
+                </button>
+              </div>
+            )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageSelect}
+              className="hidden"
+              aria-label="Attach a picture to your post"
+            />
+
+            {/* Spam trap */}
+            <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+              <label htmlFor="website">Website</label>
+              <input id="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
             </div>
           </div>
 
-          <div className="space-y-4">
+          {/* Social Composer Bottom Action Bar */}
+          <div data-tour="voice-actions" className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas/60 px-5 py-3.5 sm:px-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-fg transition-colors hover:border-brand-strong hover:text-success sm:text-sm"
+              >
+                <ImagePlus size={17} className="text-success" aria-hidden />
+                {imageFile ? 'Change Picture' : 'Photo / Picture'}
+              </button>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={anonymous}
+                onClick={() => setAnonymous((prev) => !prev)}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${
+                  anonymous
+                    ? 'border-uat-blue bg-uat-blue/10 text-link'
+                    : 'border-line bg-card text-fg-muted hover:text-fg'
+                }`}
+              >
+                {anonymous ? <EyeOff size={16} aria-hidden /> : <UserCheck size={16} className="text-link" aria-hidden />}
+                {anonymous ? 'Anonymous: On' : `As ${fName}`}
+              </button>
+            </div>
+
             <button
-              type="button"
-              role="switch"
-              aria-checked={anonymous}
-              onClick={toggleAnonymous}
-              className="flex min-h-11 w-full items-center justify-between gap-4 text-left"
+              type="submit"
+              disabled={submitting}
+              className="btn-maroon min-h-10 px-6 py-2 text-sm disabled:cursor-wait disabled:opacity-70"
             >
-              <span>
-                <span className="block font-semibold">Send anonymously</span>
-                <span className="block text-sm text-fg-muted">
-                  {anonymous ? 'We will not store your name or email.' : 'Add a way for BASSA to reply to you.'}
-                </span>
-              </span>
-              <span aria-hidden className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${anonymous ? 'bg-brand-strong' : 'bg-line'}`}>
-                <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-[left] duration-200 ${anonymous ? 'left-6' : 'left-1'}`} />
-              </span>
+              <Send size={16} aria-hidden />
+              {submitting ? 'Posting…' : shareToBlog ? 'Post & Submit' : 'Send to BASSA'}
             </button>
-
-            {!anonymous && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="contact-name" className="mb-1.5 block font-semibold">
-                    Name <span className="font-normal text-fg-muted">(optional)</span>
-                  </label>
-                  <input
-                    id="contact-name"
-                    autoComplete="name"
-                    maxLength={120}
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    className={`${inputClass} min-h-12 border-line`}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="contact-email" className="mb-1.5 block font-semibold">
-                    Email <span className="font-normal text-fg-muted">(optional)</span>
-                  </label>
-                  <input
-                    id="contact-email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    aria-invalid={Boolean(errors.contact_email)}
-                    aria-describedby={errors.contact_email ? 'email-error' : undefined}
-                    className={`${inputClass} min-h-12 ${errors.contact_email ? 'border-signal' : 'border-line'}`}
-                  />
-                  <FieldError id="email-error" text={errors.contact_email} />
-                </div>
-                <p className="text-sm text-fg-muted sm:col-span-2">Only used to reply to this message.</p>
-              </div>
-            )}
-          </div>
-
-          {/* Spam trap: invisible to people, often filled in by bots. */}
-          <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-            <label htmlFor="website">Website</label>
-            <input id="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
-          </div>
-
-          <div className="space-y-3">
-            <button type="submit" disabled={submitting} className="btn-maroon w-full disabled:cursor-wait disabled:opacity-70">
-              <Send size={ICON.md} aria-hidden />
-              {submitting ? 'Sending' : 'Send Message'}
-            </button>
-            <p className="text-sm text-fg-muted">
-              BASSA keeps your message so moderators can respond. Read the{' '}
-              <Link to="/privacy" className="font-semibold text-link hover:underline">
-                Privacy Notice
-              </Link>
-              .
-            </p>
           </div>
         </form>
 
-        <div className="mt-10">
-          <EmailBassaForm title="Prefer Email? Send Directly to uatbassa@gmail.com" />
-        </div>
+        {/* Live Community Feed Preview (Blog posts from peers & yourself) */}
+        {recentBlog.data && recentBlog.data.results.length > 0 && (
+          <section aria-labelledby="voice-feed-heading" className="space-y-5 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="voice-feed-heading" className="text-2xl font-bold text-heading">
+                  Recent Campus Blog Posts
+                </h2>
+                <p className="text-sm text-fg-muted">
+                  Public suggestions, campus stories, and updates shared across the Faculty.
+                </p>
+              </div>
+              <Link to="/blog" className="link-underline text-sm">
+                See all in Blog <ArrowRight size={15} aria-hidden />
+              </Link>
+            </div>
+
+            <ul className="grid gap-5 sm:grid-cols-2">
+              {recentBlog.data.results.slice(0, 4).map((post) => (
+                <li key={post.slug}>
+                  <PostCard post={post} headingLevel="h3" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <EmailBassaForm title="Prefer Email? Send Directly to uatbassa@gmail.com" />
       </section>
     </>
   )

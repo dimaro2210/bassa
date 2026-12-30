@@ -29,6 +29,7 @@ import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import { ApiError, apiGet, apiPost, apiPostForm, useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { ICON } from '../lib/icons'
+import { useRealtimeRefresh } from '../lib/realtime'
 import type {
   Announcement,
   BallotCandidate,
@@ -75,9 +76,9 @@ function formatNaira(amount: string | number): string {
 
 export default function Voting() {
   const { me, login, registerStudent, logout } = useAuth()
-  const { data: hub, error: hubError, loading: hubLoading, retry: retryHub } = useApi<ElectionsHubResponse>('/elections/')
+  const { data: hub, error: hubError, loading: hubLoading, retry: retryHub, refreshSilent: refreshHubSilent } = useApi<ElectionsHubResponse>('/elections/')
   const { data: departments } = useApi<DepartmentSummary[]>('/departments/')
-  const { data: announcements } = useApi<Announcement[]>('/announcements/?limit=3')
+  const { data: announcements, refreshSilent: refreshAnnouncementsSilent } = useApi<Announcement[]>('/announcements/?limit=3')
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null)
   const [selectedDeptSlug, setSelectedDeptSlug] = useState<string | null>(null)
@@ -193,6 +194,17 @@ export default function Voting() {
       active = false
     }
   }, [selectedSlug, me?.authenticated])
+
+  useRealtimeRefresh('announcement', refreshAnnouncementsSilent)
+  useRealtimeRefresh('election', () => {
+    refreshHubSilent()
+    if (me?.authenticated) void loadMyApplications()
+    if (selectedSlug) {
+      apiGet<ElectionDetail>(`/elections/${encodeURIComponent(selectedSlug)}/`)
+        .then((detail) => setElectionDetail(detail))
+        .catch(() => undefined)
+    }
+  })
 
   // Prefill application fields when user opens the Apply modal
   function openApplyModal(position: ElectoralPosition) {
@@ -477,7 +489,7 @@ export default function Voting() {
       <DuesDisclaimer compact />
 
       {/* Top Portal Tabs + Student Voice Quick Link */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+      <div data-tour="voting-tabs" className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="inline-flex rounded-2xl border border-line bg-card p-1.5 shadow-card">
           <button
             type="button"
@@ -569,7 +581,7 @@ export default function Voting() {
             {hub && !selectedSlug && (
               <>
                 <div className="mb-8 text-center text-white">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-200/90">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.22em] text-white/75">
                     Select Election Category
                   </p>
                   <h2 className="text-3xl font-bold text-shadow-hero-sm sm:text-4xl">
@@ -711,7 +723,7 @@ export default function Voting() {
                     {/* Departmental Election Step A: Show all 10 Departments */}
                     {electionDetail.election_type === 'DEPARTMENTAL' && !selectedDeptSlug && departments && (
                       <div>
-                        <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-emerald-200">
+                        <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-white/80">
                           Choose Your Department to View Offices &amp; Vote
                         </p>
                         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -1324,7 +1336,7 @@ export default function Voting() {
             </div>
 
             {appSuccess ? (
-              <div className="mt-6 space-y-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+              <div className="mt-6 space-y-4 rounded-2xl border border-brand-strong/40 bg-brand/10 p-5">
                 <div className="flex items-center gap-2 text-success">
                   <CheckCircle2 size={22} aria-hidden />
                   <h4 className="text-lg font-bold">Application &amp; Payment Submitted</h4>

@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { apiDelete, apiPatch, apiPost, useApi } from '../../lib/api'
 import { formatDate } from '../../lib/format'
 import { ICON } from '../../lib/icons'
+import { useRealtimeRefresh } from '../../lib/realtime'
 import { ErrorState, SkeletonCards } from '../ui/States'
 
 interface BlogRow {
@@ -71,6 +72,11 @@ export default function CreativePanel({ onChanged }: { onChanged?: () => void })
   const announcements = useApi<{ results: AnnouncementRow[] }>('/control/creative/announcements/')
   const guides = useApi<{ categories: { value: string; label: string }[]; results: GuideRow[] }>('/control/creative/guides/')
   const showcase = useApi<{ projects: ShowcaseProjectRow[]; creatives: ShowcaseCreativeRow[] }>('/control/creative/showcase/')
+  useRealtimeRefresh(['blog', 'announcement', 'showcase'], () => {
+    blog.refreshSilent()
+    announcements.refreshSilent()
+    showcase.refreshSilent()
+  })
 
   // Blog compose form
   const [postTitle, setPostTitle] = useState('')

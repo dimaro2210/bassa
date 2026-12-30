@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarCheck, ListOrdered, Search, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import PortalFaq from '../components/guides/PortalFaq'
 import PageHero from '../components/ui/PageHero'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import { useApi } from '../lib/api'
@@ -126,6 +127,8 @@ export default function Guides() {
           )}
         </div>
       </section>
+
+      <PortalFaq />
     </>
   )
 }

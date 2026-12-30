@@ -24,8 +24,10 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
 from audit.models import record
+from blog.models import BlogPost
 from elections.models import CandidateApplication, Vote
 from faculty.models import Department
+from feedback.models import FeedbackSubmission
 from showcase.models import CreativeProfile, StudentProject
 
 from .models import AdminAccountMeta, StudentProfile, UserProfile
@@ -59,6 +61,9 @@ def me_payload(user, request=None) -> dict:
     avatar_url = None
     if uprofile and uprofile.avatar:
         avatar_url = request.build_absolute_uri(uprofile.avatar.url) if request else uprofile.avatar.url
+    cover_url = None
+    if uprofile and uprofile.cover_image:
+        cover_url = request.build_absolute_uri(uprofile.cover_image.url) if request else uprofile.cover_image.url
 
     payload: dict = {
         "authenticated": True,
@@ -74,6 +79,7 @@ def me_payload(user, request=None) -> dict:
         "must_change_password": bool(meta.must_change_password) if meta else False,
         "branch_title": meta.branch_title if meta else "",
         "avatar_url": avatar_url,
+        "cover_url": cover_url,
         "bio": uprofile.bio if uprofile else "",
         "phone": uprofile.phone if uprofile else "",
         "whatsapp": uprofile.whatsapp if uprofile else "",
@@ -290,6 +296,16 @@ def profile_view(request):
         )
         projects = list(StudentProject.objects.filter(submitted_by=user).order_by("-created_at")[:10])
         creatives = list(CreativeProfile.objects.filter(submitted_by=user).order_by("-created_at")[:10])
+        voice_posts = list(
+            FeedbackSubmission.objects.filter(submitter=user)
+            .select_related("blog_post")
+            .order_by("-created_at")[:30]
+        )
+        blog_posts = list(
+            BlogPost.objects.filter(author=user)
+            .select_related("category")
+            .order_by("-created_at")[:30]
+        )
         return Response(
             {
                 "profile": me_payload(user, request),
@@ -298,7 +314,41 @@ def profile_view(request):
                     "applications_count": CandidateApplication.objects.filter(applicant=user).count(),
                     "projects_count": StudentProject.objects.filter(submitted_by=user).count(),
                     "creatives_count": CreativeProfile.objects.filter(submitted_by=user).count(),
+                    "voice_count": FeedbackSubmission.objects.filter(submitter=user).count(),
+                    "blog_posts_count": BlogPost.objects.filter(author=user).count(),
                 },
+                "voice_posts": [
+                    {
+                        "id": v.pk,
+                        "tracking_id": v.tracking_id,
+                        "category": v.category,
+                        "category_label": v.get_category_display(),
+                        "message": v.message,
+                        "image_url": request.build_absolute_uri(v.image.url) if v.image else None,
+                        "status": v.status,
+                        "status_label": v.get_status_display(),
+                        "public_response": v.public_response,
+                        "shared_to_blog": v.share_to_blog,
+                        "blog_slug": v.blog_post.slug if v.blog_post else None,
+                        "created_at": v.created_at,
+                    }
+                    for v in voice_posts
+                ],
+                "blog_posts": [
+                    {
+                        "id": b.pk,
+                        "title": b.title,
+                        "slug": b.slug,
+                        "excerpt": b.excerpt,
+                        "category_name": b.category.name,
+                        "cover_url": request.build_absolute_uri(b.cover_image.url) if b.cover_image else None,
+                        "status": b.status,
+                        "status_label": b.get_status_display(),
+                        "published_at": b.published_at,
+                        "created_at": b.created_at,
+                    }
+                    for b in blog_posts
+                ],
                 "applications": [
                     {
                         "id": a.pk,
@@ -358,6 +408,13 @@ def profile_view(request):
         uprofile.avatar = avatar_file
     elif data.get("remove_avatar") in (True, "true", "1"):
         uprofile.avatar = ""
+    if "cover_image" in request.FILES:
+        cover_file = request.FILES["cover_image"]
+        if cover_file.size > 8 * 1024 * 1024:
+            return Response({"detail": "Background cover image must be 8 MB or smaller."}, status=400)
+        uprofile.cover_image = cover_file
+    elif data.get("remove_cover") in (True, "true", "1"):
+        uprofile.cover_image = ""
     uprofile.save()
 
     try:

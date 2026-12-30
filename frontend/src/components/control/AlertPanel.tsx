@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { apiDelete, apiPatch, apiPost, useApi } from '../../lib/api'
 import { formatDate, formatNaira } from '../../lib/format'
 import { ICON } from '../../lib/icons'
+import { useRealtimeRefresh } from '../../lib/realtime'
 import { EmptyState, ErrorState, SkeletonCards } from '../ui/States'
 
 interface SafetyReportRow {
@@ -62,6 +63,10 @@ export default function AlertPanel({ onChanged }: { onChanged?: () => void }) {
   const safety = useApi<{ statuses: { value: string; label: string }[]; results: SafetyReportRow[] }>('/control/alert/safety-reports/')
   const voice = useApi<{ statuses: { value: string; label: string }[]; results: FeedbackRow[] }>('/control/alert/feedback/')
   const scams = useApi<ScamsOverview>('/control/alert/scams/')
+  useRealtimeRefresh(['safety', 'voice'], () => {
+    safety.refreshSilent()
+    voice.refreshSilent()
+  })
 
   // Active editor state for Safety & Voice items
   const [editingSafetyId, setEditingSafetyId] = useState<number | null>(null)

@@ -111,6 +111,7 @@ export interface ApiState<T> {
   error: ApiError | Error | null
   loading: boolean
   retry: () => void
+  refreshSilent: () => void
 }
 
 /** Fetch a GET endpoint and track loading and error state. */
@@ -119,23 +120,39 @@ export function useApi<T>(path: string | null): ApiState<T> {
   const [error, setError] = useState<ApiError | Error | null>(null)
   const [loading, setLoading] = useState(path !== null)
   const [attempt, setAttempt] = useState(0)
+  const [silentTick, setSilentTick] = useState(0)
 
   useEffect(() => {
     if (path === null) return
     const controller = new AbortController()
-    setLoading(true)
-    setError(null)
+    const isSilent = silentTick > 0 && attempt === 0 ? true : false
+    if (!isSilent) {
+      setLoading(true)
+      setError(null)
+    }
     apiGet<T>(path, controller.signal)
-      .then((result) => setData(result))
+      .then((result) => {
+        setData(result)
+        setError(null)
+      })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
-        setError(err instanceof Error ? err : new Error('Unknown error'))
+        if (!isSilent) setError(err instanceof Error ? err : new Error('Unknown error'))
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
+        if (!controller.signal.aborted && !isSilent) setLoading(false)
       })
     return () => controller.abort()
-  }, [path, attempt])
+  }, [path, attempt, silentTick])
 
-  return { data, error, loading, retry: () => setAttempt((n) => n + 1) }
+  return {
+    data,
+    error,
+    loading,
+    retry: () => {
+      setSilentTick(0)
+      setAttempt((n) => n + 1)
+    },
+    refreshSilent: () => setSilentTick((n) => n + 1),
+  }
 }

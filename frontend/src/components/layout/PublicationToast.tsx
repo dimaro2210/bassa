@@ -3,7 +3,11 @@ import { ICON } from '../../lib/icons'
 import { usePublicationNotifications } from '../../lib/usePublicationNotifications'
 
 /** Real-time pop-up alert shown when a software admin uploads a new publication. */
-export default function PublicationToast() {
+export default function PublicationToast({
+  desktopLeftClass = 'md:left-6',
+}: {
+  desktopLeftClass?: string
+}) {
   const { liveToast, dismissToast, openPublication } = usePublicationNotifications()
   if (!liveToast) return null
 
@@ -11,7 +15,7 @@ export default function PublicationToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed left-3 right-3 top-20 z-[1500] mx-auto max-w-md animate-slide-up sm:bottom-6 sm:left-6 sm:right-auto sm:top-auto"
+      className={`fixed left-3 right-3 top-20 z-[1500] mx-auto max-w-md animate-slide-up transition-[left] duration-200 sm:bottom-6 sm:left-6 sm:right-auto sm:top-auto ${desktopLeftClass}`}
     >
       <div className="card flex items-start gap-3 border-2 border-brand-strong p-3.5 shadow-float">
         {liveToast.image_url ? (

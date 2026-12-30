@@ -1,10 +1,11 @@
-import { CircleUser, LogIn, Menu, Moon, Search, Settings2, Sun } from 'lucide-react'
+import { CircleUser, Compass, LogIn, Menu, Moon, Search, Settings2, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { firstName, useAuth } from '../../lib/useAuth'
 import { ICON } from '../../lib/icons'
 import { useDataSaver, useTheme } from '../../lib/storage'
 import Logo from '../brand/Logo'
+import { useAppTour } from '../ui/AppTour'
 import NotificationBell from './NotificationBell'
 import { primaryNav, publicNav } from './navigation'
 
@@ -25,6 +26,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
   const name = firstName(me)
   const navItems = me?.authenticated ? primaryNav : publicNav
   const [theme, setTheme] = useTheme()
+  const { startCurrentPageTour } = useAppTour()
   // Applies the saved data saver class to <html> on every page.
   useDataSaver()
 
@@ -36,8 +38,13 @@ export default function Header({ onOpenMenu }: HeaderProps) {
   }, [])
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-2.5 z-[1000] px-2.5 pt-[env(safe-area-inset-top)] sm:top-3.5 sm:px-6">
+    <header
+      className={`pointer-events-none fixed inset-x-0 top-2.5 z-[1000] px-2.5 pt-[env(safe-area-inset-top)] sm:top-3.5 sm:px-6 ${
+        me?.authenticated ? 'md:hidden' : ''
+      }`}
+    >
       <div
+        data-tour="top-header"
         className={`glass-nav pointer-events-auto mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-3 rounded-full px-4 transition-shadow duration-300 sm:h-16 sm:px-7 ${
           scrolled ? 'shadow-bar-raised' : ''
         }`}
@@ -61,7 +68,18 @@ export default function Header({ onOpenMenu }: HeaderProps) {
         </nav>
 
         <div className="flex items-center gap-1 sm:gap-2">
-          <NotificationBell />
+          <div data-tour="notifications">
+            <NotificationBell />
+          </div>
+          <button
+            type="button"
+            onClick={startCurrentPageTour}
+            className={iconButton}
+            aria-label="Take page tour"
+            title="Page Tour"
+          >
+            <Compass size={ICON.lg} aria-hidden />
+          </button>
           <button
             type="button"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}

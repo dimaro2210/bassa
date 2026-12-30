@@ -19,7 +19,7 @@ const defaultGreetings: Greeting[] = [
   {
     text: 'BASSA',
     language: 'Logo',
-    logoSrc: '/images/bassa-logo.webp',
+    logoSrc: '/images/bassa-logo.webp?v=xmas',
     logoAlt: 'BASSA official seal',
   },
   { text: 'University of Africa, Toru-Orua', language: 'Institution' },

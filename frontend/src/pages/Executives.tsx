@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar'
 import ImageLightbox from '../components/ui/ImageLightbox'
@@ -243,7 +244,7 @@ function ExecutiveSpotlightCard({
 
       {/* Office-specific quote */}
       <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
-        <Quote size={14} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
+        <Quote size={14} className="mt-0.5 shrink-0 text-link" aria-hidden />
         <span>{getOfficeQuote(office)}</span>
       </blockquote>
 
@@ -360,7 +361,7 @@ function ExecutiveCard({
           {office.description && <p className="mt-4 text-sm leading-relaxed text-fg">{office.description}</p>}
 
           <blockquote className="mt-4 flex gap-2 rounded-xl bg-sunken p-3.5 text-sm text-fg-muted">
-            <Quote size={ICON.sm} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
+            <Quote size={ICON.sm} className="mt-0.5 shrink-0 text-link" aria-hidden />
             <span>{quote}</span>
           </blockquote>
         </>
@@ -446,7 +447,7 @@ function ExecutiveSpotlightModal({
 
   if (!tenure) return null
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={onClose}
@@ -530,7 +531,7 @@ function ExecutiveSpotlightModal({
               </div>
 
               <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
-                <Quote size={14} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
+                <Quote size={14} className="mt-0.5 shrink-0 text-link" aria-hidden />
                 <span>{getOfficeQuote(office)}</span>
               </blockquote>
 
@@ -614,7 +615,8 @@ function ExecutiveSpotlightModal({
         subtitle={[office.name, tenure.leader.level, tenure.leader.department].filter(Boolean).join(' · ')}
         onClose={() => setZoomPhoto(null)}
       />
-    </div>
+    </div>,
+    document.body,
   )
 }
 

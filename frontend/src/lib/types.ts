@@ -316,12 +316,41 @@ export type Me =
       must_change_password?: boolean
       branch_title?: string
       avatar_url?: string | null
+      cover_url?: string | null
       bio?: string
       phone?: string
       whatsapp?: string
       date_joined?: string | null
       student?: StudentProfileInfo
     }
+
+export interface ProfileVoicePost {
+  id: number
+  tracking_id: string
+  category: FeedbackCategory
+  category_label: string
+  message: string
+  image_url: string | null
+  status: FeedbackStatusCode
+  status_label: string
+  public_response: string
+  shared_to_blog: boolean
+  blog_slug: string | null
+  created_at: string
+}
+
+export interface ProfileBlogPost {
+  id: number
+  title: string
+  slug: string
+  excerpt: string
+  category_name: string
+  cover_url: string | null
+  status: string
+  status_label: string
+  published_at: string | null
+  created_at: string
+}
 
 export interface ProfileSummaryResponse {
   profile: Me
@@ -330,7 +359,11 @@ export interface ProfileSummaryResponse {
     applications_count: number
     projects_count: number
     creatives_count: number
+    voice_count?: number
+    blog_posts_count?: number
   }
+  voice_posts?: ProfileVoicePost[]
+  blog_posts?: ProfileBlogPost[]
   applications: {
     id: number
     position_title: string
@@ -526,6 +559,9 @@ export interface FeedbackReceipt {
   category_label: string
   target_hours: number
   response_due_by: string
+  image_url?: string | null
+  shared_to_blog?: boolean
+  blog_slug?: string | null
 }
 
 export interface FeedbackStatus {
@@ -586,6 +622,10 @@ export interface PostSummary {
   excerpt: string
   category: BlogCategory
   author: string
+  author_avatar_url?: string | null
+  author_subtitle?: string
+  is_mine?: boolean
+  is_student_post?: boolean
   published_at: string | null
   cover_url: string | null
   cover_alt: string

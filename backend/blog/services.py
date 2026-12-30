@@ -25,7 +25,13 @@ def transition(post: BlogPost, to: str, actor) -> BlogPost:
 
 
 def published_posts(category_slug: str = "") -> QuerySet[BlogPost]:
-    posts = BlogPost.objects.filter(status=ContentStatus.PUBLISHED).select_related("category", "author")
+    posts = BlogPost.objects.filter(status=ContentStatus.PUBLISHED).select_related(
+        "category",
+        "author",
+        "author__profile",
+        "author__student_profile",
+        "author__student_profile__department",
+    )
     if category_slug:
         posts = posts.filter(category__slug=category_slug)
     return posts

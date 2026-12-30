@@ -3,6 +3,8 @@ import {
   ArrowUpRight,
   BadgeCheck,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Code2,
   Download,
   ExternalLink,
@@ -20,12 +22,11 @@ import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import Avatar from '../components/ui/Avatar'
 import PageHero from '../components/ui/PageHero'
-import { ScrollSection, TypewriterText } from '../components/ui/ScrollMotion'
-import SectionHeading from '../components/ui/SectionHeading'
 import { TikTokIcon, WhatsAppIcon } from '../components/ui/SocialIcons'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import { ApiError, apiPost, apiPostForm, useApi } from '../lib/api'
 import { toWhatsappUrl } from '../lib/contact'
+import { useRealtimeRefresh } from '../lib/realtime'
 import type {
   CreativeProfile,
   DepartmentSummary,
@@ -51,10 +52,136 @@ function handleToUrl(raw: string, base: 'tiktok' | 'instagram' | 'x'): string | 
   return `https://x.com/${clean}`
 }
 
-function appBannerClass(index: number) {
-  if (index % 3 === 0) return 'ui-notice-banner--ice'
-  if (index % 3 === 1) return 'ui-notice-banner--blush'
-  return 'ui-notice-banner--graphite'
+function StoreAppTile({
+  project,
+  onSelect,
+}: {
+  project: StudentProject
+  onSelect: (project: StudentProject) => void
+}) {
+  const hasDownload = Boolean(project.download_file_url || project.download_url)
+  const badgeLabel = hasDownload && !project.live_url ? 'APK' : 'Free'
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(project)}
+      className="group relative flex w-full items-center gap-3.5 rounded-xl border border-transparent bg-canvas/70 p-3 text-left transition-colors duration-150 hover:border-line hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link"
+    >
+      {/* Optional corner status tag matching Microsoft Store tile style */}
+      {project.is_featured ? (
+        <span className="absolute left-2 top-1.5 z-10 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white bg-brand-strong">
+          Featured
+        </span>
+      ) : project.category === 'SCIENCE' ? (
+        <span className="absolute left-2 top-1.5 z-10 rounded bg-uat-red px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+          Science
+        </span>
+      ) : null}
+
+      {/* Rounded square icon on the left */}
+      <div className="relative mt-1 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-card">
+        {project.icon_url ? (
+          <img
+            src={project.icon_url}
+            alt={`${project.title} icon`}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center bg-[#0f172a] text-white">
+            <Code2 size={24} aria-hidden />
+          </span>
+        )}
+      </div>
+
+      {/* App Title, Builder & bottom-right Free/Tag badge */}
+      <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-0.5">
+        <div>
+          <h3 className="truncate text-sm font-bold text-fg group-hover:text-link sm:text-[15px]">
+            {project.title}
+          </h3>
+          <p className="mt-0.5 truncate text-xs text-fg-muted">
+            {project.builder_name} · {project.category_label}
+          </p>
+        </div>
+
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-fg-muted">
+            <ThumbsUp size={11} aria-hidden />
+            {project.recommend_count}
+          </span>
+          <span className="rounded-md border border-line bg-card px-2 py-0.5 text-[11px] font-semibold text-fg">
+            {badgeLabel}
+          </span>
+        </div>
+      </div>
+    </button>
+  )
+}
+
+function StoreShelfPanel({
+  title,
+  items,
+  onSelect,
+  onViewAll,
+}: {
+  title: string
+  items: StudentProject[]
+  onSelect: (project: StudentProject) => void
+  onViewAll: () => void
+}) {
+  const PAGE_SIZE = 6
+  const [page, setPage] = useState(0)
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const safePage = page % totalPages
+  const visible = items.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)
+
+  return (
+    <section className="rounded-2xl border border-card-border bg-card p-5 shadow-card sm:p-6">
+      <div className="flex items-center justify-between gap-3 border-b border-line pb-3.5">
+        <button
+          type="button"
+          onClick={onViewAll}
+          className="inline-flex items-center gap-1.5 text-lg font-bold text-heading transition-colors hover:text-link sm:text-xl"
+        >
+          <span>{title}</span>
+          <ChevronRight size={18} className="text-fg-muted" aria-hidden />
+        </button>
+
+        {totalPages > 1 && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPage((p) => (p - 1 + totalPages) % totalPages)}
+              aria-label={`Previous ${title}`}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-canvas text-fg transition-colors hover:border-link hover:text-link"
+            >
+              <ChevronLeft size={15} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage((p) => (p + 1) % totalPages)}
+              aria-label={`Next ${title}`}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-canvas text-fg transition-colors hover:border-link hover:text-link"
+            >
+              <ChevronRight size={15} aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {visible.length === 0 ? (
+        <p className="py-8 text-center text-sm text-fg-muted">No apps listed in this shelf yet.</p>
+      ) : (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {visible.map((project) => (
+            <StoreAppTile key={project.id} project={project} onSelect={onSelect} />
+          ))}
+        </div>
+      )}
+    </section>
+  )
 }
 
 export default function Showcase() {
@@ -65,6 +192,8 @@ export default function Showcase() {
   const [craftFilter, setCraftFilter] = useState('')
 
   const [selectedProject, setSelectedProject] = useState<StudentProject | null>(null)
+  const [spotlightIndex, setSpotlightIndex] = useState(0)
+  const [showAllApps, setShowAllApps] = useState(false)
   const [submitOpen, setSubmitOpen] = useState(false)
   const [submitKind, setSubmitKind] = useState<SubmitKind>('project')
 
@@ -113,6 +242,10 @@ export default function Showcase() {
   const mySubmissions = useApi<MyShowcaseSubmissions>(
     me?.authenticated ? '/showcase/my-submissions/' : null,
   )
+  useRealtimeRefresh('showcase', () => {
+    hub.refreshSilent()
+    if (me?.authenticated) mySubmissions.refreshSilent()
+  })
   const mySubs = mySubmissions.data
   const departments = useApi<DepartmentSummary[]>('/departments/')
 
@@ -277,11 +410,33 @@ export default function Showcase() {
     (mySubs?.creatives.filter((c) => c.status === 'PENDING').length ?? 0)
 
   const chipBtn = (active: boolean) =>
-    `min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold transition-all duration-200 hover:scale-[1.03] sm:text-sm ${
+    `min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors duration-150 sm:text-sm ${
       active
-        ? 'bg-uat-blue text-white shadow-sm'
-        : 'border border-line bg-card/80 text-fg backdrop-blur-sm hover:border-link/50'
+        ? 'bg-uat-blue text-white'
+        : 'border border-line bg-card text-fg hover:border-link/50'
     }`
+
+  const spotlightApps = useMemo(() => {
+    const list = projectsState
+    const featured = list.filter((p) => p.is_featured)
+    return featured.length > 0 ? featured : list.slice(0, 4)
+  }, [projectsState])
+
+  const trendingApps = useMemo(
+    () =>
+      [...projectsState].sort(
+        (a, b) => Number(b.is_featured) - Number(a.is_featured) || b.recommend_count - a.recommend_count,
+      ),
+    [projectsState],
+  )
+
+  const toolApps = useMemo(() => {
+    const tools = projectsState.filter((p) => p.category !== 'WEB')
+    return tools.length > 0 ? tools : projectsState
+  }, [projectsState])
+
+  const isFiltered = Boolean(query.trim() || categoryFilter || showAllApps)
+  const activeSpotlight = spotlightApps.length > 0 ? spotlightApps[spotlightIndex % spotlightApps.length] : null
 
   return (
     <>
@@ -294,7 +449,7 @@ export default function Showcase() {
 
       <div className="mx-auto max-w-[1360px] space-y-10 px-4 py-10 sm:px-8 sm:py-14">
         {/* Top Controls: Mode Tabs, Search, Submit Button */}
-        <section className="card p-4 sm:p-6">
+        <section data-tour="showcase-bar" className="card p-4 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="inline-flex rounded-2xl border border-line bg-canvas p-1.5">
               <button
@@ -346,6 +501,7 @@ export default function Showcase() {
 
               <button
                 type="button"
+                data-tour="showcase-submit"
                 onClick={() => {
                   setSubmitKind(activeTab === 'apps' ? 'project' : 'creative')
                   setSubmitMsg(null)
@@ -384,330 +540,416 @@ export default function Showcase() {
         {hub.loading && <SkeletonCards count={6} />}
         {hub.error && <ErrorState onRetry={hub.retry} />}
 
-        {/* TAB 1: STUDENT APP STORE (PLAY STORE INSPIRED) */}
+        {/* TAB 1: STUDENT APP STORE (MICROSOFT STORE INSPIRED CLEAN GRID) */}
         {hub.data && activeTab === 'apps' && (
-          <ScrollSection>
-            <section aria-labelledby="apps-store-heading" className="space-y-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <SectionHeading
-                  id="apps-store-heading"
-                  title="Faculty App Store"
-                  subtitle="Apps, websites, science calculators, and tools built by FBAS students. Open live or download directly."
-                  align="left"
-                />
-              </div>
+          <section aria-labelledby="apps-store-heading" className="space-y-6">
+            <h2 id="apps-store-heading" className="sr-only">
+              Faculty Student App Store
+            </h2>
 
-              <div className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-1" role="group" aria-label="Filter apps by category">
+            {/* Category filter chips */}
+            <div className="-mx-2 flex items-center gap-2 overflow-x-auto px-2 pb-1" role="group" aria-label="Filter apps by category">
+              <button
+                type="button"
+                data-tour="showcase-submit"
+                onClick={() => {
+                  setCategoryFilter('')
+                  setShowAllApps(false)
+                }}
+                className={chipBtn(categoryFilter === '' && !showAllApps)}
+              >
+                Featured Store
+              </button>
+              <button
+                type="button"
+                data-tour="showcase-submit"
+                onClick={() => {
+                  setCategoryFilter('')
+                  setShowAllApps(true)
+                }}
+                className={chipBtn(categoryFilter === '' && showAllApps)}
+              >
+                All Student Apps
+              </button>
+              {hub.data.app_categories.map((cat) => (
                 <button
+                  key={cat.value}
                   type="button"
-                  onClick={() => setCategoryFilter('')}
-                  className={chipBtn(categoryFilter === '')}
+                  onClick={() => {
+                    setCategoryFilter(cat.value)
+                    setShowAllApps(false)
+                  }}
+                  className={chipBtn(categoryFilter === cat.value)}
                 >
-                  All Categories
+                  {cat.label}
                 </button>
-                {hub.data.app_categories.map((cat) => (
-                  <button
-                    key={cat.value}
-                    type="button"
-                    onClick={() => setCategoryFilter(cat.value)}
-                    className={chipBtn(categoryFilter === cat.value)}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
+              ))}
+            </div>
 
-              {filteredProjects.length === 0 ? (
-                <EmptyState title="No approved student apps match your filter yet." />
-              ) : (
-                <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {filteredProjects.map((project, idx) => {
-                    const directDownload = project.download_file_url || project.download_url
-                    const primaryActionUrl = project.live_url || directDownload || project.source_url
-                    const techTags = project.tech_stack
-                      .split(',')
-                      .map((t) => t.trim())
-                      .filter(Boolean)
-                      .slice(0, 3)
+            {!isFiltered && activeSpotlight && (
+              <div className="space-y-3">
+                {/* Spotlight Top Carousel Strip */}
+                <div className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
+                  {/* Primary Spotlight Banner */}
+                  <div className="relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-card-border bg-[#0f172a] p-6 text-white sm:p-8">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-3.5">
+                        {activeSpotlight.icon_url ? (
+                          <img
+                            src={activeSpotlight.icon_url}
+                            alt={`${activeSpotlight.title} icon`}
+                            className="h-14 w-14 rounded-2xl border border-white/15 object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-uat-blue text-white">
+                            <Code2 size={26} aria-hidden />
+                          </span>
+                        )}
+                        <div>
+                          <span className="inline-flex items-center gap-1 rounded bg-brand-strong px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                            <Star size={10} className="fill-white" aria-hidden />
+                            Spotlight
+                          </span>
+                          <h3 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                            {activeSpotlight.title}
+                          </h3>
+                          <p className="text-xs text-white/75">
+                            {activeSpotlight.builder_name} · {activeSpotlight.category_label}
+                          </p>
+                        </div>
+                      </div>
 
-                    return (
-                      <li key={project.id} className="ui-notice-card">
-                        <div className={`ui-notice-banner min-h-[156px] ${appBannerClass(idx)}`}>
-                          {project.icon_url ? (
+                      {spotlightApps.length > 1 && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSpotlightIndex((i) => (i - 1 + spotlightApps.length) % spotlightApps.length)
+                            }
+                            aria-label="Previous spotlight app"
+                            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                          >
+                            <ChevronLeft size={16} aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSpotlightIndex((i) => (i + 1) % spotlightApps.length)}
+                            aria-label="Next spotlight app"
+                            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                          >
+                            <ChevronRight size={16} aria-hidden />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <p className="mt-4 line-clamp-2 max-w-2xl text-sm text-white/85">
+                      {activeSpotlight.tagline || activeSpotlight.description}
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProject(activeSpotlight)}
+                          className="btn-white px-5 py-2 text-xs sm:text-sm"
+                        >
+                          Open Details
+                        </button>
+                        {(activeSpotlight.live_url || activeSpotlight.download_file_url || activeSpotlight.download_url) && (
+                          <a
+                            href={
+                              activeSpotlight.live_url ||
+                              activeSpotlight.download_file_url ||
+                              activeSpotlight.download_url
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 sm:text-sm"
+                          >
+                            {activeSpotlight.live_url ? 'Launch App' : 'Download'}
+                            <ArrowUpRight size={14} aria-hidden />
+                          </a>
+                        )}
+                      </div>
+                      <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold text-white">
+                        Free
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Two Side Spotlight Promo Cards (matching reference top-right tiles) */}
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                    {spotlightApps.slice(1, 3).map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedProject(item)}
+                        className={`flex items-center justify-between gap-4 rounded-2xl border p-5 text-left transition-colors ${
+                          idx === 0
+                            ? 'border-card-border bg-card text-fg hover:border-link'
+                            : 'border-uat-blue/40 bg-uat-blue text-white hover:bg-[#144374]'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          {item.icon_url ? (
                             <img
-                              src={project.icon_url}
-                              alt={`${project.title} icon`}
-                              className="h-16 w-16 rounded-2xl object-cover shadow-md ring-2 ring-white/50"
+                              src={item.icon_url}
+                              alt=""
+                              className="h-12 w-12 shrink-0 rounded-xl border border-line object-cover"
                             />
                           ) : (
                             <span
-                              className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
-                                appBannerClass(idx) === 'ui-notice-banner--graphite'
-                                  ? 'border border-white/25 bg-white/10 text-white'
-                                  : 'bg-current/10'
+                              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+                                idx === 0 ? 'bg-canvas text-link' : 'bg-white/15 text-white'
                               }`}
                             >
-                              <Code2 size={26} aria-hidden />
+                              <Code2 size={20} aria-hidden />
                             </span>
                           )}
-                          <div>
-                            <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.2em] opacity-80">
-                              {project.category_label}
-                            </span>
-                            <h3 className="mt-1 text-xl font-black tracking-tight">{project.title}</h3>
-                          </div>
-                          {project.is_featured && (
-                            <span className="exec-pill absolute right-3 top-3 text-[11px]">
-                              <Star size={12} className="fill-white text-white" aria-hidden />
-                              Featured
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex flex-1 flex-col justify-between px-3 pb-2.5 pt-4">
-                          <div>
-                            <p className="text-xs font-semibold text-link">
-                              {project.builder_name}
-                              {project.department ? ` · ${project.department.name}` : ''}
-                              {project.student_level ? ` (${project.student_level})` : ''}
+                          <div className="min-w-0">
+                            <p className="truncate font-bold">{item.title}</p>
+                            <p className={`truncate text-xs ${idx === 0 ? 'text-fg-muted' : 'text-white/80'}`}>
+                              {item.builder_name} · {item.category_label}
                             </p>
-                            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-fg-muted">
-                              {project.tagline || project.description}
-                            </p>
-
-                            {techTags.length > 0 && (
-                              <div className="mt-3 flex flex-wrap gap-1.5">
-                                {techTags.map((tag) => (
-                                  <span key={tag} className="ui-notice-chip">
-                                    {tag}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="ui-notice-divider mt-4 flex flex-wrap items-center justify-between gap-2 pt-3">
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                disabled={recommendingId === project.id}
-                                onClick={() => handleRecommend(project)}
-                                aria-pressed={project.user_recommended}
-                                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
-                                  project.user_recommended
-                                    ? 'border-brand bg-brand-strong text-white'
-                                    : 'border-line bg-canvas text-fg-muted hover:border-link hover:text-fg'
-                                }`}
-                              >
-                                <ThumbsUp size={13} aria-hidden />
-                                Yes ({project.recommend_count})
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => setSelectedProject(project)}
-                                className="inline-flex min-h-10 items-center rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
-                              >
-                                Details
-                              </button>
-                            </div>
-
-                            {primaryActionUrl && (
-                              <a
-                                href={primaryActionUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                download={directDownload && primaryActionUrl === directDownload ? true : undefined}
-                                className="ui-notice-cta"
-                              >
-                                {directDownload && !project.live_url ? (
-                                  <>
-                                    <Download size={14} aria-hidden />
-                                    Download
-                                  </>
-                                ) : (
-                                  <>
-                                    Open App
-                                    <ArrowUpRight size={14} aria-hidden />
-                                  </>
-                                )}
-                              </a>
-                            )}
                           </div>
                         </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-          </ScrollSection>
+                        <span
+                          className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${
+                            idx === 0 ? 'border border-line bg-canvas text-fg' : 'bg-white/15 text-white'
+                          }`}
+                        >
+                          Free
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Pagination dots */}
+                {spotlightApps.length > 1 && (
+                  <div className="flex items-center justify-center gap-1.5 pt-1">
+                    {spotlightApps.map((app, idx) => (
+                      <button
+                        key={app.id}
+                        type="button"
+                        aria-label={`Spotlight ${app.title}`}
+                        onClick={() => setSpotlightIndex(idx)}
+                        className={`h-1.5 rounded-full transition-all ${
+                          spotlightIndex % spotlightApps.length === idx
+                            ? 'w-5 bg-link'
+                            : 'w-1.5 bg-fg-muted/40 hover:bg-fg-muted'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Main Side-by-Side Store Sections OR Filtered View */}
+            {filteredProjects.length === 0 ? (
+              <EmptyState title="No approved student apps match your filter yet." />
+            ) : isFiltered ? (
+              <section className="rounded-2xl border border-card-border bg-card p-5 shadow-card sm:p-6">
+                <div className="flex items-center justify-between border-b border-line pb-3.5">
+                  <h3 className="inline-flex items-center gap-1.5 text-lg font-bold text-heading sm:text-xl">
+                    {categoryFilter
+                      ? hub.data.app_categories.find((c) => c.value === categoryFilter)?.label ?? 'Filtered Apps'
+                      : 'All Student Apps'}
+                    <ChevronRight size={18} className="text-fg-muted" aria-hidden />
+                  </h3>
+                  <span className="text-xs font-semibold text-fg-muted">
+                    {filteredProjects.length} app{filteredProjects.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredProjects.map((project) => (
+                    <StoreAppTile key={project.id} project={project} onSelect={setSelectedProject} />
+                  ))}
+                </div>
+              </section>
+            ) : (
+              <div data-tour="showcase-shelves" className="grid gap-6 lg:grid-cols-2">
+                <StoreShelfPanel
+                  title="Trending student apps"
+                  items={trendingApps}
+                  onSelect={setSelectedProject}
+                  onViewAll={() => setShowAllApps(true)}
+                />
+                <StoreShelfPanel
+                  title="Science, mobile & study tools"
+                  items={toolApps}
+                  onSelect={setSelectedProject}
+                  onViewAll={() => setShowAllApps(true)}
+                />
+              </div>
+            )}
+          </section>
         )}
 
         {/* TAB 2: MEET THE CREATIVES (SOCIAL HANDLES HUB — NO SERVER VIDEOS) */}
         {hub.data && activeTab === 'creatives' && (
-          <ScrollSection>
-            <section aria-labelledby="creatives-heading" className="space-y-6">
-              <div>
-                <h2 id="creatives-heading" className="text-3xl font-bold tracking-tight text-heading sm:text-4xl">
-                  <TypewriterText text="Meet FBAS Creatives" />
-                </h2>
-                <p className="mt-1.5 max-w-2xl text-fg-muted">
-                  Connect directly with graphic designers, photographers, video editors, content creators, and fashion stylists across the Faculty via their verified social media handles.
-                </p>
-              </div>
+          <section aria-labelledby="creatives-heading" className="space-y-6">
+            <div>
+              <h2 id="creatives-heading" className="text-3xl font-bold tracking-tight text-heading sm:text-4xl">
+                Meet FBAS Creatives
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-fg-muted">
+                Connect directly with graphic designers, photographers, video editors, content creators, and fashion stylists across the Faculty via their verified social media handles.
+              </p>
+            </div>
 
-              <div className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-1" role="group" aria-label="Filter creatives by craft">
+            <div className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-1" role="group" aria-label="Filter creatives by craft">
+              <button
+                type="button"
+                onClick={() => setCraftFilter('')}
+                className={chipBtn(craftFilter === '')}
+              >
+                All Crafts
+              </button>
+              {hub.data.creative_crafts.map((cr) => (
                 <button
+                  key={cr.value}
                   type="button"
-                  onClick={() => setCraftFilter('')}
-                  className={chipBtn(craftFilter === '')}
+                  onClick={() => setCraftFilter(cr.value)}
+                  className={chipBtn(craftFilter === cr.value)}
                 >
-                  All Crafts
+                  {cr.label}
                 </button>
-                {hub.data.creative_crafts.map((cr) => (
-                  <button
-                    key={cr.value}
-                    type="button"
-                    onClick={() => setCraftFilter(cr.value)}
-                    className={chipBtn(craftFilter === cr.value)}
-                  >
-                    {cr.label}
-                  </button>
-                ))}
-              </div>
+              ))}
+            </div>
 
-              {filteredCreatives.length === 0 ? (
-                <EmptyState title="No approved creative profiles match your filter yet." />
-              ) : (
-                <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {filteredCreatives.map((person: CreativeProfile) => {
-                    const tiktokUrl = handleToUrl(person.tiktok_handle, 'tiktok')
-                    const igUrl = handleToUrl(person.instagram_handle, 'instagram')
-                    const xUrl = handleToUrl(person.x_handle, 'x')
-                    const waUrl = person.whatsapp ? toWhatsappUrl(person.whatsapp) : null
+            {filteredCreatives.length === 0 ? (
+              <EmptyState title="No approved creative profiles match your filter yet." />
+            ) : (
+              <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {filteredCreatives.map((person: CreativeProfile) => {
+                  const tiktokUrl = handleToUrl(person.tiktok_handle, 'tiktok')
+                  const igUrl = handleToUrl(person.instagram_handle, 'instagram')
+                  const xUrl = handleToUrl(person.x_handle, 'x')
+                  const waUrl = person.whatsapp ? toWhatsappUrl(person.whatsapp) : null
 
-                    return (
-                      <li key={person.id} className="exec-card p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex min-w-0 items-center gap-4">
-                            <Avatar
-                              name={person.full_name}
-                              photoUrl={person.avatar_url}
-                              zoomable
-                              subtitle={[person.brand_name, person.craft_label, person.department?.name].filter(Boolean).join(' · ')}
-                            />
-                            <div className="min-w-0">
-                              <h3 className="flex items-center gap-1.5 truncate text-lg font-bold text-success">
-                                <span className="truncate">{person.full_name}</span>
-                                <BadgeCheck size={16} className="shrink-0" aria-hidden />
-                              </h3>
-                              {person.brand_name && (
-                                <p className="truncate text-xs font-semibold text-heading">
-                                  {person.brand_name}
-                                </p>
-                              )}
-                              <p className="truncate text-xs text-fg-muted">
-                                {[person.craft_label, person.student_level, person.department?.name]
-                                  .filter(Boolean)
-                                  .join(' · ')}
+                  return (
+                    <li key={person.id} className="exec-card p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-4">
+                          <Avatar
+                            name={person.full_name}
+                            photoUrl={person.avatar_url}
+                            zoomable
+                            subtitle={[person.brand_name, person.craft_label, person.department?.name].filter(Boolean).join(' · ')}
+                          />
+                          <div className="min-w-0">
+                            <h3 className="flex items-center gap-1.5 truncate text-lg font-bold text-fg">
+                              <span className="truncate">{person.full_name}</span>
+                              <BadgeCheck size={16} className="shrink-0 text-success" aria-hidden />
+                            </h3>
+                            {person.brand_name && (
+                              <p className="truncate text-xs font-semibold text-link">
+                                {person.brand_name}
                               </p>
-                            </div>
+                            )}
+                            <p className="truncate text-xs text-fg-muted">
+                              {[person.craft_label, person.student_level, person.department?.name]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
                           </div>
+                        </div>
 
-                          {person.is_featured && (
-                            <span className="shrink-0 rounded-full bg-brand-strong/15 px-2.5 py-1 text-[11px] font-bold text-success">
-                              Featured
-                            </span>
+                        {person.is_featured && (
+                          <span className="shrink-0 rounded bg-brand-strong px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                            Featured
+                          </span>
+                        )}
+                      </div>
+
+                      {person.bio && (
+                        <p className="mt-4 rounded-xl bg-sunken px-3.5 py-3 text-sm leading-relaxed text-fg-muted">
+                          {person.bio}
+                        </p>
+                      )}
+
+                      <div className="mt-auto pt-4">
+                        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-fg-muted">
+                          Connect via Social Media
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {tiktokUrl && (
+                            <a
+                              href={tiktokUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                            >
+                              <TikTokIcon size={14} />
+                              {person.tiktok_handle}
+                            </a>
+                          )}
+                          {igUrl && (
+                            <a
+                              href={igUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                            >
+                              <Sparkles size={13} aria-hidden />
+                              IG: {person.instagram_handle.replace(/^@/, '')}
+                            </a>
+                          )}
+                          {xUrl && (
+                            <a
+                              href={xUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                            >
+                              <ExternalLink size={13} aria-hidden />
+                              X: {person.x_handle.replace(/^@/, '')}
+                            </a>
+                          )}
+                          {person.youtube_url && (
+                            <a
+                              href={person.youtube_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                            >
+                              <ArrowUpRight size={13} aria-hidden />
+                              YouTube
+                            </a>
+                          )}
+                          {person.portfolio_url && (
+                            <a
+                              href={person.portfolio_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                            >
+                              <Layers size={13} aria-hidden />
+                              Portfolio
+                            </a>
+                          )}
+                          {waUrl && (
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-strong px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#166534]"
+                            >
+                              <WhatsAppIcon size={14} />
+                              WhatsApp
+                            </a>
                           )}
                         </div>
-
-                        {person.bio && (
-                          <p className="mt-4 rounded-2xl bg-sunken px-3.5 py-3 text-sm leading-relaxed text-fg-muted">
-                            {person.bio}
-                          </p>
-                        )}
-
-                        <div className="mt-auto pt-4">
-                          <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-fg-muted">
-                            Connect via Social Media
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            {tiktokUrl && (
-                              <a
-                                href={tiktokUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
-                              >
-                                <TikTokIcon size={14} />
-                                {person.tiktok_handle}
-                              </a>
-                            )}
-                            {igUrl && (
-                              <a
-                                href={igUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
-                              >
-                                <Sparkles size={13} aria-hidden />
-                                IG: {person.instagram_handle.replace(/^@/, '')}
-                              </a>
-                            )}
-                            {xUrl && (
-                              <a
-                                href={xUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
-                              >
-                                <ExternalLink size={13} aria-hidden />
-                                X: {person.x_handle.replace(/^@/, '')}
-                              </a>
-                            )}
-                            {person.youtube_url && (
-                              <a
-                                href={person.youtube_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
-                              >
-                                <ArrowUpRight size={13} aria-hidden />
-                                YouTube
-                              </a>
-                            )}
-                            {person.portfolio_url && (
-                              <a
-                                href={person.portfolio_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-all hover:scale-[1.03] hover:border-link hover:text-link"
-                              >
-                                <Layers size={13} aria-hidden />
-                                Portfolio
-                              </a>
-                            )}
-                            {waUrl && (
-                              <a
-                                href={waUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-strong px-3.5 py-1.5 text-xs font-semibold text-white transition-all hover:scale-[1.03]"
-                              >
-                                <WhatsAppIcon size={14} />
-                                WhatsApp
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-          </ScrollSection>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
         )}
       </div>
 
@@ -851,6 +1093,7 @@ export default function Showcase() {
             <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-line bg-canvas p-1">
               <button
                 type="button"
+                data-tour="showcase-submit"
                 onClick={() => {
                   setSubmitKind('project')
                   setSubmitMsg(null)
@@ -863,6 +1106,7 @@ export default function Showcase() {
               </button>
               <button
                 type="button"
+                data-tour="showcase-submit"
                 onClick={() => {
                   setSubmitKind('creative')
                   setSubmitMsg(null)

@@ -9,7 +9,11 @@ import { WhatsAppIcon } from '../ui/SocialIcons'
  * 1. Official Faculty Group / WhatsApp Channel
  * 2. Direct Support message to the BASSA Director of Welfare
  */
-export default function FloatingWhatsAppButton() {
+export default function FloatingWhatsAppButton({
+  desktopLeftClass = 'md:left-6',
+}: {
+  desktopLeftClass?: string
+}) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -39,7 +43,7 @@ export default function FloatingWhatsAppButton() {
     : FACULTY_SOCIAL.whatsappChannelUrl
 
   return (
-    <div ref={containerRef} className="fixed bottom-20 left-4 z-[950] md:bottom-6 md:left-6">
+    <div ref={containerRef} data-tour="whatsapp-support" className={`fixed bottom-20 left-4 z-[950] transition-[left] duration-200 md:bottom-6 ${desktopLeftClass}`}>
       {open && (
         <div
           role="dialog"

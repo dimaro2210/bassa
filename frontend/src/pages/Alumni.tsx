@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
 import ImageLightbox from '../components/ui/ImageLightbox'
 import PageHero from '../components/ui/PageHero'
@@ -214,7 +215,7 @@ function AlumniSpotlightModal({
     }
   }
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={onClose}
@@ -384,7 +385,8 @@ function AlumniSpotlightModal({
         subtitle={[person.former_office || person.current_role, person.department?.name].filter(Boolean).join(' · ')}
         onClose={() => setZoomPhoto(null)}
       />
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -554,7 +556,7 @@ export default function Alumni() {
                   {/* Role & Advice quote */}
                   {person.advice && (
                     <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
-                      <Quote size={14} className="mt-0.5 shrink-0 text-uat-rose" aria-hidden />
+                      <Quote size={14} className="mt-0.5 shrink-0 text-link" aria-hidden />
                       <span>{person.advice}</span>
                     </blockquote>
                   )}

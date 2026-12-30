@@ -15,7 +15,7 @@ export default function Logo({ variant = 'light', compact = false }: LogoProps) 
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2.5" aria-label="Bassa home">
       <img
-        src="/images/bassa-logo.webp"
+        src="/images/bassa-logo.webp?v=xmas"
         alt=""
         width={48}
         height={48}

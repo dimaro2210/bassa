@@ -21,6 +21,7 @@ import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import { ApiError, apiPostForm, useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { ICON } from '../lib/icons'
+import { useRealtimeRefresh } from '../lib/realtime'
 import { usePublicationNotifications } from '../lib/usePublicationNotifications'
 import type {
   PublicationListResponse,
@@ -67,7 +68,8 @@ export default function Publications() {
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [localAdded, setLocalAdded] = useState<PublicPublication[]>([])
 
-  const { data, error, loading, retry } = useApi<PublicationListResponse>('/publications/')
+  const { data, error, loading, retry, refreshSilent } = useApi<PublicationListResponse>('/publications/')
+  useRealtimeRefresh('publication', refreshSilent)
 
   useEffect(() => {
     if (data && data.results.length > 0) {

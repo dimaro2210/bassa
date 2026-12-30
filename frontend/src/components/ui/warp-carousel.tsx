@@ -692,28 +692,11 @@ vec4 scene(vec2 ps, float fx, float fy, int base){
 }
 
 vec4 glowAt(vec2 pu, float halfH, int base){
-  vec4 sum = vec4(0.0);
-  float gH = min(halfH, 288.0);
-  float dy = min(abs((gH - 11.0) - pu.y), abs(pu.y + (gH - 12.0)));
-  if (dy > 40.0) return sum;
-  for (int i = 0; i < 4; i++){
-    vec3 sh = uGlowShape[base + i];
-    if (sh.z <= 0.0) continue;
-    float E = exp(-pow(abs(pu.x - sh.x) / sh.y, 4.0));
-    if (E < 0.002) continue;
-    float v = exp(-pow(dy / (18.5 * (0.45 + 0.55 * sqrt(E))), 3.0));
-    float w = sh.z * E * v;
-    sum += vec4(uGlowCol[base + i] * w, w);
-  }
-  return sum;
+  return vec4(0.0);
 }
 
 vec3 stage(vec2 pu, float halfH, int base){
-  vec4 g = glowAt(pu, halfH, base);
-  if (g.a <= 0.0) return uBg;
-  float I = clamp(g.a, 0.0, 1.0);
-  vec3 drop = uBg - g.rgb / g.a;
-  return uBg - drop * pow(vec3(I), vec3(0.8, 1.6, 1.0));
+  return uBg;
 }
 
 vec3 render(vec2 pu, float halfH, int base){

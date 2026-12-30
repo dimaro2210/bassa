@@ -4,14 +4,19 @@ Student Voice business rules (blueprint 6.2 to 6.4).
 import re
 import secrets
 from datetime import timedelta
+from pathlib import Path
 
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
+from django.utils.text import slugify
 
 from accounts.roles import MODERATOR
 from audit.models import record
+from blog.models import BlogCategory, BlogPost
+from content.workflow import ContentStatus
 
 from .models import OPEN_STATUSES, FeedbackSubmission, Status
 
@@ -54,25 +59,90 @@ def target_hours(category: str) -> int:
     return settings.FEEDBACK_TARGET_HOURS.get(category, 120)
 
 
+def _derive_post_title(explicit_title: str, message: str, category_label: str, author_display: str) -> str:
+    clean = explicit_title.strip()
+    if clean:
+        return clean[:160]
+    first_line = next((line.strip() for line in message.splitlines() if line.strip()), "")
+    if first_line:
+        if len(first_line) <= 95:
+            return first_line
+        return f"{first_line[:92].rstrip()}..."
+    return f"{category_label} by {author_display}"[:160]
+
+
 @transaction.atomic
 def submit(category: str, message: str, is_anonymous: bool, contact_name: str = "",
-           contact_email: str = "", reference: str = "", user=None) -> FeedbackSubmission:
+           contact_email: str = "", reference: str = "", user=None,
+           title: str = "", image=None, share_to_blog: bool = False) -> FeedbackSubmission:
     now = timezone.now()
     if is_anonymous:
         # Store nothing that identifies the student.
         contact_name, contact_email, user = "", "", None
-    return FeedbackSubmission.objects.create(
-        tracking_id=new_tracking_id(),
+    auth_user = user if getattr(user, "is_authenticated", False) else None
+    tracking_id = new_tracking_id()
+
+    img_bytes = None
+    img_name = ""
+    if image is not None:
+        if hasattr(image, "seek"):
+            image.seek(0)
+        img_bytes = image.read()
+        img_name = Path(getattr(image, "name", "photo.jpg") or "photo.jpg").name
+
+    submission = FeedbackSubmission.objects.create(
+        tracking_id=tracking_id,
         category=category,
         message=message.strip(),
         reference=reference.strip()[:40],
         is_anonymous=is_anonymous,
         contact_name=contact_name.strip(),
         contact_email=contact_email.strip(),
-        submitter=user if getattr(user, "is_authenticated", False) else None,
+        submitter=auth_user,
+        share_to_blog=bool(share_to_blog),
         created_at=now,
         response_due_by=now + timedelta(hours=target_hours(category)),
     )
+    if img_bytes is not None:
+        submission.image.save(f"{tracking_id.lower()}-{img_name}", ContentFile(img_bytes), save=True)
+
+    if share_to_blog:
+        cat_obj, _ = BlogCategory.objects.get_or_create(
+            slug="campus-voices",
+            defaults={"name": "Campus Voices", "display_order": 5},
+        )
+        author_display = (
+            "Anonymous Student"
+            if is_anonymous
+            else (
+                contact_name.strip()
+                or (auth_user.get_full_name() or auth_user.get_username() if auth_user else "BASSA Student")
+            )
+        )
+        post_title = _derive_post_title(title, message, submission.get_category_display(), author_display)
+        base_slug = slugify(post_title)[:120] or "campus-voice"
+        post_slug = f"{base_slug}-{tracking_id.lower()}"
+        clean_msg = message.strip()
+        excerpt = clean_msg if len(clean_msg) <= 260 else f"{clean_msg[:257].rstrip()}..."
+        post = BlogPost.objects.create(
+            title=post_title,
+            slug=post_slug,
+            excerpt=excerpt,
+            body=clean_msg,
+            category=cat_obj,
+            author=auth_user,
+            author_display=author_display[:120],
+            cover_alt=f"Photo shared by {author_display}"[:250] if img_bytes is not None else "",
+            status=ContentStatus.PUBLISHED,
+            published_at=now,
+            is_sample=False,
+        )
+        if img_bytes is not None:
+            post.cover_image.save(f"voice-{tracking_id.lower()}-{img_name}", ContentFile(img_bytes), save=True)
+        submission.blog_post = post
+        submission.save(update_fields=["blog_post"])
+
+    return submission
 
 
 def find_by_tracking_id(text: str) -> FeedbackSubmission | None:

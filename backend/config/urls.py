@@ -6,6 +6,10 @@ from django.http import FileResponse, Http404
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+from .realtime import ensure_realtime_signals, realtime_stream
+
+ensure_realtime_signals()
+
 admin.site.site_header = "Bassa administration"
 admin.site.site_title = "Bassa admin"
 admin.site.index_title = "Manage faculty content"
@@ -49,6 +53,7 @@ urlpatterns = [
     path("api/blog/", include("blog.urls")),
     path("api/privacy/", include("privacy.urls")),
     path("api/publications/", include("publications.urls")),
+    path("api/realtime/stream/", realtime_stream, name="realtime-stream"),
     path("api/showcase/", include("showcase.urls")),
     # Serve uploaded/seeded media files cleanly across local dev and Render.
     re_path(r"^media/(?P<path>.*)$", serve_media),

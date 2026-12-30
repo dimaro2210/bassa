@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiGet } from './api'
+import { useRealtimePublication } from './realtime'
 import type { PublicationNotificationsResponse, PublicPublication } from './types'
 import { NotificationsContext } from './usePublicationNotifications'
 import type { NotificationsContextValue } from './usePublicationNotifications'
 
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
 const LAST_READ_KEY = 'bassa:pub-last-read-id'
 
 function readLastReadId(): number {
@@ -76,26 +76,23 @@ export function PublicationNotificationsProvider({ children }: { children: React
     [showToastFor],
   )
 
+  useRealtimePublication(
+    useCallback(
+      (pub: PublicPublication) => {
+        mergeIncoming(pub, true)
+      },
+      [mergeIncoming],
+    ),
+  )
+
   useEffect(() => {
     const controller = new AbortController()
-    let source: EventSource | null = null
 
     apiGet<PublicationNotificationsResponse>('/publications/notifications/', controller.signal)
       .then((res) => {
         if (controller.signal.aborted) return
         setItems(res.items)
         latestIdRef.current = res.latest_id
-
-        const streamUrl = `${API_BASE}/publications/stream/?since_id=${res.latest_id}`
-        source = new EventSource(streamUrl, { withCredentials: true })
-        source.addEventListener('publication', (event) => {
-          try {
-            const pub = JSON.parse((event as MessageEvent).data) as PublicPublication
-            mergeIncoming(pub, true)
-          } catch {
-            // Ignore malformed SSE payload.
-          }
-        })
       })
       .catch(() => {
         // Keep app resilient if backend is temporarily unreachable or aborted.
@@ -103,10 +100,9 @@ export function PublicationNotificationsProvider({ children }: { children: React
 
     return () => {
       controller.abort()
-      source?.close()
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
     }
-  }, [mergeIncoming])
+  }, [])
 
   const unreadCount = useMemo(
     () => items.filter((item) => item.id > lastReadId).length,

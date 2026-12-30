@@ -5,8 +5,11 @@ from .models import Category, FeedbackSubmission
 
 class SubmitSerializer(serializers.Serializer):
     category = serializers.ChoiceField(choices=Category.choices)
+    title = serializers.CharField(max_length=160, required=False, allow_blank=True, default="")
     message = serializers.CharField(min_length=10, max_length=2000, trim_whitespace=True)
     is_anonymous = serializers.BooleanField(default=True)
+    share_to_blog = serializers.BooleanField(required=False, default=False)
+    image = serializers.ImageField(required=False, allow_null=True)
     contact_name = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
     contact_email = serializers.EmailField(required=False, allow_blank=True, default="")
     reference = serializers.RegexField(r"^[a-z0-9-]{0,40}$", required=False, allow_blank=True, default="")
@@ -14,6 +17,11 @@ class SubmitSerializer(serializers.Serializer):
     website = serializers.CharField(required=False, allow_blank=True, default="")
 
     default_error_messages = {"spam": "Your message could not be sent."}
+
+    def validate_image(self, value):
+        if value and value.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError("Picture must be 5 MB or smaller.")
+        return value
 
     def validate_message(self, value):
         if len(value.strip()) < 10:

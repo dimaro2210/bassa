@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, MessageSquarePlus } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero'
 import PostCard from '../components/ui/PostCard'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import { useApi } from '../lib/api'
 import { ICON } from '../lib/icons'
+import { useRealtimeRefresh } from '../lib/realtime'
 import type { PostPage } from '../lib/types'
 
 /** S19: blog list with category chips and pagination. */
@@ -16,7 +17,8 @@ export default function Blog() {
   const apiParams = new URLSearchParams()
   if (category) apiParams.set('category', category)
   if (page > 1) apiParams.set('page', String(page))
-  const { data, error, loading, retry } = useApi<PostPage>(`/blog/?${apiParams.toString()}`)
+  const { data, error, loading, retry, refreshSilent } = useApi<PostPage>(`/blog/?${apiParams.toString()}`)
+  useRealtimeRefresh('blog', refreshSilent)
 
   function update(next: { category?: string; page?: number }) {
     const updated = new URLSearchParams(params)
@@ -40,7 +42,19 @@ export default function Blog() {
 
   return (
     <>
-      <PageHero title="Blog" subtitle="News, events and stories from BASSA." image="/images/newds.webp" crumbs={[{ label: 'Blog' }]} />
+      <PageHero
+        title="Campus Blog"
+        subtitle="Community posts from students alongside Faculty news, events, and stories."
+        image="/images/newds.webp"
+        crumbs={[{ label: 'Blog' }]}
+      >
+        <div className="mt-5">
+          <Link to="/voice" className="btn-white px-5 py-2.5 text-sm">
+            <MessageSquarePlus size={16} aria-hidden />
+            Share a Post or Picture
+          </Link>
+        </div>
+      </PageHero>
 
       <section className="bg-sunken px-4 py-10 sm:px-8 sm:py-14">
         <div className="mx-auto max-w-[1400px]">

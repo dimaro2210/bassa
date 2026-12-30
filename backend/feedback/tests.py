@@ -218,3 +218,60 @@ class OverdueTests(TestCase):
         submission.status = Status.RESPONDED
         submission.save()
         self.assertEqual(services.notify_overdue(now=timezone.now() + timedelta(days=30)), 0)
+
+
+class FeedbackPrivateMediaTests(TestCase):
+    def test_feedback_image_is_private_to_submitter_and_alert_admins(self):
+        import shutil
+        import tempfile
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from accounts.roles import ALERT_ADMIN
+
+        tmp_dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp_dir, True)
+        User = get_user_model()
+        owner = User.objects.create_user("voice-owner", "vo@example.com", "pw-123456!")
+        stranger = User.objects.create_user("voice-other", "str@example.com", "pw-123456!")
+        alert_admin = User.objects.create_user("voice-alert", "va@example.com", "pw-123456!", is_staff=True)
+        alert_admin.groups.add(Group.objects.get_or_create(name=ALERT_ADMIN)[0])
+
+        buf = BytesIO()
+        Image.new("RGB", (20, 20), color=(20, 80, 120)).save(buf, format="PNG")
+        pic = SimpleUploadedFile("evidence.png", buf.getvalue(), content_type="image/png")
+
+        with override_settings(MEDIA_ROOT=tmp_dir):
+            owner_client = APIClient()
+            owner_client.force_login(owner)
+            res = owner_client.post(
+                "/api/feedback/",
+                {
+                    "category": "COMPLAINT",
+                    "message": "Private complaint attachment that must stay restricted.",
+                    "is_anonymous": "false",
+                    "image": pic,
+                },
+                format="multipart",
+            )
+            self.assertEqual(res.status_code, 201)
+            submission = FeedbackSubmission.objects.get(tracking_id=res.json()["tracking_id"])
+            img_url = submission.image.url
+
+            anon = APIClient()
+            self.assertEqual(anon.get(img_url).status_code, 403)
+
+            stranger_client = APIClient()
+            stranger_client.force_login(stranger)
+            self.assertEqual(stranger_client.get(img_url).status_code, 403)
+
+            owner_resp = owner_client.get(img_url)
+            self.assertEqual(owner_resp.status_code, 200)
+            owner_resp.close()
+
+            alert_client = APIClient()
+            alert_client.force_login(alert_admin)
+            alert_resp = alert_client.get(img_url)
+            self.assertEqual(alert_resp.status_code, 200)
+            alert_resp.close()

@@ -10,6 +10,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
 
+from config.storage import get_private_media_storage
+
 
 DEFAULT_ELECTORAL_RULES = (
     "1. Applicants must be bonafide full-time students of the Faculty of Basic & Applied Sciences.\n"
@@ -200,11 +202,13 @@ class CandidateApplication(models.Model):
     photo = models.ImageField(upload_to="elections/candidates/", blank=True)
     supporting_document = models.FileField(
         upload_to="elections/documents/",
+        storage=get_private_media_storage,
         blank=True,
         help_text="Academic clearance, result slip, or student ID.",
     )
     testimonial = models.FileField(
         upload_to="elections/testimonials/",
+        storage=get_private_media_storage,
         blank=True,
         help_text="HOD or academic adviser character testimonial.",
     )
@@ -214,7 +218,7 @@ class CandidateApplication(models.Model):
     payment_reference = models.CharField(max_length=100, unique=True, blank=True)
     amount_naira = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS, default="PENDING")
-    payment_receipt = models.FileField(upload_to="elections/receipts/", blank=True)
+    payment_receipt = models.FileField(upload_to="elections/receipts/", storage=get_private_media_storage, blank=True)
     paid_to_account = models.CharField(max_length=250, blank=True)
 
     screening_status = models.CharField(max_length=20, choices=SCREENING_STATUS, default="PENDING")

@@ -1,7 +1,6 @@
-import os
-
 from rest_framework import serializers
 
+from config.uploads import validate_uploaded_file
 from faculty.models import Department
 from faculty.serializers import consented_photo_url
 
@@ -106,17 +105,25 @@ class ProjectSubmitSerializer(serializers.Serializer):
         dept_slug = attrs.pop("department_slug", "").strip()
         attrs["department"] = Department.objects.filter(slug=dept_slug).first() if dept_slug else None
         icon = attrs.get("icon")
-        if icon and icon.size > 5 * 1024 * 1024:
-            raise serializers.ValidationError({"icon": "App icon image must be 5 MB or less."})
+        if icon:
+            err = validate_uploaded_file(
+                icon,
+                label="App icon",
+                allowed_extensions={".jpg", ".jpeg", ".png", ".webp", ".gif"},
+                max_bytes=5 * 1024 * 1024,
+            )
+            if err:
+                raise serializers.ValidationError({"icon": err})
         pkg = attrs.get("download_file")
         if pkg:
-            ext = os.path.splitext(pkg.name)[1].lower()
-            if ext not in ALLOWED_PACKAGE_EXTENSIONS:
-                raise serializers.ValidationError(
-                    {"download_file": "Download file must be an APK, AAB, ZIP, RAR, 7Z or PDF file."}
-                )
-            if pkg.size > 15 * 1024 * 1024:
-                raise serializers.ValidationError({"download_file": "Download file must be 15 MB or less."})
+            err = validate_uploaded_file(
+                pkg,
+                label="Download file",
+                allowed_extensions=ALLOWED_PACKAGE_EXTENSIONS,
+                max_bytes=15 * 1024 * 1024,
+            )
+            if err:
+                raise serializers.ValidationError({"download_file": err})
         return attrs
 
 

@@ -1,7 +1,9 @@
 """Software Admin endpoints to create, update, reset, and manage branch admins."""
+import logging
 import secrets
 import string
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -26,6 +28,8 @@ from accounts.roles import (
 from audit.models import record
 
 from .permissions import IsSoftwareAdmin
+
+logger = logging.getLogger(__name__)
 
 BRANCH_GROUP_MAP = {
     "CREATIVE_ADMIN": CREATIVE_ADMIN,
@@ -83,7 +87,9 @@ def _serialize_admin(user) -> dict:
     }
 
 
-def _send_temp_login_email(email: str, full_name: str, branch_label: str, username: str, temp_password: str, is_reset: bool):
+def _send_temp_login_email(
+    email: str, full_name: str, branch_label: str, username: str, temp_password: str, is_reset: bool
+) -> tuple[bool, str | None]:
     subject = (
         f"BASSA Control Center: Temporary Password Reset ({branch_label})"
         if is_reset
@@ -99,7 +105,23 @@ def _send_temp_login_email(email: str, full_name: str, branch_label: str, userna
         f"Temporary Password: {temp_password}\n\n"
         f"On your first sign-in, you will be prompted to create your own permanent password and login username.\n"
     )
-    send_mail(subject=subject, message=message, from_email=None, recipient_list=[email], fail_silently=True)
+    try:
+        sent = send_mail(subject=subject, message=message, from_email=None, recipient_list=[email], fail_silently=False)
+        if sent < 1:
+            return False, "Email backend did not accept recipient."
+        return True, None
+    except Exception:
+        logger.exception("Failed to send admin temporary credential email to %s", email)
+        return False, "SMTP delivery failed; verify EMAIL_HOST and credentials in server settings."
+
+
+def _should_return_temp_password(email_sent: bool) -> bool:
+    """
+    Never expose plaintext passwords over HTTP once production SMTP succeeded.
+    Expose only in local/console mode (or as an emergency fallback if SMTP failed).
+    """
+    smtp_active = bool(getattr(settings, "EMAIL_HOST", "")) and not settings.DEBUG
+    return (not smtp_active) or (not email_sent)
 
 
 @api_view(["GET", "POST"])
@@ -174,7 +196,7 @@ def manage_admins(request):
             after={"email": email, "branch": branch, "is_superuser": user.is_superuser},
         )
 
-    _send_temp_login_email(
+    email_sent, email_error = _send_temp_login_email(
         email=email,
         full_name=full_name,
         branch_label=branch_title or BRANCH_DEFAULT_TITLES[branch],
@@ -184,7 +206,11 @@ def manage_admins(request):
     )
 
     payload = _serialize_admin(user)
-    payload["temporary_password"] = temp_password
+    payload["email_sent"] = email_sent
+    if email_error:
+        payload["email_error"] = email_error
+    if _should_return_temp_password(email_sent):
+        payload["temporary_password"] = temp_password
     return Response(payload, status=status.HTTP_201_CREATED)
 
 
@@ -276,8 +302,10 @@ def manage_admin_detail(request, pk: int):
         }
         record(request.user, "ADMIN_ACCOUNT_UPDATED", target, before=before, after=after)
 
+    email_sent = False
+    email_error = None
     if temp_password and target.email:
-        _send_temp_login_email(
+        email_sent, email_error = _send_temp_login_email(
             email=target.email,
             full_name=target.get_full_name() or target.username,
             branch_label=meta.branch_title or BRANCH_DEFAULT_TITLES.get(_primary_branch_code(target), "Admin"),
@@ -288,5 +316,9 @@ def manage_admin_detail(request, pk: int):
 
     payload = _serialize_admin(target)
     if temp_password:
-        payload["temporary_password"] = temp_password
+        payload["email_sent"] = email_sent
+        if email_error:
+            payload["email_error"] = email_error
+        if _should_return_temp_password(email_sent):
+            payload["temporary_password"] = temp_password
     return Response(payload)

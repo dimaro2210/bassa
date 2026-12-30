@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
 from accounts.models import StudentProfile
+from config.uploads import validate_uploaded_file
 from faculty.models import Department
 
 from .models import CandidateApplication, Election, ElectionConfig, ElectoralPosition, Vote
@@ -41,14 +42,12 @@ class ElectionActionThrottle(SimpleRateThrottle):
 
 
 def _validate_upload(uploaded_file, label: str) -> str | None:
-    if uploaded_file is None:
-        return None
-    if uploaded_file.size > MAX_UPLOAD_BYTES:
-        return f"{label} must be 5 MB or smaller."
-    ext = os.path.splitext(uploaded_file.name)[1].lower()
-    if ext not in ALLOWED_UPLOAD_EXTENSIONS:
-        return f"{label} must be a PDF, JPG, PNG, or WebP file."
-    return None
+    return validate_uploaded_file(
+        uploaded_file,
+        label=label,
+        allowed_extensions=ALLOWED_UPLOAD_EXTENSIONS,
+        max_bytes=MAX_UPLOAD_BYTES,
+    )
 
 
 def _annotated_election_detail(slug: str, user) -> Election | None:

@@ -25,6 +25,7 @@ from rest_framework.throttling import SimpleRateThrottle
 
 from audit.models import record
 from blog.models import BlogPost
+from config.uploads import validate_uploaded_file
 from elections.models import CandidateApplication, Vote
 from faculty.models import Department
 from feedback.models import FeedbackSubmission
@@ -403,15 +404,27 @@ def profile_view(request):
         uprofile.whatsapp = str(data.get("whatsapp", "")).strip()[:30]
     if "avatar" in request.FILES:
         avatar_file = request.FILES["avatar"]
-        if avatar_file.size > 5 * 1024 * 1024:
-            return Response({"detail": "Profile photo must be 5 MB or smaller."}, status=400)
+        err = validate_uploaded_file(
+            avatar_file,
+            label="Profile photo",
+            allowed_extensions={".jpg", ".jpeg", ".png", ".webp", ".gif"},
+            max_bytes=5 * 1024 * 1024,
+        )
+        if err:
+            return Response({"detail": err}, status=400)
         uprofile.avatar = avatar_file
     elif data.get("remove_avatar") in (True, "true", "1"):
         uprofile.avatar = ""
     if "cover_image" in request.FILES:
         cover_file = request.FILES["cover_image"]
-        if cover_file.size > 8 * 1024 * 1024:
-            return Response({"detail": "Background cover image must be 8 MB or smaller."}, status=400)
+        err = validate_uploaded_file(
+            cover_file,
+            label="Background cover image",
+            allowed_extensions={".jpg", ".jpeg", ".png", ".webp", ".gif"},
+            max_bytes=8 * 1024 * 1024,
+        )
+        if err:
+            return Response({"detail": err}, status=400)
         uprofile.cover_image = cover_file
     elif data.get("remove_cover") in (True, "true", "1"):
         uprofile.cover_image = ""

@@ -1,6 +1,8 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from config.uploads import validate_uploaded_file
+
 from .models import MediaKind, PublicPublication, PublisherType
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -67,19 +69,25 @@ class PublicationUploadSerializer(serializers.Serializer):
         if kind == MediaKind.IMAGE:
             if not image:
                 raise serializers.ValidationError({"image": "Select a poster or image file to upload."})
-            if image.size > MAX_IMAGE_BYTES:
-                raise serializers.ValidationError({"image": "Image file must be 10 MB or smaller."})
-            ext = "." + image.name.rsplit(".", 1)[-1].lower() if "." in image.name else ""
-            if ext not in ALLOWED_IMAGE_EXTS:
-                raise serializers.ValidationError({"image": "Supported image formats: JPG, PNG, WebP, or GIF."})
+            err = validate_uploaded_file(
+                image,
+                label="Image",
+                allowed_extensions=ALLOWED_IMAGE_EXTS,
+                max_bytes=MAX_IMAGE_BYTES,
+            )
+            if err:
+                raise serializers.ValidationError({"image": err})
         elif kind == MediaKind.VIDEO:
             if not video:
                 raise serializers.ValidationError({"video": "Select a video file to upload."})
-            if video.size > MAX_VIDEO_BYTES:
-                raise serializers.ValidationError({"video": "Video file must be 50 MB or smaller."})
-            ext = "." + video.name.rsplit(".", 1)[-1].lower() if "." in video.name else ""
-            if ext not in ALLOWED_VIDEO_EXTS:
-                raise serializers.ValidationError({"video": "Supported video formats: MP4, WebM, MOV, or M4V."})
+            err = validate_uploaded_file(
+                video,
+                label="Video",
+                allowed_extensions=ALLOWED_VIDEO_EXTS,
+                max_bytes=MAX_VIDEO_BYTES,
+            )
+            if err:
+                raise serializers.ValidationError({"video": err})
         else:
             raise DjangoValidationError("Invalid media kind.")
         return data

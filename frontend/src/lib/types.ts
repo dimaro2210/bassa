@@ -405,6 +405,8 @@ export interface AdminAccountRecord {
   temp_password_issued_at: string | null
   last_login: string | null
   date_joined: string
+  email_sent?: boolean
+  email_error?: string | null
   temporary_password?: string
 }
 

@@ -75,7 +75,14 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
   const [branchTitle, setBranchTitle] = useState('')
   const [creatingAdmin, setCreatingAdmin] = useState(false)
   const [adminError, setAdminError] = useState<string | null>(null)
-  const [issuedCreds, setIssuedCreds] = useState<{ email: string; username: string; temp: string; branch: string } | null>(null)
+  const [issuedCreds, setIssuedCreds] = useState<{
+    email: string
+    username: string
+    temp?: string
+    branch: string
+    emailSent?: boolean
+    emailError?: string | null
+  } | null>(null)
   const [copiedCreds, setCopiedCreds] = useState(false)
 
   // Public info upload form
@@ -106,12 +113,14 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
         branch,
         branch_title: branchTitle.trim(),
       })
-      if (created?.temporary_password) {
+      if (created) {
         setIssuedCreds({
           email: created.email,
           username: created.username,
           temp: created.temporary_password,
           branch: created.branch_title || created.branch_label,
+          emailSent: created.email_sent,
+          emailError: created.email_error,
         })
       }
       setEmail('')
@@ -140,12 +149,14 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
 
   async function resetTempPassword(row: AdminAccountRecord) {
     const res = await apiPatch<AdminAccountRecord>(`/control/admins/${row.id}/`, { reset_password: true })
-    if (res?.temporary_password) {
+    if (res) {
       setIssuedCreds({
         email: res.email,
         username: res.username,
         temp: res.temporary_password,
         branch: res.branch_title || res.branch_label,
+        emailSent: res.email_sent,
+        emailError: res.email_error,
       })
     }
     admins.retry()
@@ -263,20 +274,34 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
             <div role="status" className="card space-y-3 border-2 border-brand-strong p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="eyebrow">Temporary Login Generated (Shown Once)</p>
+                  <p className="eyebrow">
+                    {issuedCreds.temp ? 'Temporary Login Generated (Shown Once)' : 'Temporary Login Dispatched via Email'}
+                  </p>
                   <h4 className="text-lg font-bold text-heading">{issuedCreds.branch}</h4>
                 </div>
-                <button type="button" onClick={copyIssuedCreds} className="btn-outline px-4 py-2 text-xs">
-                  {copiedCreds ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-                  {copiedCreds ? 'Copied Credentials' : 'Copy Temporary Login'}
-                </button>
+                {issuedCreds.temp && (
+                  <button type="button" onClick={copyIssuedCreds} className="btn-outline px-4 py-2 text-xs">
+                    {copiedCreds ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+                    {copiedCreds ? 'Copied Credentials' : 'Copy Temporary Login'}
+                  </button>
+                )}
               </div>
               <p className="text-sm">
-                Email: <strong className="font-mono">{issuedCreds.email}</strong> · Temporary Password:{' '}
-                <strong className="select-all rounded bg-canvas px-2 py-0.5 font-mono">{issuedCreds.temp}</strong>
+                Email: <strong className="font-mono">{issuedCreds.email}</strong>
+                {issuedCreds.temp ? (
+                  <>
+                    {' '}· Temporary Password:{' '}
+                    <strong className="select-all rounded bg-canvas px-2 py-0.5 font-mono">{issuedCreds.temp}</strong>
+                  </>
+                ) : null}
               </p>
+              {issuedCreds.emailError && (
+                <p className="text-xs font-semibold text-signal">{issuedCreds.emailError}</p>
+              )}
               <p className="text-xs text-fg-muted">
-                An email notice was also sent. On first sign-in, this admin will be required to set their own permanent password and username.
+                {issuedCreds.emailSent
+                  ? 'A secure invitation email was sent. On first sign-in, this admin will be required to set their own permanent password and username.'
+                  : 'Deliver this one-time password securely. On first sign-in, this admin will be required to set their own permanent password and username.'}
               </p>
             </div>
           )}

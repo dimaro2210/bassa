@@ -13,7 +13,10 @@ _publication_condition = threading.Condition()
 
 
 def notify_publication_created() -> None:
-    """Wake all waiting SSE notification streams in this process."""
+    """Wake all waiting SSE notification streams locally and across Redis."""
+    from config.realtime import notify_realtime
+
+    notify_realtime()
     with _publication_condition:
         _publication_condition.notify_all()
 

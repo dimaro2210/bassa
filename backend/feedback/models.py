@@ -9,6 +9,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from config.storage import get_private_media_storage
+
 
 class Category(models.TextChoices):
     IDEA = "IDEA", "Idea"
@@ -41,7 +43,7 @@ class FeedbackSubmission(models.Model):
     submitter = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
-    image = models.ImageField(upload_to="feedback/", blank=True)
+    image = models.ImageField(upload_to="feedback/", storage=get_private_media_storage, blank=True)
     share_to_blog = models.BooleanField(default=False)
     blog_post = models.OneToOneField(
         "blog.BlogPost",

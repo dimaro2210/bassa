@@ -2,9 +2,16 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib import admin
-from django.http import FileResponse, Http404
+from django.core.files.storage import storages
+from django.db.models import Q
+from django.http import FileResponse, Http404, HttpResponseForbidden
+from django.shortcuts import redirect
 from django.urls import include, path, re_path
 from django.views.static import serve
+
+from accounts.roles import admin_branches_for
+from elections.models import CandidateApplication
+from feedback.models import FeedbackSubmission
 
 from .realtime import ensure_realtime_signals, realtime_stream
 
@@ -23,13 +30,55 @@ INLINE_MEDIA_EXTENSIONS = {
     ".mp4", ".webm", ".mov", ".mp3", ".ogg", ".pdf",
 }
 
+PRIVATE_ELECTORAL_PREFIXES = (
+    "elections/documents/",
+    "elections/testimonials/",
+    "elections/receipts/",
+)
+PRIVATE_FEEDBACK_PREFIX = "feedback/"
+
+
+def _can_access_private_media(user, clean_path: str) -> bool:
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if user.is_superuser:
+        return True
+    branches = set(admin_branches_for(user))
+    if clean_path.startswith(PRIVATE_ELECTORAL_PREFIXES):
+        if "electoral" in branches:
+            return True
+        return CandidateApplication.objects.filter(applicant=user).filter(
+            Q(supporting_document=clean_path)
+            | Q(testimonial=clean_path)
+            | Q(payment_receipt=clean_path)
+        ).exists()
+    if clean_path.startswith(PRIVATE_FEEDBACK_PREFIX):
+        if "alert" in branches:
+            return True
+        return FeedbackSubmission.objects.filter(submitter=user, image=clean_path).exists()
+    return True
+
 
 def serve_media(request, path):
-    response = serve(request, path, document_root=settings.MEDIA_ROOT)
-    if Path(path).suffix.lower() not in INLINE_MEDIA_EXTENSIONS:
+    clean_path = Path(path).as_posix().lstrip("/")
+    if ".." in Path(clean_path).parts:
+        raise Http404("Invalid media path.")
+
+    is_private = clean_path.startswith(PRIVATE_ELECTORAL_PREFIXES) or clean_path.startswith(PRIVATE_FEEDBACK_PREFIX)
+    if is_private and not _can_access_private_media(request.user, clean_path):
+        return HttpResponseForbidden("Authentication and authorization required to access this document.")
+
+    if getattr(settings, "S3_MEDIA_ENABLED", False):
+        backend = storages["private_media"] if is_private else storages["default"]
+        return redirect(backend.url(clean_path))
+
+    response = serve(request, clean_path, document_root=settings.MEDIA_ROOT)
+    if Path(clean_path).suffix.lower() not in INLINE_MEDIA_EXTENSIONS:
         response["Content-Type"] = "application/octet-stream"
-        response["Content-Disposition"] = f'attachment; filename="{Path(path).name}"'
+        response["Content-Disposition"] = f'attachment; filename="{Path(clean_path).name}"'
     response["X-Content-Type-Options"] = "nosniff"
+    if is_private:
+        response["Cache-Control"] = "private, no-store"
     return response
 
 

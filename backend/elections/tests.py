@@ -120,6 +120,62 @@ class ElectionWorkflowTests(TestCase):
         )
         self.assertEqual(vote2.status_code, 409)
 
+        # Private media gating: anonymous user and unrelated student are forbidden from reading candidate docs/receipts
+        doc_url = app.supporting_document.url
+        receipt_url = app.payment_receipt.url
+        anon = APIClient()
+        self.assertEqual(anon.get(doc_url).status_code, 403)
+        self.assertEqual(anon.get(receipt_url).status_code, 403)
+
+        other_student = get_user_model().objects.create_user("other-stu", "other@bassa.uat.com", "pw")
+        other_client = APIClient()
+        other_client.force_login(other_student)
+        self.assertEqual(other_client.get(doc_url).status_code, 403)
+
+        # Applicant owner and Electoral Admin CAN retrieve them
+        self.client.force_login(self.student_user)
+        owner_resp = self.client.get(doc_url)
+        self.assertEqual(owner_resp.status_code, 200)
+        owner_resp.close()
+
+        from django.contrib.auth.models import Group
+        from accounts.roles import ELECTORAL_ADMIN
+
+        electoral_user = get_user_model().objects.create_user("el-chair", "chair@bassa.uat.com", "pw", is_staff=True)
+        electoral_user.groups.add(Group.objects.get_or_create(name=ELECTORAL_ADMIN)[0])
+        el_client = APIClient()
+        el_client.force_login(electoral_user)
+        el_doc = el_client.get(doc_url)
+        self.assertEqual(el_doc.status_code, 200)
+        el_doc.close()
+
+    def test_spoofed_magic_bytes_rejected_on_nomination_upload(self):
+        self.client.force_authenticate(user=self.student_user)
+        president_pos = ElectoralPosition.objects.filter(
+            election__election_type="FACULTY", title="President"
+        ).first()
+        fake_pdf = SimpleUploadedFile("fake.pdf", b"<html><script>evil()</script></html>", content_type="application/pdf")
+        testimonial = SimpleUploadedFile("testimonial.pdf", b"%PDF-1.4\ntest", content_type="application/pdf")
+        res = self.client.post(
+            "/api/elections/applications/",
+            {
+                "position": president_pos.id,
+                "full_name": "Ebi Tari",
+                "matric_number": "UAT/CSC/2023/002",
+                "student_class": "400L",
+                "cgpa": "4.20",
+                "reasons_to_apply": "Serve students transparently.",
+                "accepted_rules": "true",
+                "payment_method": "BANK_TRANSFER",
+                "payment_reference": "TRF-SPOOF-001",
+                "supporting_document": fake_pdf,
+                "testimonial": testimonial,
+            },
+            format="multipart",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("do not match", res.json()["detail"])
+
 
 @override_settings(MEDIA_ROOT="test-elections-media")
 class VotingSafeguardTests(TestCase):

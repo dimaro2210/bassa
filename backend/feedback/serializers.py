@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from config.uploads import validate_uploaded_file
+
 from .models import Category, FeedbackSubmission
 
 
@@ -19,8 +21,16 @@ class SubmitSerializer(serializers.Serializer):
     default_error_messages = {"spam": "Your message could not be sent."}
 
     def validate_image(self, value):
-        if value and value.size > 5 * 1024 * 1024:
-            raise serializers.ValidationError("Picture must be 5 MB or smaller.")
+        if not value:
+            return value
+        err = validate_uploaded_file(
+            value,
+            label="Picture",
+            allowed_extensions={".jpg", ".jpeg", ".png", ".webp", ".gif"},
+            max_bytes=5 * 1024 * 1024,
+        )
+        if err:
+            raise serializers.ValidationError(err)
         return value
 
     def validate_message(self, value):

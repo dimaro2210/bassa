@@ -169,3 +169,24 @@ class ControlCenterRBACTests(TestCase):
         self.assertEqual(el_res.status_code, 200)
         cand.refresh_from_db()
         self.assertTrue(cand.is_eligible_for_ballot)
+
+    def test_production_smtp_mode_hides_temp_password_from_api_response(self):
+        from django.test import override_settings
+
+        self.client.force_login(self.super_admin)
+        with override_settings(DEBUG=False, EMAIL_HOST="smtp.zoho.com"):
+            res = self.client.post(
+                "/api/control/admins/",
+                {
+                    "email": "prod.admin@bassa.uat.com",
+                    "full_name": "Prod Admin",
+                    "branch": "CREATIVE_ADMIN",
+                },
+                format="json",
+            )
+        self.assertEqual(res.status_code, 201)
+        data = res.json()
+        self.assertTrue(data["email_sent"])
+        self.assertNotIn("temporary_password", data)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Temporary Password:", mail.outbox[0].body)

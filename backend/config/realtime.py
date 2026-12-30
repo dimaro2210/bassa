@@ -1,14 +1,19 @@
 """
 Unified Server-Sent Events (SSE) real-time hub for the BASSA portal.
 
-Streams live updates across all dynamic sections (Publications, Blog/Voice,
-Safety Reports, Announcements, Elections/Votes, and Showcase) over a single
-persistent browser EventSource connection without requiring Redis or ASGI.
+Runs as a non-blocking async ASGI stream backed by cache sequence keys and
+optional Redis Pub/Sub so multiple Gunicorn/Uvicorn workers stay synchronized
+without blocking worker threads or polling the database every second per tab.
 """
+import asyncio
 import json
+import logging
 import threading
 import time
 
+from asgiref.sync import sync_to_async
+from django.conf import settings
+from django.core.cache import cache
 from django.db import close_old_connections
 from django.db.models import Max
 from django.db.models.signals import post_delete, post_save
@@ -25,12 +30,53 @@ from publications.serializers import PublicPublicationSerializer
 from scams.models import SafetyReport
 from showcase.models import CreativeProfile, ProjectRecommendation, StudentProject
 
+logger = logging.getLogger(__name__)
+
+REALTIME_SEQ_KEY = "bassa:rt:seq"
+REALTIME_CHANNEL = "bassa:rt:events"
+
 _realtime_condition = threading.Condition()
 _signals_connected = False
+_redis_pub_client = None
+_redis_pub_url = ""
+_redis_lock = threading.Lock()
+
+
+def _get_sync_redis():
+    global _redis_pub_client, _redis_pub_url
+    url = getattr(settings, "REDIS_URL", "")
+    if not url:
+        return None
+    with _redis_lock:
+        if _redis_pub_client is None or _redis_pub_url != url:
+            import redis
+
+            _redis_pub_client = redis.Redis.from_url(url, socket_connect_timeout=2, socket_timeout=2)
+            _redis_pub_url = url
+        return _redis_pub_client
+
+
+def get_realtime_seq() -> int:
+    val = cache.get(REALTIME_SEQ_KEY)
+    return int(val) if isinstance(val, int) else 0
 
 
 def notify_realtime() -> None:
-    """Wake every SSE listener in this worker process immediately."""
+    """Bump shared cache sequence token and notify Redis + local SSE listeners."""
+    try:
+        cache.incr(REALTIME_SEQ_KEY)
+    except ValueError:
+        cache.set(REALTIME_SEQ_KEY, 1, timeout=None)
+    except Exception:
+        logger.debug("Could not increment realtime cache sequence", exc_info=True)
+
+    client = _get_sync_redis()
+    if client is not None:
+        try:
+            client.publish(REALTIME_CHANNEL, "1")
+        except Exception:
+            logger.debug("Redis realtime publish failed", exc_info=True)
+
     with _realtime_condition:
         _realtime_condition.notify_all()
 
@@ -69,7 +115,7 @@ def _ts(val) -> str:
 
 
 def _snapshot() -> dict:
-    """Fast indexed fingerprint of current live content across all modules."""
+    """Indexed fingerprint of current live content across all modules."""
     pub_id = (
         PublicPublication.objects.filter(is_published=True)
         .aggregate(m=Max("id"))
@@ -116,12 +162,22 @@ def _snapshot() -> dict:
     }
 
 
+def _fetch_newer_publications(request, since_pub_id: int) -> list[tuple[int, str]]:
+    newer_pubs = list(
+        PublicPublication.objects.filter(is_published=True, id__gt=since_pub_id).order_by("id")[:10]
+    )
+    results = []
+    for pub in newer_pubs:
+        payload = PublicPublicationSerializer(pub, context={"request": request}).data
+        results.append((pub.id, json.dumps(payload, default=str)))
+    return results
+
+
 @require_GET
-def realtime_stream(request):
+async def realtime_stream(request):
     """
-    Unified SSE stream pushing live events for publications, blog/voice posts,
-    safety reports, announcements, elections/voting, and showcase updates.
-    Pass ?once=1 for non-blocking test checks.
+    Non-blocking ASGI SSE stream pushing live events across all portal modules.
+    Pass ?once=1 for deterministic non-blocking test checks.
     """
     ensure_realtime_signals()
     try:
@@ -129,45 +185,91 @@ def realtime_stream(request):
     except ValueError:
         since_pub_id = 0
     once = request.GET.get("once") == "1"
+    redis_url = getattr(settings, "REDIS_URL", "")
 
-    def event_stream():
+    if once:
+        chunks = [b"retry: 2500\n\n"]
+        baseline = await sync_to_async(_snapshot)()
+        chunks.append(
+            f"event: ready\ndata: {json.dumps({'latest_pub_id': baseline['publication_id']})}\n\n".encode("utf-8")
+        )
+        newer_pubs = await sync_to_async(_fetch_newer_publications)(request, since_pub_id)
+        for pub_id, serialized in newer_pubs:
+            chunks.append(f"id: pub-{pub_id}\nevent: publication\ndata: {serialized}\n\n".encode("utf-8"))
+        response = StreamingHttpResponse(iter(chunks), content_type="text/event-stream")
+        response["Cache-Control"] = "no-cache"
+        response["X-Accel-Buffering"] = "no"
+        return response
+
+    async def event_stream():
         nonlocal since_pub_id
+        async_redis = None
+        pubsub = None
         try:
             yield "retry: 2500\n\n"
-            baseline = _snapshot()
+            baseline = await sync_to_async(_snapshot)()
+            last_seq = await sync_to_async(get_realtime_seq)()
             if since_pub_id == 0 and not once:
                 since_pub_id = baseline["publication_id"]
             yield f"event: ready\ndata: {json.dumps({'latest_pub_id': baseline['publication_id']})}\n\n"
 
-            deadline = time.monotonic() + 22.0
+            if not once and redis_url:
+                try:
+                    import redis.asyncio as aioredis
+
+                    async_redis = aioredis.from_url(redis_url, socket_connect_timeout=2, socket_timeout=2)
+                    pubsub = async_redis.pubsub()
+                    await pubsub.subscribe(REALTIME_CHANNEL)
+                except Exception:
+                    logger.debug("Async Redis subscribe failed, falling back to cache checks", exc_info=True)
+                    pubsub = None
+
+            deadline = time.monotonic() + 25.0
+            next_fallback = time.monotonic() + 10.0
             while True:
-                # 1) Push newly published Public Information payloads
-                newer_pubs = list(
-                    PublicPublication.objects.filter(is_published=True, id__gt=since_pub_id).order_by("id")[:10]
-                )
-                for pub in newer_pubs:
-                    since_pub_id = pub.id
-                    payload = PublicPublicationSerializer(pub, context={"request": request}).data
-                    yield f"id: pub-{pub.id}\nevent: publication\ndata: {json.dumps(payload, default=str)}\n\n"
+                newer_pubs = await sync_to_async(_fetch_newer_publications)(request, since_pub_id)
+                for pub_id, serialized in newer_pubs:
+                    since_pub_id = pub_id
+                    yield f"id: pub-{pub_id}\nevent: publication\ndata: {serialized}\n\n"
 
-                # 2) Compare topic fingerprints for live UI refreshes
-                current = _snapshot()
-                for topic in ("blog", "voice", "safety", "announcement", "election", "showcase"):
-                    if current[topic] != baseline[topic]:
-                        baseline[topic] = current[topic]
-                        yield f"event: update\ndata: {json.dumps({'topic': topic, 'ts': int(time.time() * 1000)})}\n\n"
+                current_seq = await sync_to_async(get_realtime_seq)()
+                now = time.monotonic()
+                if current_seq != last_seq or now >= next_fallback or newer_pubs:
+                    last_seq = current_seq
+                    next_fallback = now + 10.0
+                    current = await sync_to_async(_snapshot)()
+                    for topic in ("blog", "voice", "safety", "announcement", "election", "showcase"):
+                        if current[topic] != baseline[topic]:
+                            baseline[topic] = current[topic]
+                            yield f"event: update\ndata: {json.dumps({'topic': topic, 'ts': int(time.time() * 1000)})}\n\n"
 
-                if current["publication_id"] != baseline["publication_id"]:
-                    baseline["publication_id"] = current["publication_id"]
-                    yield f"event: update\ndata: {json.dumps({'topic': 'publication', 'ts': int(time.time() * 1000)})}\n\n"
+                    if current["publication_id"] != baseline["publication_id"]:
+                        baseline["publication_id"] = current["publication_id"]
+                        yield f"event: update\ndata: {json.dumps({'topic': 'publication', 'ts': int(time.time() * 1000)})}\n\n"
 
-                if once or time.monotonic() >= deadline:
+                if once or now >= deadline:
                     break
 
-                with _realtime_condition:
-                    _realtime_condition.wait(timeout=1.5)
+                if pubsub is not None:
+                    try:
+                        await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.5)
+                    except Exception:
+                        await asyncio.sleep(1.5)
+                else:
+                    await asyncio.sleep(1.2)
         finally:
-            close_old_connections()
+            if pubsub is not None:
+                try:
+                    await pubsub.unsubscribe(REALTIME_CHANNEL)
+                    await pubsub.aclose()
+                except Exception:
+                    pass
+            if async_redis is not None:
+                try:
+                    await async_redis.aclose()
+                except Exception:
+                    pass
+            await sync_to_async(close_old_connections)()
 
     response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"

@@ -22,6 +22,13 @@ DEFAULT_ELECTORAL_RULES = (
 )
 
 
+def current_session() -> str:
+    """The academic session now, for example 2026/2027. It turns over in October."""
+    today = timezone.localdate()
+    start = today.year if today.month >= 10 else today.year - 1
+    return f"{start}/{start + 1}"
+
+
 class ElectionConfig(models.Model):
     """Singleton settings for Faculty payment account and electoral rules."""
 
@@ -60,7 +67,7 @@ class Election(models.Model):
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True, blank=True)
     election_type = models.CharField(max_length=20, choices=ELECTION_TYPES, default="FACULTY")
-    session_label = models.CharField(max_length=40, default="2026/2027")
+    session_label = models.CharField(max_length=40, default=current_session)
     description = models.TextField()
     nominations_open = models.BooleanField(default=True)
     voting_open = models.BooleanField(default=False)

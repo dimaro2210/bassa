@@ -263,6 +263,27 @@ one server process.
 empty database, so later changes to the lists in that file do not reach a live
 site: edit executives and departments in the Control Center or the admin.
 
+## Invented content
+
+The site ships with real content only: departments, executives, past leaders and
+the constitution. The `seed_*` commands still create invented rows for tests and
+development. To clear them from a database:
+
+```bash
+python manage.py remove_sample_data            # list what would go
+python manage.py remove_sample_data --confirm  # delete it
+```
+
+On a host without a shell, set `BASSA_REMOVE_SAMPLE_DATA=true` for one deploy.
+Contact links and the About page text are edited in **Control Center > Software >
+Site Details**. An empty field is hidden on the site.
+
+## Admin accounts
+
+A Software Admin creates the others in **Control Center > Software > Admin
+Accounts & Branches**. Each gets a temporary password, logs in at `/login`, and
+must choose their own username and password before going further.
+
 ## Login limits
 
 An account locks for 15 minutes after 10 failed logins, and can request 5 codes

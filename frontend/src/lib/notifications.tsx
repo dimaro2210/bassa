@@ -51,7 +51,7 @@ export function PublicationNotificationsProvider({ children }: { children: React
           })
           native.onclick = () => {
             window.focus()
-            navigate(`/publications?highlight=${encodeURIComponent(pub.slug)}`)
+            navigate(`/publications/${encodeURIComponent(pub.slug)}`)
             native.close()
           }
         } catch {
@@ -124,7 +124,7 @@ export function PublicationNotificationsProvider({ children }: { children: React
         saveLastReadId(pub.id)
       }
       setLiveToast(null)
-      navigate(`/publications?highlight=${encodeURIComponent(pub.slug)}`)
+      navigate(`/publications/${encodeURIComponent(pub.slug)}`)
     },
     [lastReadId, navigate],
   )

@@ -1,17 +1,20 @@
 import { CheckCircle2, ExternalLink, Mail, Send } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { FACULTY_SOCIAL } from '../../lib/social'
+import { useSiteContact } from '../../lib/siteContact'
 import { useAuth } from '../../lib/useAuth'
+
+const WEB3FORMS_KEY = (import.meta.env.VITE_WEB3FORMS_KEY as string | undefined)?.trim() ?? ''
 
 const inputClass =
   'min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 py-2 text-sm text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-link'
 
 /**
- * Direct Faculty email form wired to Web3Forms -> uatbassa@gmail.com
+ * Email form to the official address, sent through Web3Forms,
  * with a clean mailto fallback if VITE_WEB3FORMS_KEY is not configured yet.
  */
 export default function EmailBassaForm({ title = 'Send an Email to BASSA' }: { title?: string }) {
+  const contact = useSiteContact()
   const { me } = useAuth()
   const [name, setName] = useState(me?.authenticated ? me.name : '')
   const [email, setEmail] = useState(me?.authenticated ? me.email : '')
@@ -30,13 +33,13 @@ export default function EmailBassaForm({ title = 'Send an Email to BASSA' }: { t
 
     const emailSubject = subject.trim() || `Student Enquiry from ${name.trim()}`
 
-    if (!FACULTY_SOCIAL.web3formsAccessKey) {
-      const mailto = `mailto:${FACULTY_SOCIAL.email}?subject=${encodeURIComponent(
+    if (!WEB3FORMS_KEY) {
+      const mailto = `mailto:${contact.email}?subject=${encodeURIComponent(
         emailSubject,
       )}&body=${encodeURIComponent(`From: ${name.trim()} (${email.trim()})\n\n${message.trim()}`)}`
       window.location.href = mailto
       setStatusMsg({
-        text: `Opening your email app addressed to ${FACULTY_SOCIAL.email}.`,
+        text: `Opening your email app addressed to ${contact.email}.`,
       })
       return
     }
@@ -44,14 +47,14 @@ export default function EmailBassaForm({ title = 'Send an Email to BASSA' }: { t
     setSending(true)
     setStatusMsg(null)
     try {
-      const response = await fetch(FACULTY_SOCIAL.web3formsEndpoint, {
+      const response = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          access_key: FACULTY_SOCIAL.web3formsAccessKey,
+          access_key: WEB3FORMS_KEY,
           from_name: 'BASSA Faculty Hub',
           replyto: email.trim(),
           subject: emailSubject,
@@ -64,7 +67,7 @@ export default function EmailBassaForm({ title = 'Send an Email to BASSA' }: { t
       const result = (await response.json()) as { success?: boolean; message?: string }
       if (result.success) {
         setStatusMsg({
-          text: `Your message was sent directly to ${FACULTY_SOCIAL.email} via Web3Forms.`,
+          text: `Your message was sent directly to ${contact.email}.`,
         })
         setSubject('')
         setMessage('')
@@ -77,12 +80,15 @@ export default function EmailBassaForm({ title = 'Send an Email to BASSA' }: { t
     } catch {
       setStatusMsg({
         error: true,
-        text: `Network error sending email. You can also email ${FACULTY_SOCIAL.email} directly.`,
+        text: `Network error sending email. You can also email ${contact.email} directly.`,
       })
     } finally {
       setSending(false)
     }
   }
+
+  // Nowhere to send it until an admin sets the official email.
+  if (!contact.email) return null
 
   return (
     <form onSubmit={handleSubmit} className="card space-y-4 p-6 sm:p-7">
@@ -94,17 +100,19 @@ export default function EmailBassaForm({ title = 'Send an Email to BASSA' }: { t
           <div>
             <h3 className="text-lg font-bold text-heading">{title}</h3>
             <p className="text-xs text-fg-muted">
-              Delivered directly to <span className="font-semibold text-fg">{FACULTY_SOCIAL.email}</span> via Web3Forms
+              Delivered directly to <span className="font-semibold text-fg">{contact.email}</span>
             </p>
           </div>
         </div>
+        {contact.email && (
         <a
-          href={`mailto:${FACULTY_SOCIAL.email}`}
+          href={`mailto:${contact.email}`}
           className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-link hover:underline"
         >
           Open Mail App
           <ExternalLink size={13} aria-hidden />
         </a>
+        )}
       </div>
 
       {statusMsg && (
@@ -197,7 +205,7 @@ export default function EmailBassaForm({ title = 'Send an Email to BASSA' }: { t
 
       <button type="submit" disabled={sending} className="btn-maroon w-full sm:w-auto">
         <Send size={15} aria-hidden />
-        {sending ? 'Sending Email...' : `Send to ${FACULTY_SOCIAL.email}`}
+        {sending ? 'Sending Email...' : `Send to ${contact.email}`}
       </button>
     </form>
   )

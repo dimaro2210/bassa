@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   FileText,
+  Globe,
   KeyRound,
   Newspaper,
   Pin,
@@ -18,10 +19,12 @@ import { apiDelete, apiPatch, apiPost, apiPostForm, useApi } from '../../lib/api
 import { formatDate } from '../../lib/format'
 import { ICON } from '../../lib/icons'
 import { useRealtimeRefresh } from '../../lib/realtime'
+import { currentSession } from '../../lib/session'
 import type { AdminAccountRecord, PublicPublication, PublisherType } from '../../lib/types'
 import { ErrorState, SkeletonCards } from '../ui/States'
+import SiteDetailsCard from './SiteDetailsCard'
 
-type SoftwareTab = 'admins' | 'publications' | 'leadership' | 'privacy' | 'audit'
+type SoftwareTab = 'admins' | 'publications' | 'leadership' | 'privacy' | 'audit' | 'site'
 
 interface OfficeRow {
   id: number
@@ -98,7 +101,7 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
   // Leadership change holder quick form
   const [selectedOfficeId, setSelectedOfficeId] = useState<string>('')
   const [newLeaderName, setNewLeaderName] = useState('')
-  const [sessionLabel, setSessionLabel] = useState('2026/2027')
+  const [sessionLabel, setSessionLabel] = useState(currentSession)
   const [startDate, setStartDate] = useState('')
   const [tenureError, setTenureError] = useState<string | null>(null)
 
@@ -249,6 +252,7 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
           [
             { id: 'admins', label: 'Admin Accounts & Branches', icon: UserPlus },
             { id: 'publications', label: 'Public Info Uploads', icon: Newspaper },
+            { id: 'site', label: 'Site Details', icon: Globe },
             { id: 'leadership', label: 'Leadership Tenures', icon: Users },
             { id: 'privacy', label: 'Privacy Requests', icon: FileText },
             { id: 'audit', label: 'Audit Log', icon: Activity },
@@ -442,6 +446,8 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
           </div>
         </div>
       )}
+
+      {tab === 'site' && <SiteDetailsCard />}
 
       {tab === 'leadership' && (
         <div className="grid gap-6 lg:grid-cols-[minmax(300px,0.9fr)_1.4fr]">

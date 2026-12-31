@@ -5,7 +5,6 @@ import {
   CalendarCheck2,
   CalendarDays,
   FileText,
-  Hash,
   Lock,
   LogIn,
   Megaphone,
@@ -38,10 +37,10 @@ const quickAccessCards: TiltStackCard[] = [
   {
     title: 'Student Hub',
     kicker: 'Downloads · Portal · IT Defense',
-    description: 'Download portal slides & guides, watch video walkthroughs, and learn from past IT & SIWES defense students.',
+    description: 'Download portal slides & guides, and prepare for your IT & SIWES defense.',
     image: '/images/student-hub.webp',
     alt: 'African university students walking across campus',
-    tags: ['Download Point', 'Slides & Videos', 'IT Defense'],
+    tags: ['Download Point', 'Slides', 'IT Defense'],
     cta: 'Open Student Hub',
     href: '/start',
     accent: '#1a5490',
@@ -60,7 +59,7 @@ const quickAccessCards: TiltStackCard[] = [
   {
     title: 'Public Information',
     kicker: 'Digital Wall · Flyers & Videos',
-    description: 'Official school circulars, association bills, student club posters, and event videos with live alerts.',
+    description: 'The faculty feed: official information, student posts, and campus businesses, live in one place.',
     image: '/images/student-hub.webp',
     alt: 'University students reading public campus announcements',
     tags: ['School Bills', 'Posters & Video', 'Live Alerts'],
@@ -92,7 +91,7 @@ const quickAccessCards: TiltStackCard[] = [
   },
   {
     title: 'Current Executives',
-    kicker: '2026/2027 Council',
+    kicker: 'Current Council',
     description: 'Meet the students currently leading BASSA and serving the Faculty.',
     image: '/images/newds.webp',
     alt: 'BASSA executive leadership at ceremony',
@@ -140,7 +139,7 @@ const quickAccessCards: TiltStackCard[] = [
     description: 'Programmes, Heads of Department and staff for every department.',
     image: '/images/science-lab.webp',
     alt: 'African science students conducting laboratory research',
-    tags: ['10 Departments', 'HOD Info', 'Curriculum'],
+    tags: ['All Departments', 'HOD Info', 'Curriculum'],
     cta: 'Explore Departments',
     href: '/departments',
     accent: '#1a5490',
@@ -177,7 +176,7 @@ function StatsBand() {
 
   const cards: WarpCard[] | null = useMemo(() => {
     if (!data) return null
-    return [
+    const all: WarpCard[] = [
       {
         title: 'Faculty\nDepartments',
         value: String(data.departments),
@@ -190,7 +189,7 @@ function StatsBand() {
       {
         title: 'Degree\nProgrammes',
         value: String(data.programmes),
-        footer: 'Accredited B.Sc. tracks',
+        footer: 'Undergraduate degrees',
         detail: 'slider',
         labels: ['100L', '400L'],
         numeral: ['#ffffff', '#cbd5e1'],
@@ -217,7 +216,11 @@ function StatsBand() {
         mesh: ['#0b0f17', '#111827', '#143326', '#166534'],
       },
     ]
+    // Nothing added yet for a card: leave it out rather than show a zero.
+    return all.filter((card) => card.value !== '0')
   }, [data])
+
+  if (cards && cards.length === 0) return null
 
   return (
     <section
@@ -294,28 +297,23 @@ function getNoticePresentation(item: Announcement, index: number) {
 
   let wordmarkTop = 'FACULTY'
   let wordmarkBottom = 'BULLETIN'
-  let tags = ['Faculty', 'BASSA', 'Students']
   let IconComponent = Megaphone
 
   if (lower.includes('fresher') || lower.includes('orientation')) {
     wordmarkTop = "FRESHERS'"
     wordmarkBottom = 'ORIENTATION'
-    tags = ['Freshers', 'Orientation', 'Faculty']
     IconComponent = Sparkles
   } else if (lower.includes('course') || lower.includes('registration') || lower.includes('portal')) {
     wordmarkTop = 'PORTAL'
     wordmarkBottom = 'DEADLINE'
-    tags = ['Portal', 'Course Reg', 'All Levels']
     IconComponent = BookOpenCheck
   } else if (lower.includes('meeting') || lower.includes('assembly') || lower.includes('session')) {
     wordmarkTop = 'BASSA'
     wordmarkBottom = 'MEETING'
-    tags = ['BASSA', 'General', '2026/2027']
     IconComponent = Users
   } else if (lower.includes('exam') || lower.includes('timetable') || lower.includes('calendar')) {
     wordmarkTop = 'ACADEMIC'
     wordmarkBottom = 'SCHEDULE'
-    tags = ['Exams', 'Timetable', 'Academic']
     IconComponent = CalendarCheck2
   } else {
     const words = item.title.trim().split(/\s+/).filter(Boolean)
@@ -329,10 +327,8 @@ function getNoticePresentation(item: Announcement, index: number) {
     variant,
     wordmarkTop,
     wordmarkBottom,
-    tags,
     IconComponent,
     shortDate: formatShortDate(item.published_at),
-    noticeCode: String(index + 1).padStart(2, '0'),
   }
 }
 
@@ -420,32 +416,12 @@ function Announcements() {
                     </div>
 
                     <div className="mt-4">
-                      {/* Tag chips row */}
-                      <div className="ui-notice-divider flex flex-wrap items-center gap-1.5 pt-3">
-                        {meta.tags.map((tag) => (
-                          <span key={tag} className="ui-notice-chip">
-                            {tag}
-                          </span>
-                        ))}
-                        <span aria-hidden className="px-0.5 text-xs text-fg-muted/40">
-                          |
-                        </span>
-                        <span className="ui-notice-chip">Official</span>
-                      </div>
-
                       {/* Bottom metric pills + Read CTA */}
                       <div className="ui-notice-divider mt-3 flex flex-wrap items-center justify-between gap-2 pt-3">
                         <div className="flex items-center gap-1.5">
                           <span className="ui-notice-chip">
                             <CalendarDays size={12} aria-hidden />
                             <time dateTime={item.published_at}>{meta.shortDate}</time>
-                          </span>
-                          <span aria-hidden className="text-xs text-fg-muted/40">
-                            |
-                          </span>
-                          <span className="ui-notice-chip">
-                            <Hash size={12} aria-hidden />
-                            {meta.noticeCode}
                           </span>
                         </div>
 
@@ -537,7 +513,7 @@ function GuestAccessPreview() {
               <TypewriterText text="Log In to Unlock the Full BASSA Hub" />
             </h2>
             <p className="text-sm leading-relaxed text-fg-muted sm:text-base">
-              Guests can view basic Faculty details and use Safety Alert to report bullying, threats, or harassment. Sign in with your UAT Matric Number to unlock the Student Hub downloads &amp; IT defense videos, all 10 Departments, Executives, Voting Portal, Alumni, Constitution, and Student Voice.
+              Guests can view basic Faculty details and use Safety Alert to report bullying, threats, or harassment. Sign in with your UAT Matric Number to unlock the Student Hub downloads, every department, Executives, Voting Portal, Alumni, Constitution, and Student Voice.
             </p>
           </div>
 
@@ -562,7 +538,7 @@ function GuestAccessPreview() {
             <div>
               <p className="eyebrow">Digital Wall</p>
               <h3 className="mt-1 font-bold text-fg">Public Information</h3>
-              <p className="mt-0.5 text-xs text-fg-muted">Official school circulars, flyers &amp; event videos without wall clutter.</p>
+              <p className="mt-0.5 text-xs text-fg-muted">Official information, student posts and campus businesses in one feed.</p>
             </div>
             <ArrowRight size={ICON.md} className="shrink-0 text-success" aria-hidden />
           </Link>

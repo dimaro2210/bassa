@@ -7,7 +7,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from .models import ConstitutionVersion, Department, StaffMember
+from .models import Announcement, ConstitutionVersion, Department, StaffMember
 
 
 class SeededApiTests(TestCase):
@@ -240,3 +240,58 @@ class CachingTests(TestCase):
                 response.close()
         self.assertEqual(headers["blog/a.png"], "public, max-age=86400")
         self.assertEqual(headers["elections/receipts/b.png"], "private, no-store")
+
+
+@override_settings(MEDIA_ROOT="test-bootstrap-media-tmp")
+class NoInventedContentTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        import shutil
+
+        shutil.rmtree("test-bootstrap-media-tmp", ignore_errors=True)
+        super().tearDownClass()
+
+    def clean(self, **options):
+        out = StringIO()
+        call_command("remove_sample_data", stdout=out, **options)
+        return out.getvalue()
+
+    def test_fresh_site_loads_only_real_content(self):
+        call_command("bootstrap_production", stdout=StringIO())
+        self.assertIn("No sample content found", self.clean())
+        client = APIClient()
+        self.assertEqual(client.get("/api/publications/notifications/").json()["items"], [])
+        self.assertEqual(client.get("/api/announcements/").json(), [])
+        self.assertEqual(client.get("/api/staff/").json(), [])
+        self.assertEqual(client.get("/api/faculty/").status_code, 200)
+        self.assertEqual(client.get("/api/scams/").json()["red_flags"][0]["title"][:7], "Someone")
+        self.assertEqual(client.get("/api/contact/").json()["welfare_name"], "Comr. Emmanuel Captain")
+
+    def test_cleanup_keeps_what_people_added(self):
+        from blog.models import BlogCategory, BlogPost
+        from leadership.models import Leader
+
+        for command in ("seed", "seed_scams", "seed_leaders", "setup_roles", "seed_guides", "seed_blog",
+                        "seed_alumni", "seed_elections", "seed_publications", "seed_showcase"):
+            call_command(command, stdout=StringIO())
+        BlogPost.objects.create(title="Real", excerpt="r", body="r", category=BlogCategory.objects.first())
+        edited = Announcement.objects.get(title="BASSA general meeting")
+        edited.body = "Rewritten by an admin."
+        edited.save()
+        real_staff = StaffMember.objects.first()
+        real_staff.official_email = "real@uat.edu.ng"
+        real_staff.save()
+        used = Leader.objects.filter(tenures__end_date__isnull=True).first()
+        used.phone = "0800"
+        used.save()
+
+        self.assertIn("Nothing was changed", self.clean())
+        self.assertGreater(StaffMember.objects.count(), 1)
+        self.clean(confirm=True)
+        self.assertEqual([p.title for p in BlogPost.objects.all()], ["Real"])
+        self.assertIn(edited, Announcement.objects.all())
+        self.assertEqual(list(StaffMember.objects.all()), [real_staff])
+        self.assertEqual(list(Leader.objects.all()), [used])
+        self.assertEqual(Department.objects.count(), 10)
+        self.assertFalse(Department.objects.exclude(contact_email="").exists())
+        self.assertIn("No sample content found", self.clean())

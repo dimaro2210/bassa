@@ -91,7 +91,9 @@ export default function Guides() {
           {loading && <SkeletonCards count={4} />}
           {error && <ErrorState onRetry={retry} />}
           {data && data.guides.length === 0 && (
-            <EmptyState title="No guides match your search.">Try another word or choose All Topics.</EmptyState>
+            <EmptyState title={urlQuery || category ? 'No guides match your search.' : 'No guides yet.'}>
+              {urlQuery || category ? 'Try another word or choose All Topics.' : 'The portal questions below may help.'}
+            </EmptyState>
           )}
           {data && data.guides.length > 0 && (
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

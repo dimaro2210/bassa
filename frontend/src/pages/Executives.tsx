@@ -40,28 +40,6 @@ function initials(name: string): string {
     .toUpperCase()
 }
 
-const DEFAULT_OFFICE_QUOTES: Record<string, string> = {
-  president: 'Transforming followers into leaders and leaders into agents of positive change.',
-  'vice-president': 'Standing beside every student to turn academic challenges into shared progress.',
-  'general-secretary': 'Clear records, faithful minutes, and transparent communication keep the association accountable.',
-  'asst-general-secretary': 'Consistent secretariat coordination ensures no student request or notice is ever overlooked.',
-  'financial-secretary': 'Every naira received is documented accurately and accounted for with student trust in mind.',
-  treasurer: 'Prudent stewardship of BASSA funds turns student dues into measurable impact.',
-  'public-relations-officer': 'Keeping every student informed accurately, promptly, and truthfully across all 10 departments.',
-  'director-of-welfare': 'Student wellbeing comes first—listening with empathy and acting swiftly on campus concerns.',
-  'director-of-socials': 'Building vibrant campus memories that unite Basic and Applied Sciences beyond the lecture hall.',
-  'director-of-sports': 'Teamwork, discipline, and healthy competition bring energy and unity to our faculty.',
-  provost: 'Order, respect, and protocol give every assembly and decision the dignity it deserves.',
-}
-
-function getOfficeQuote(office: CurrentOffice): string {
-  return (
-    office.current?.philosophy ||
-    DEFAULT_OFFICE_QUOTES[office.slug] ||
-    'Dedicated to serving Basic and Applied Sciences students with integrity.'
-  )
-}
-
 function ConnectDropdown({ leader, label = 'Connect' }: { leader: LeaderRef; label?: string }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -242,11 +220,11 @@ function ExecutiveSpotlightCard({
         </span>
       </button>
 
-      {/* Office-specific quote */}
-      <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
+      {/* The holder's own statement, if they gave one */}
+      {tenure.philosophy && <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
         <Quote size={14} className="mt-0.5 shrink-0 text-link" aria-hidden />
-        <span>{getOfficeQuote(office)}</span>
-      </blockquote>
+        <span>{tenure.philosophy}</span>
+      </blockquote>}
 
       {/* Footer row: mini avatar + verified name + Contact dropdown */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-1 pt-3.5">
@@ -316,7 +294,7 @@ function ExecutiveCard({
   onSelect: (office: CurrentOffice) => void
 }) {
   const tenure = office.current
-  const quote = getOfficeQuote(office)
+  const quote = tenure?.philosophy
 
   return (
     <li
@@ -360,10 +338,10 @@ function ExecutiveCard({
 
           {office.description && <p className="mt-4 text-sm leading-relaxed text-fg">{office.description}</p>}
 
-          <blockquote className="mt-4 flex gap-2 rounded-xl bg-sunken p-3.5 text-sm text-fg-muted">
+          {quote && <blockquote className="mt-4 flex gap-2 rounded-xl bg-sunken p-3.5 text-sm text-fg-muted">
             <Quote size={ICON.sm} className="mt-0.5 shrink-0 text-link" aria-hidden />
             <span>{quote}</span>
-          </blockquote>
+          </blockquote>}
         </>
       ) : (
         <>
@@ -530,10 +508,10 @@ function ExecutiveSpotlightModal({
                 </span>
               </div>
 
-              <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
+              {tenure.philosophy && <blockquote className="mt-3 flex items-start gap-2 rounded-2xl bg-sunken px-3.5 py-2.5 text-xs leading-relaxed text-fg-muted">
                 <Quote size={14} className="mt-0.5 shrink-0 text-link" aria-hidden />
-                <span>{getOfficeQuote(office)}</span>
-              </blockquote>
+                <span>{tenure.philosophy}</span>
+              </blockquote>}
 
               <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-1 pt-3.5">
                 <div className="flex min-w-0 flex-[1_1_11rem] items-center gap-3">
@@ -736,7 +714,7 @@ export default function Executives() {
         <div className="grid gap-6 md:grid-cols-3">
           <Link to="/leadership/students?view=past" className="card card-interactive flex flex-col justify-between p-6">
             <div>
-              <span className="icon-disc mb-4">
+              <span className="icon-disc mb-4 h-12 w-12">
                 <History size={ICON.lg} aria-hidden />
               </span>
               <h2 className="text-xl font-bold text-success">Past Executives</h2>
@@ -749,7 +727,7 @@ export default function Executives() {
 
           <Link to="/leadership/staff" className="card card-interactive flex flex-col justify-between p-6">
             <div>
-              <span className="icon-disc mb-4">
+              <span className="icon-disc mb-4 h-12 w-12">
                 <Building2 size={ICON.lg} aria-hidden />
               </span>
               <h2 className="text-xl font-bold text-success">Faculty Staff &amp; HODs</h2>
@@ -762,7 +740,7 @@ export default function Executives() {
 
           <Link to="/alumni" className="card card-interactive flex flex-col justify-between p-6">
             <div>
-              <span className="icon-disc mb-4">
+              <span className="icon-disc mb-4 h-12 w-12">
                 <Award size={ICON.lg} aria-hidden />
               </span>
               <h2 className="text-xl font-bold text-success">BASSA Alumni</h2>

@@ -41,6 +41,7 @@ urlpatterns = [
     path("software/publications/", views_software.software_publications, name="control-software-publications"),
     path("software/publications/<int:pk>/", views_software.software_publication_detail, name="control-software-pub-detail"),
     path("software/faculty/", views_software.software_faculty_overview, name="control-software-faculty"),
+    path("software/site/", views_software.software_site_details, name="control-software-site"),
     path("software/leadership/", views_software.software_leadership_overview, name="control-software-leadership"),
     path("software/offices/<int:pk>/change-holder/", views_software.software_change_holder, name="control-software-change-holder"),
     path("software/offices/<int:pk>/end-tenure/", views_software.software_end_tenure, name="control-software-end-tenure"),

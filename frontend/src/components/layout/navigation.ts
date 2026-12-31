@@ -56,9 +56,9 @@ export const publicTabNav: NavItem[] = [
 /** Phone bottom tab bar when signed in. "More" opens the full menu. */
 export const tabNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
+  { to: '/publications', label: 'Info', icon: Newspaper },
   { to: '/tutorials', label: 'Guides', icon: BookOpen },
   { to: '/voice', label: 'Voice', icon: MessageSquare },
-  { to: '/leadership/students', label: 'Leaders', icon: UserRound },
 ]
 
 /** Everything, shown in the full-screen menu. */

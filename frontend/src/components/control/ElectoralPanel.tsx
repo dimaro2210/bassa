@@ -5,6 +5,7 @@ import { apiPatch, apiPost, useApi } from '../../lib/api'
 import { formatNaira } from '../../lib/format'
 import { ICON } from '../../lib/icons'
 import { useRealtimeRefresh } from '../../lib/realtime'
+import { currentSession } from '../../lib/session'
 import { ErrorState, SkeletonCards } from '../ui/States'
 import StudentListCard from './StudentListCard'
 
@@ -62,7 +63,7 @@ export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }
   // New election form
   const [title, setTitle] = useState('')
   const [type, setType] = useState('FACULTY')
-  const [sessionLabel, setSessionLabel] = useState('2026/2027')
+  const [sessionLabel, setSessionLabel] = useState(currentSession)
   const [description, setDescription] = useState('')
 
   // New position form

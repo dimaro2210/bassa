@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ICON } from '../../lib/icons'
-import { FACULTY_SOCIAL } from '../../lib/social'
+import { tiktokHandle, useSiteContact } from '../../lib/siteContact'
 import { useAuth } from '../../lib/useAuth'
 import Logo from '../brand/Logo'
 import DataSaverSwitch from '../ui/DataSaverSwitch'
@@ -63,6 +63,7 @@ const footerColumns = [
 
 /** Split two-card glassmorphic footer preserving the BASSA maroon-rose brand surface. */
 export default function Footer() {
+  const contact = useSiteContact()
   const { me } = useAuth()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -93,8 +94,9 @@ export default function Footer() {
             </p>
 
             <div className="flex flex-wrap items-center gap-2" aria-label="Official faculty channels and quick links">
+              {contact.whatsapp_channel_url && (
               <a
-                href={FACULTY_SOCIAL.whatsappChannelUrl}
+                href={contact.whatsapp_channel_url}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Faculty WhatsApp Channel"
@@ -103,24 +105,29 @@ export default function Footer() {
               >
                 <WhatsAppIcon size={ICON.sm} />
               </a>
+              )}
+              {contact.tiktok_url && (
               <a
-                href={FACULTY_SOCIAL.tiktokUrl}
+                href={contact.tiktok_url}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Faculty TikTok (@uatfbas)"
-                title="TikTok (@uatfbas)"
+                aria-label="Faculty TikTok"
+                title="TikTok"
                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <TikTokIcon size={ICON.sm} />
               </a>
+              )}
+              {contact.email && (
               <a
-                href={`mailto:${FACULTY_SOCIAL.email}`}
-                aria-label={`Email ${FACULTY_SOCIAL.email}`}
-                title={FACULTY_SOCIAL.email}
+                href={`mailto:${contact.email}`}
+                aria-label={`Email ${contact.email}`}
+                title={contact.email}
                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <Mail size={ICON.sm} aria-hidden />
               </a>
+              )}
               <Link
                 to="/voting"
                 aria-label="Voting Portal"
@@ -183,18 +190,21 @@ export default function Footer() {
                   <MapPin size={ICON.sm} className="mt-0.5 shrink-0 text-heading" aria-hidden />
                   <span>Faculty of Basic &amp; Applied Sciences, UAT Toru-Orua</span>
                 </li>
+                {contact.email && (
                 <li>
                   <a
-                    href={`mailto:${FACULTY_SOCIAL.email}`}
+                    href={`mailto:${contact.email}`}
                     className="inline-flex min-h-11 items-center gap-2 text-fg-muted transition-colors hover:text-link"
                   >
                     <Mail size={ICON.sm} className="shrink-0" aria-hidden />
-                    <span>{FACULTY_SOCIAL.email}</span>
+                    <span>{contact.email}</span>
                   </a>
                 </li>
+                )}
+                {contact.whatsapp_group_url && (
                 <li>
                   <a
-                    href={FACULTY_SOCIAL.whatsappGroupUrl}
+                    href={contact.whatsapp_group_url}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex min-h-11 items-center gap-2 text-fg-muted transition-colors hover:text-link"
@@ -203,9 +213,11 @@ export default function Footer() {
                     <span>Faculty WhatsApp Group</span>
                   </a>
                 </li>
+                )}
+                {contact.whatsapp_channel_url && (
                 <li>
                   <a
-                    href={FACULTY_SOCIAL.whatsappChannelUrl}
+                    href={contact.whatsapp_channel_url}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex min-h-11 items-center gap-2 text-fg-muted transition-colors hover:text-link"
@@ -214,17 +226,20 @@ export default function Footer() {
                     <span>WhatsApp Channel</span>
                   </a>
                 </li>
+                )}
+                {contact.tiktok_url && (
                 <li>
                   <a
-                    href={FACULTY_SOCIAL.tiktokUrl}
+                    href={contact.tiktok_url}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex min-h-11 items-center gap-2 text-fg-muted transition-colors hover:text-link"
                   >
                     <TikTokIcon size={ICON.sm} />
-                    <span>TikTok ({FACULTY_SOCIAL.tiktokHandle})</span>
+                    <span>TikTok ({tiktokHandle(contact.tiktok_url)})</span>
                   </a>
                 </li>
+                )}
                 <li>
                   <a
                     href="https://my.uat.edu.ng"

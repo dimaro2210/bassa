@@ -159,7 +159,7 @@ export const PAGE_TOURS: Record<string, PageTourDefinition> = {
         selector: '[aria-label="Portal guide learning format"]',
         title: 'Learn in 3 Formats',
         description:
-          'Switch between Text Guide, PowerPoint Slides, and Video Guides for UAT portal registration and fee clearance.',
+          'Switch between the Text Guide and PowerPoint Slides for UAT portal registration and fee clearance.',
         placement: 'bottom',
       },
       {
@@ -175,14 +175,14 @@ export const PAGE_TOURS: Record<string, PageTourDefinition> = {
 
   publications: {
     key: 'publications',
-    label: 'Public Information Wall',
+    label: 'Public Information',
     steps: [
       {
         id: 'pub-filter',
         selector: '[aria-label="Filter public information"]',
-        title: 'Search & Filter Bills',
+        title: 'Find Posts',
         description:
-          'Search school circulars, association bills, student organisation flyers, or campus event videos by category.',
+          'Search, or switch between official information, business posts and everything else students share.',
         placement: 'bottom',
       },
       {
@@ -190,7 +190,7 @@ export const PAGE_TOURS: Record<string, PageTourDefinition> = {
         selector: '[data-tour="notifications"]',
         title: 'Instant Pop-Up Alerts',
         description:
-          'Whenever Software Admins upload a new circular or flyer, you receive an instant alert notification here.',
+          'When official information is posted, you get an alert here straight away.',
         placement: 'right',
       },
     ],
@@ -203,7 +203,7 @@ export const PAGE_TOURS: Record<string, PageTourDefinition> = {
       {
         id: 'dept-grid',
         selector: '#departments-heading',
-        title: 'All 10 FBAS Departments',
+        title: 'FBAS Departments',
         description:
           'Choose any department card to open its B.Sc. programmes, lecturer list, and Head of Department contact details.',
         placement: 'bottom',

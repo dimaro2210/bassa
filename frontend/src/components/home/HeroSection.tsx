@@ -28,7 +28,7 @@ const heroSlides: HeroSlide[] = [
     eyebrow: 'Student Hub · Portal Mastery',
     headingLine1: 'Register Fast.',
     headingLine2: 'Zero Confusion.',
-    body: 'Download portal slides, watch video walkthroughs, pay Faculty dues only on the UAT portal, and prepare for IT Defense.',
+    body: 'Download portal slides, pay Faculty dues only on the UAT portal, and prepare for IT Defense.',
   },
   {
     id: 'voice',
@@ -50,7 +50,7 @@ const ctaLinks = [
   {
     to: '/start',
     label: 'Student Hub',
-    description: 'Downloads, portal slides, videos & IT defense',
+    description: 'Downloads, portal slides & IT defense',
     icon: ArrowRight,
     primary: true,
   },
@@ -88,7 +88,7 @@ const guestCtaLinks = [
   {
     to: '/publications',
     label: 'Public Information',
-    description: 'School circulars, digital bills & event flyers',
+    description: 'Official information, student posts & businesses',
     icon: Megaphone,
     primary: false,
   },

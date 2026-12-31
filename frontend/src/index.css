@@ -349,6 +349,15 @@ html.data-saver {
       transform: translateY(12px) scale(0.98);
     }
   }
+  /* The heart springs when a post is liked. */
+  .like-pop {
+    animation: like-pop 0.35s var(--ease-glide);
+  }
+  @keyframes like-pop {
+    40% {
+      transform: scale(1.3);
+    }
+  }
   /* Rows of filters scroll sideways with a soft edge instead of a scrollbar. */
   .no-scrollbar {
     scrollbar-width: none;

@@ -1,13 +1,20 @@
 """Services and real-time broadcast signalling for Public Information publications."""
 import threading
+from io import BytesIO
+from pathlib import Path
 
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils import timezone
+from PIL import Image, ImageOps
 
+from accounts.roles import admin_branches_for
 from audit.models import record
 
-from .models import MediaKind, PublicPublication
+from .models import OFFICIAL_TYPES, MediaKind, PublicPublication
+
+MAX_IMAGE_SIDE = 1600
 
 _publication_condition = threading.Condition()
 
@@ -27,9 +34,51 @@ def wait_for_publication_event(timeout: float = 2.0) -> None:
         _publication_condition.wait(timeout=timeout)
 
 
+def is_content_manager(user) -> bool:
+    """Creative Admins, Editors, Moderators and Super admins."""
+    return "creative" in admin_branches_for(user)
+
+
+def display_name(user) -> str:
+    # Usernames are built from matric numbers, so they are never shown.
+    return user.get_full_name().strip() or "BASSA member"
+
+
+def clean_image(upload):
+    """
+    Shrink a photo for phones and drop its hidden data.
+
+    Phone photos carry the exact place they were taken. Saving a fresh copy
+    leaves that out. Animated GIFs are kept as they are.
+    """
+    if Path(upload.name).suffix.lower() == ".gif":
+        return upload
+    upload.seek(0)
+    with Image.open(upload) as original:
+        image = ImageOps.exif_transpose(original)
+        image.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE))
+        image = image.convert("RGBA" if image.has_transparency_data else "RGB")
+        output = BytesIO()
+        image.save(output, "WEBP", quality=85)
+    return ContentFile(output.getvalue(), name=f"{Path(upload.name).stem[:60] or 'photo'}.webp")
+
+
+def delete_publication(publication: PublicPublication, actor) -> None:
+    """Remove a post with its photo or video. Removing someone else's is audited."""
+    files = [f for f in (publication.image, publication.video) if f]
+    with transaction.atomic():
+        if publication.uploaded_by_id != actor.pk:
+            record(actor, "PUBLICATION_DELETED", publication, before={"title": publication.title})
+        publication.delete()
+        for f in files:
+            transaction.on_commit(lambda f=f: f.storage.delete(f.name))
+
+
 def published_publications(publisher_type: str = "", query: str = "") -> QuerySet[PublicPublication]:
-    qs = PublicPublication.objects.filter(is_published=True)
-    if publisher_type:
+    qs = PublicPublication.objects.filter(is_published=True).select_related("uploaded_by__profile")
+    if publisher_type == "OFFICIAL":
+        qs = qs.filter(publisher_type__in=OFFICIAL_TYPES)
+    elif publisher_type:
         qs = qs.filter(publisher_type=publisher_type)
     cleaned_q = (query or "").strip()
     if cleaned_q:
@@ -42,7 +91,8 @@ def published_publications(publisher_type: str = "", query: str = "") -> QuerySe
 
 
 def latest_publications_since(since_id: int, limit: int = 12) -> QuerySet[PublicPublication]:
-    qs = PublicPublication.objects.filter(is_published=True)
+    """Official posts only: a notification for every student post would drown the notices."""
+    qs = published_publications("OFFICIAL")
     if since_id > 0:
         return qs.filter(id__gt=since_id).order_by("id")[:limit]
     return qs.order_by("-id")[:limit]
@@ -61,14 +111,16 @@ def create_publication(
     video=None,
     external_link: str = "",
     is_pinned: bool = False,
+    auto_title: bool = False,
 ) -> PublicPublication:
     publication = PublicPublication.objects.create(
         title=title.strip(),
+        auto_title=auto_title,
         publisher_type=publisher_type,
         publisher_name=publisher_name.strip(),
         summary=summary.strip(),
         media_kind=media_kind,
-        image=image if media_kind == MediaKind.IMAGE and image is not None else "",
+        image=clean_image(image) if media_kind == MediaKind.IMAGE and image is not None else "",
         video=video if media_kind == MediaKind.VIDEO and video is not None else "",
         external_link=external_link.strip(),
         is_pinned=is_pinned,

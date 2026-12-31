@@ -1,10 +1,14 @@
 import shutil
 import tempfile
+from io import BytesIO
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.cache import cache
 from django.test import TestCase, override_settings
+from PIL import Image
 from rest_framework.test import APIClient
 
 from audit.models import AuditLog
@@ -21,6 +25,7 @@ PNG_1X1 = (
 
 class PublicationsApiTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.tmp_media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp_media, True)
         self.client = APIClient()
@@ -31,67 +36,102 @@ class PublicationsApiTests(TestCase):
         self.moderator.groups.add(mod_group)
         self.admin = User.objects.create_superuser("super1", "super1@example.com", "pw-123456!")
 
-    def test_upload_is_strictly_superuser_only(self):
+    def post(self, user=None, **fields):
+        client = APIClient()
+        if user:
+            client.force_login(user)
         with override_settings(MEDIA_ROOT=self.tmp_media):
-            payload = {
-                "title": "Faculty Cultural Day Flyer",
-                "publisher_type": PublisherType.ASSOCIATION,
-                "publisher_name": "BASSA Socials",
-                "media_kind": MediaKind.IMAGE,
-                "image": SimpleUploadedFile("flyer.png", PNG_1X1, content_type="image/png"),
-            }
-            # Anonymous blocked
-            self.assertEqual(self.client.post("/api/publications/upload/", payload, format="multipart").status_code, 403)
+            return client.post("/api/publications/upload/", fields, format="multipart")
 
-            # Student blocked
-            self.client.force_login(self.student)
-            payload["image"] = SimpleUploadedFile("flyer.png", PNG_1X1, content_type="image/png")
-            self.assertEqual(self.client.post("/api/publications/upload/", payload, format="multipart").status_code, 403)
+    def test_students_post_freely_but_only_under_their_own_name(self):
+        self.assertEqual(self.post(summary="Hello").status_code, 403)
+        res = self.post(
+            self.student, summary="Selling jollof at the car park\nN1,500 a plate", publisher_type=PublisherType.BRAND,
+            publisher_name="Office of the Dean", is_pinned="true",
+        )
+        self.assertEqual(res.status_code, 201)
+        data = res.json()
+        self.assertEqual((data["publisher_name"], data["is_pinned"], data["is_official"]), ("BASSA member", False, False))
+        self.assertEqual((data["title"], data["auto_title"]), ("Selling jollof at the car park", True))
+        self.assertNotIn("student1", res.content.decode())
+        self.assertEqual(self.post(self.student, summary="  ").status_code, 400)
 
-            # Staff moderator (not superuser) blocked
-            self.client.force_login(self.moderator)
-            payload["image"] = SimpleUploadedFile("flyer.png", PNG_1X1, content_type="image/png")
-            self.assertEqual(self.client.post("/api/publications/upload/", payload, format="multipart").status_code, 403)
+    def test_official_information_needs_a_content_manager(self):
+        fields = {"title": "Exam timetable", "publisher_name": "Dean's Office", "summary": "Out now."}
+        for kind in (PublisherType.SCHOOL, PublisherType.ASSOCIATION, PublisherType.ORGANISATION):
+            self.assertEqual(self.post(self.student, publisher_type=kind, **fields).status_code, 400)
+            res = self.post(self.moderator, publisher_type=kind, **fields)
+            self.assertEqual((res.status_code, res.json()["publisher_name"]), (201, "Dean's Office"))
+        self.assertEqual(self.post(self.admin, publisher_type=PublisherType.SCHOOL, summary="No title").status_code, 400)
+        self.assertTrue(AuditLog.objects.filter(action="PUBLICATION_UPLOADED").exists())
 
-            # Software admin (superuser) succeeds
-            self.client.force_login(self.admin)
-            payload["image"] = SimpleUploadedFile("flyer.png", PNG_1X1, content_type="image/png")
-            res = self.client.post("/api/publications/upload/", payload, format="multipart")
-            self.assertEqual(res.status_code, 201)
-            data = res.json()
-            self.assertEqual(data["title"], "Faculty Cultural Day Flyer")
-            self.assertIsNotNone(data["image_url"])
-            self.assertTrue(AuditLog.objects.filter(action="PUBLICATION_UPLOADED").exists())
+    def test_only_official_posts_send_notifications(self):
+        self.post(self.student, summary="Just a thought")
+        self.assertEqual(self.client.get("/api/publications/notifications/").json()["items"], [])
+        self.post(self.admin, publisher_type=PublisherType.SCHOOL, title="Notice", publisher_name="UAT")
+        items = self.client.get("/api/publications/notifications/").json()["items"]
+        self.assertEqual([i["title"] for i in items], ["Notice"])
 
-    def test_upload_supports_video_and_rejects_missing_media(self):
+    def test_photos_lose_their_location_and_shrink(self):
+        photo = BytesIO()
+        exif = Image.Exif()
+        exif[0x8825] = {1: "N", 2: (6.0, 27.0, 0.0)}
+        Image.new("RGB", (3000, 1500), "green").save(photo, "JPEG", exif=exif)
+        res = self.post(self.student, image=SimpleUploadedFile("me.jpg", photo.getvalue(), content_type="image/jpeg"))
+        self.assertEqual((res.status_code, res.json()["media_kind"]), (201, MediaKind.IMAGE))
         with override_settings(MEDIA_ROOT=self.tmp_media):
-            self.client.force_login(self.admin)
-            bad = self.client.post(
-                "/api/publications/upload/",
-                {
-                    "title": "Missing Video",
-                    "publisher_type": PublisherType.BRAND,
-                    "publisher_name": "Campus Brand",
-                    "media_kind": MediaKind.VIDEO,
-                },
-                format="multipart",
-            )
-            self.assertEqual(bad.status_code, 400)
+            stored = PublicPublication.objects.get().image
+            with stored.open() as f, Image.open(f) as image:
+                self.assertEqual(image.size, (1600, 800))
+                self.assertFalse(image.getexif())
 
-            good = self.client.post(
-                "/api/publications/upload/",
-                {
-                    "title": "Orientation Promo Video",
-                    "publisher_type": PublisherType.SCHOOL,
-                    "publisher_name": "UAT Media",
-                    "media_kind": MediaKind.VIDEO,
-                    "video": SimpleUploadedFile("promo.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4"),
-                },
-                format="multipart",
-            )
-            self.assertEqual(good.status_code, 201)
-            self.assertEqual(good.json()["media_kind"], MediaKind.VIDEO)
-            self.assertIsNotNone(good.json()["video_url"])
+    def test_upload_accepts_video_and_rejects_fakes(self):
+        video = SimpleUploadedFile("promo.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4")
+        good = self.post(self.student, video=video)
+        self.assertEqual((good.status_code, good.json()["media_kind"]), (201, MediaKind.VIDEO))
+        fake = SimpleUploadedFile("page.mp4", b"<html><script>", content_type="video/mp4")
+        self.assertEqual(self.post(self.student, video=fake).status_code, 400)
+
+    def test_authors_delete_their_own_and_content_managers_manage_all(self):
+        slug = self.post(self.student, summary="Mine", image=SimpleUploadedFile("a.png", PNG_1X1)).json()["slug"]
+        stored = Path(self.tmp_media) / PublicPublication.objects.get().image.name
+        self.assertTrue(stored.exists())
+        url = f"/api/publications/posts/{slug}/"
+        other = get_user_model().objects.create_user("student2", "s2@example.com", "pw-123456!")
+        client = APIClient()
+        self.assertEqual(client.delete(url).status_code, 403)
+        client.force_login(other)
+        self.assertEqual(client.delete(url).status_code, 403)
+        client.force_login(self.student)
+        self.assertEqual(client.patch(url, {"is_pinned": True}, format="json").status_code, 403)
+
+        client.force_login(self.moderator)
+        self.assertTrue(client.patch(url, {"is_pinned": True}, format="json").json()["is_pinned"])
+        self.assertEqual(client.patch(url, {"is_published": False}, format="json").status_code, 200)
+        self.assertEqual(APIClient().get(url).status_code, 404)
+        self.assertEqual(len(client.get("/api/publications/?view=hidden").json()["results"]), 1)
+        self.assertEqual(client.patch(url, {"is_published": True}, format="json").status_code, 200)
+
+        client.force_login(self.student)
+        self.assertEqual(client.get("/api/publications/?view=hidden").json()["results"], [])
+        with override_settings(MEDIA_ROOT=self.tmp_media), self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(client.delete(url).status_code, 204)
+        self.assertFalse(stored.exists())
+
+    def test_the_feed_grows_as_you_scroll_and_has_private_views(self):
+        for n in range(20):
+            PublicPublication.objects.create(title=f"Post {n}", publisher_name="A", publisher_type="STUDENT")
+        first = self.client.get("/api/publications/").json()
+        self.assertEqual((len(first["results"]), first["has_more"]), (15, True))
+        with self.assertNumQueries(4):
+            both = self.client.get("/api/publications/?limit=30").json()
+        self.assertEqual((len(both["results"]), both["has_more"]), (20, False))
+        self.post(self.student, summary="Mine")
+        self.assertEqual(self.client.get("/api/publications/?view=mine").json()["results"], [])
+        self.client.force_login(self.student)
+        self.assertEqual(len(self.client.get("/api/publications/?view=mine").json()["results"]), 1)
+        self.assertEqual(self.client.get("/api/publications/?view=saved").json()["results"], [])
+        self.assertEqual(self.client.get("/api/publications/?type=OFFICIAL").json()["results"], [])
 
     def test_public_list_filtering_notifications_and_sse_stream(self):
         pub1 = PublicPublication.objects.create(
@@ -147,3 +187,14 @@ class PublicationsApiTests(TestCase):
         self.assertEqual(self.client.get("/admin/publications/publicpublication/").status_code, 403)
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get("/admin/publications/publicpublication/").status_code, 200)
+
+    def test_each_publication_has_its_own_page(self):
+        # "Upload" is also the name of another address in this API.
+        first = PublicPublication.objects.create(title="Upload", publisher_name="BASSA", summary="Full text.")
+        other = PublicPublication.objects.create(title="Picnic", publisher_name="BASSA")
+        hidden = PublicPublication.objects.create(title="Draft", publisher_name="BASSA", is_published=False)
+        data = self.client.get(f"/api/publications/posts/{first.slug}/").json()
+        self.assertEqual((data["title"], data["summary"]), ("Upload", "Full text."))
+        self.assertEqual([item["id"] for item in data["more"]], [other.id])
+        self.assertEqual(self.client.get(f"/api/publications/posts/{hidden.slug}/").status_code, 404)
+        self.assertEqual(self.client.get("/api/publications/posts/nope/").status_code, 404)

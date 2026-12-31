@@ -1,7 +1,7 @@
 import { ArrowUpRight, HeartHandshake, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toWhatsappUrl } from '../../lib/contact'
-import { FACULTY_SOCIAL } from '../../lib/social'
+import { useSiteContact } from '../../lib/siteContact'
 import { WhatsAppIcon } from '../ui/SocialIcons'
 
 /**
@@ -38,12 +38,14 @@ export default function FloatingWhatsAppButton({
     }
   }, [open])
 
-  const welfareBaseUrl = toWhatsappUrl(FACULTY_SOCIAL.welfareWhatsappNumber)
+  const contact = useSiteContact()
+  const welfareBaseUrl = contact.welfare_whatsapp ? toWhatsappUrl(contact.welfare_whatsapp) : null
   const welfareSupportUrl = welfareBaseUrl
     ? `${welfareBaseUrl}?text=${encodeURIComponent(
-        'Hello Comr. Emmanuel Captain (BASSA Director of Welfare), I need student welfare support.',
+        `Hello ${contact.welfare_name} (BASSA Director of Welfare), I need student welfare support.`,
       )}`
-    : FACULTY_SOCIAL.whatsappChannelUrl
+    : ''
+  if (!contact.whatsapp_group_url && !welfareSupportUrl) return null
 
   return (
     <div ref={containerRef} data-tour="whatsapp-support" inert={hidden} className={`fixed bottom-24 left-4 z-[850] md:bottom-6 transition-[opacity,transform,left] duration-300 ${hidden ? 'pointer-events-none translate-y-6 opacity-0' : ''} ${desktopLeftClass}`}>
@@ -68,8 +70,8 @@ export default function FloatingWhatsAppButton({
           </div>
 
           <div className="space-y-2">
-            <a
-              href={FACULTY_SOCIAL.whatsappGroupUrl}
+            {contact.whatsapp_group_url && <a
+              href={contact.whatsapp_group_url}
               target="_blank"
               rel="noreferrer"
               onClick={() => setOpen(false)}
@@ -85,9 +87,9 @@ export default function FloatingWhatsAppButton({
                 </div>
               </div>
               <ArrowUpRight size={16} className="shrink-0 text-fg-muted" aria-hidden />
-            </a>
+            </a>}
 
-            <a
+            {welfareSupportUrl && <a
               href={welfareSupportUrl}
               target="_blank"
               rel="noreferrer"
@@ -103,12 +105,12 @@ export default function FloatingWhatsAppButton({
                     Message Director of Welfare
                   </span>
                   <span className="block text-xs text-fg-muted">
-                    Support · {FACULTY_SOCIAL.welfareDirectorName}
+                    Support · {contact.welfare_name}
                   </span>
                 </div>
               </div>
               <ArrowUpRight size={16} className="shrink-0 text-fg-muted" aria-hidden />
-            </a>
+            </a>}
           </div>
         </div>
       )}

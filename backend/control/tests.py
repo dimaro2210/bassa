@@ -235,3 +235,31 @@ class ControlCenterRBACTests(TestCase):
             self.client.force_login(user)
             self.assertEqual(self.client.get("/api/control/electoral/student-list/").status_code, 403)
             self.assertEqual(self._upload("matric,name\nUAT/1/009,Only One\n").status_code, 403)
+
+    def test_software_admin_edits_about_text_and_contacts(self):
+        url = "/api/control/software/site/"
+        self.client.force_login(self.electoral)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.super_admin)
+        bad = self.client.patch(url, {"tiktok_url": "javascript:alert(1)"}, format="json")
+        self.assertEqual(bad.status_code, 400)
+        ok = self.client.patch(url, {"dean_name": "Prof. Real", "email": "hi@bassa.ng", "tiktok_url": ""}, format="json")
+        self.assertEqual(ok.status_code, 200, ok.content)
+        public = APIClient()
+        self.assertEqual(public.get("/api/faculty/").json()["profile"]["dean_name"], "Prof. Real")
+        contact = public.get("/api/contact/").json()
+        self.assertEqual((contact["email"], contact["tiktok_url"]), ("hi@bassa.ng", ""))
+
+    def test_each_branch_admin_can_log_in_and_sees_only_their_branch(self):
+        for user, password, branch in (
+            ("creative", "Creative!2026", "creative"),
+            ("alert@bassa.uat.com", "Alert!2026", "alert"),
+            ("electoral", "Electoral!2026", "electoral"),
+        ):
+            cache.clear()
+            client = APIClient()
+            res = client.post("/api/auth/login/", {"identifier": user, "password": password}, format="json")
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()["admin_branches"], [branch])
+            self.assertTrue(res.json()["can_open_control"])
+            self.assertEqual(client.get("/api/control/overview/").json()["branches"], [branch])

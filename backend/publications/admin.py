@@ -4,12 +4,33 @@ from django.db import transaction
 from audit.models import record
 
 from . import services
-from .models import PublicPublication
+from .models import PublicationComment, PublicPublication
+
+
+class SoftwareAdminOnly(admin.ModelAdmin):
+    """Strictly restricted to software admins (superusers) only."""
+
+    def _is_software_admin(self, request) -> bool:
+        return bool(request.user.is_active and request.user.is_superuser)
+
+    def has_module_permission(self, request):
+        return self._is_software_admin(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self._is_software_admin(request)
+
+    def has_add_permission(self, request):
+        return self._is_software_admin(request)
+
+    def has_change_permission(self, request, obj=None):
+        return self._is_software_admin(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return self._is_software_admin(request)
 
 
 @admin.register(PublicPublication)
-class PublicPublicationAdmin(admin.ModelAdmin):
-    """Strictly restricted to software admins (superusers) only."""
+class PublicPublicationAdmin(SoftwareAdminOnly):
 
     list_display = [
         "title",
@@ -46,20 +67,17 @@ class PublicPublicationAdmin(admin.ModelAdmin):
         if obj.is_published:
             transaction.on_commit(services.notify_publication_created)
 
-    def _is_software_admin(self, request) -> bool:
-        return bool(request.user.is_active and request.user.is_superuser)
 
-    def has_module_permission(self, request):
-        return self._is_software_admin(request)
+@admin.register(PublicationComment)
+class PublicationCommentAdmin(SoftwareAdminOnly):
+    """Read and remove comments. Nobody can write or reword one on someone's behalf."""
 
-    def has_view_permission(self, request, obj=None):
-        return self._is_software_admin(request)
+    list_display = ["body", "author", "publication", "created_at"]
+    search_fields = ["body", "author__first_name", "author__last_name", "publication__title"]
+    list_select_related = ["author", "publication"]
 
     def has_add_permission(self, request):
-        return self._is_software_admin(request)
+        return False
 
     def has_change_permission(self, request, obj=None):
-        return self._is_software_admin(request)
-
-    def has_delete_permission(self, request, obj=None):
-        return self._is_software_admin(request)
+        return False

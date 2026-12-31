@@ -751,7 +751,7 @@ export default function Showcase() {
 
             {/* Main Side-by-Side Store Sections OR Filtered View */}
             {filteredProjects.length === 0 ? (
-              <EmptyState title="No approved student apps match your filter yet." />
+              <EmptyState title={isFiltered ? 'No student apps match your filter.' : 'No student apps yet. Yours could be the first.'} />
             ) : isFiltered ? (
               <section className="rounded-2xl border border-card-border bg-card p-5 shadow-card sm:p-6">
                 <div className="flex items-center justify-between border-b border-line pb-3.5">

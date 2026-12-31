@@ -90,6 +90,6 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Constitution seeded successfully → {settings.MEDIA_URL}constitution/BASSA_Constitution.pdf"
+                f"Constitution seeded successfully: {settings.MEDIA_URL}constitution/BASSA_Constitution.pdf"
             )
         )

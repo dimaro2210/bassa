@@ -4,35 +4,116 @@ import time
 
 from asgiref.sync import sync_to_async
 from django.db import close_old_connections
-from django.http import StreamingHttpResponse
+from django.http import Http404, StreamingHttpResponse
+from django.shortcuts import get_object_or_404
+from django.utils.text import Truncator
 from django.views.decorators.http import require_GET
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, parser_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes, throttle_classes
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
+
+from audit.models import record
 
 from . import services
 from .models import PublicPublication
-from .serializers import PublicationUploadSerializer, PublicPublicationSerializer
+from .serializers import PublicationManageSerializer, PublicationUploadSerializer, PublicPublicationSerializer
+from .social import social_context
+
+
+DEFAULT_LIMIT = 15
+MAX_LIMIT = 300
 
 
 @api_view(["GET"])
 def list_publications(request):
-    """Public noticeboard of official school, association, club, brand, and student publications."""
-    publisher_type = request.query_params.get("type", "").strip().upper()
-    query = request.query_params.get("q", "").strip()
-    items = list(services.published_publications(publisher_type=publisher_type, query=query))
-    latest_id = max((item.id for item in items), default=0)
-    if not items:
-        latest = PublicPublication.objects.filter(is_published=True).order_by("-id").values_list("id", flat=True).first()
-        latest_id = latest or 0
+    """
+    The feed, newest first with pinned posts on top.
+
+    ?type= a publisher type or OFFICIAL, ?q= search, ?limit= how many so far,
+    ?view=saved or mine (signed in), ?view=hidden (content managers).
+    """
+    params = request.query_params
+    user = request.user
+    view = params.get("view", "")
+    items = services.published_publications(
+        publisher_type=params.get("type", "").strip().upper(), query=params.get("q", "")
+    )
+    if view in ("saved", "mine", "hidden") and not user.is_authenticated:
+        items = items.none()
+    elif view == "saved":
+        items = items.filter(saves__user=user)
+    elif view == "mine":
+        items = items.filter(uploaded_by=user)
+    elif view == "hidden":
+        items = (
+            PublicPublication.objects.filter(is_published=False).select_related("uploaded_by__profile")
+            if services.is_content_manager(user)
+            else items.none()
+        )
+    try:
+        limit = min(MAX_LIMIT, max(1, int(params.get("limit", DEFAULT_LIMIT))))
+    except ValueError:
+        limit = DEFAULT_LIMIT
+    page = list(items[: limit + 1])
+    shown = page[:limit]
     return Response(
         {
-            "latest_id": latest_id,
-            "results": PublicPublicationSerializer(items, many=True, context={"request": request}).data,
+            "latest_id": _latest_pub_id(),
+            "has_more": len(page) > limit and limit < MAX_LIMIT,
+            "can_manage": services.is_content_manager(user),
+            "results": PublicPublicationSerializer(shown, many=True, context=social_context(shown, request)).data,
         }
     )
+
+
+@api_view(["GET", "PATCH", "DELETE"])
+def publication_detail(request, slug: str):
+    """
+    GET: one post and up to three others for its page.
+    DELETE: its author, or a content manager. PATCH (pin, hide): content managers.
+    """
+    if request.method != "GET":
+        return _manage_publication(request, slug)
+    publication = services.published_publications().filter(slug=slug).first()
+    if publication is None:
+        raise Http404("Publication not found.")
+    more = list(services.published_publications().exclude(pk=publication.pk)[:3])
+    context = social_context([publication, *more], request)
+    data = PublicPublicationSerializer(publication, context=context).data
+    return Response(
+        {
+            **data,
+            "can_manage": services.is_content_manager(request.user),
+            "more": PublicPublicationSerializer(more, many=True, context=context).data,
+        }
+    )
+
+
+def _manage_publication(request, slug: str) -> Response:
+    SessionAuthentication().enforce_csrf(request)
+    user = request.user
+    publication = get_object_or_404(PublicPublication, slug=slug)
+    manager = services.is_content_manager(user)
+    own = user.is_authenticated and publication.uploaded_by_id == user.pk
+    if not (manager or (own and request.method == "DELETE")):
+        return Response({"detail": "You can only delete your own posts."}, status=status.HTTP_403_FORBIDDEN)
+    if request.method == "DELETE":
+        services.delete_publication(publication, user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    serializer = PublicationManageSerializer(data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    changes = serializer.validated_data
+    before = {field: getattr(publication, field) for field in changes}
+    for field, value in changes.items():
+        setattr(publication, field, value)
+    publication.save(update_fields=list(changes))
+    record(user, "PUBLICATION_UPDATED", publication, before=before, after=dict(changes))
+    return Response(PublicPublicationSerializer(publication, context={"request": request}).data)
 
 
 @api_view(["GET"])
@@ -43,21 +124,20 @@ def publication_notifications(request):
     except ValueError:
         since_id = 0
     items = list(services.latest_publications_since(since_id=since_id, limit=12))
-    latest = PublicPublication.objects.filter(is_published=True).order_by("-id").values_list("id", flat=True).first() or 0
     return Response(
         {
-            "latest_id": latest,
-            "items": PublicPublicationSerializer(items, many=True, context={"request": request}).data,
+            "latest_id": _latest_pub_id(),
+            "items": PublicPublicationSerializer(items, many=True, context=social_context(items, request)).data,
         }
     )
 
 
 def _latest_pub_id() -> int:
-    return PublicPublication.objects.filter(is_published=True).order_by("-id").values_list("id", flat=True).first() or 0
+    return services.published_publications("OFFICIAL").order_by("-id").values_list("id", flat=True).first() or 0
 
 
 def _fetch_pub_events(request, since_id: int) -> list[tuple[int, str]]:
-    newer = list(PublicPublication.objects.filter(is_published=True, id__gt=since_id).order_by("id")[:10])
+    newer = list(services.published_publications("OFFICIAL").filter(id__gt=since_id).order_by("id")[:10])
     return [(pub.id, json.dumps(PublicPublicationSerializer(pub, context={"request": request}).data, default=str)) for pub in newer]
 
 
@@ -121,31 +201,39 @@ async def publication_stream(request):
     return response
 
 
+class PostThrottle(UserRateThrottle):
+    scope = "publication_post"
+
+    def allow_request(self, request, view):
+        return services.is_content_manager(request.user) or super().allow_request(request, view)
+
+
 @api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@throttle_classes([PostThrottle])
 @parser_classes([MultiPartParser, FormParser])
 def upload_publication(request):
-    """Strictly superuser-only endpoint for software admins to upload soft-copy bills & videos."""
+    """Post to the feed: anyone signed in, under their own name. Official posts: content managers."""
     SessionAuthentication().enforce_csrf(request)
     user = request.user
-    if not user or not user.is_authenticated or not user.is_superuser:
-        return Response(
-            {"detail": "Only software admins can upload public information publications."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
-
-    serializer = PublicationUploadSerializer(data=request.data)
+    manager = services.is_content_manager(user)
+    serializer = PublicationUploadSerializer(data=request.data, context={"is_manager": manager})
     serializer.is_valid(raise_exception=True)
     data = serializer.validated_data
+    # Nobody else can post under a chosen name, so a post always shows who made it.
+    name = (manager and data["publisher_name"]) or services.display_name(user)
+    first_line = data["summary"].splitlines()[0] if data["summary"] else ""
     publication = services.create_publication(
-        title=data["title"],
+        title=data["title"] or Truncator(first_line).chars(80) or f"Post by {name}"[:180],
+        auto_title=not data["title"],
         publisher_type=data["publisher_type"],
-        publisher_name=data["publisher_name"],
+        publisher_name=name,
         summary=data["summary"],
         media_kind=data["media_kind"],
         image=data.get("image"),
         video=data.get("video"),
-        external_link=data.get("external_link", ""),
-        is_pinned=data.get("is_pinned", False),
+        external_link=data["external_link"],
+        is_pinned=manager and data["is_pinned"],
         uploaded_by=user,
     )
     return Response(

@@ -5,7 +5,10 @@ from django.http import Http404
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from leadership.models import Tenure
+
 from . import services
+from .models import SiteContact
 from .serializers import (
     AnnouncementSerializer,
     ConstitutionSerializer,
@@ -16,6 +19,8 @@ from .serializers import (
     StaffDetailSerializer,
     StaffSummarySerializer,
 )
+
+SITE_CONTACT_FIELDS = ("email", "whatsapp_group_url", "whatsapp_channel_url", "tiktok_url")
 
 
 def ctx(request):
@@ -47,6 +52,22 @@ def department_detail(request, slug: str):
     if department is None:
         raise Http404("Department not found.")
     return Response(DepartmentDetailSerializer(department, context=ctx(request)).data)
+
+
+@api_view(["GET"])
+def site_contact(request):
+    """Official links, plus whoever holds the welfare office now."""
+    contact = SiteContact.get_solo()
+    welfare = Tenure.objects.filter(
+        office__slug="director-of-welfare", end_date__isnull=True
+    ).select_related("leader").first()
+    return Response(
+        {
+            **{field: getattr(contact, field) for field in SITE_CONTACT_FIELDS},
+            "welfare_name": welfare.leader.full_name if welfare else "",
+            "welfare_whatsapp": (welfare.leader.whatsapp or welfare.leader.phone) if welfare else "",
+        }
+    )
 
 
 @api_view(["GET"])

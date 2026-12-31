@@ -256,6 +256,9 @@ REST_FRAMEWORK = {
         "guide_vote": "30/hour",
         "privacy_request": "3/hour",
         "election_action": "30/hour",
+        "publication_reaction": "60/minute",
+        "publication_comment": "10/minute",
+        "publication_post": "10/hour",
     },
 }
 

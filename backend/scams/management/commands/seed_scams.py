@@ -80,6 +80,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete scam content first.")
+        parser.add_argument("--advice-only", action="store_true", help="Skip the placeholder fee table.")
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -88,6 +89,14 @@ class Command(BaseCommand):
                 model.objects.all().delete()
         elif FeeSchedule.objects.exists():
             self.stdout.write(self.style.WARNING("Scam content already exists. Use --reset to reload."))
+            return
+
+        for order, (name, description, url) in enumerate(CHANNELS):
+            PaymentChannel.objects.create(name=name, description=description, url=url, display_order=order)
+        for order, (title, explanation) in enumerate(RED_FLAGS):
+            RedFlag.objects.create(title=title, explanation=explanation, display_order=order)
+        if options["advice_only"]:
+            self.stdout.write(self.style.SUCCESS("Scam advice loaded."))
             return
 
         schedule = FeeSchedule.objects.create(
@@ -108,9 +117,5 @@ class Command(BaseCommand):
                 notes=notes,
                 display_order=order,
             )
-        for order, (name, description, url) in enumerate(CHANNELS):
-            PaymentChannel.objects.create(name=name, description=description, url=url, display_order=order)
-        for order, (title, explanation) in enumerate(RED_FLAGS):
-            RedFlag.objects.create(title=title, explanation=explanation, display_order=order)
 
         self.stdout.write(self.style.SUCCESS("Sample scam content loaded (marked as sample)."))

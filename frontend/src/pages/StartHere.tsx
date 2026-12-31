@@ -13,7 +13,6 @@ import {
   FileText,
   Globe,
   Megaphone,
-  PlayCircle,
   Presentation,
   ShieldAlert,
   UserRound,
@@ -26,7 +25,7 @@ import { ScrollSection, TypewriterText } from '../components/ui/ScrollMotion'
 import SectionHeading from '../components/ui/SectionHeading'
 import { TikTokIcon, WhatsAppIcon } from '../components/ui/SocialIcons'
 import { ICON } from '../lib/icons'
-import { FACULTY_SOCIAL } from '../lib/social'
+import { tiktokHandle, useSiteContact } from '../lib/siteContact'
 import { useStoredState } from '../lib/storage'
 
 interface Step {
@@ -38,7 +37,7 @@ interface Step {
   icon: LucideIcon
 }
 
-type PortalFormat = 'text' | 'slides' | 'video'
+type PortalFormat = 'text' | 'slides'
 
 const downloadResources = [
   {
@@ -160,53 +159,8 @@ const portalSlideDeck = [
     bullets: [
       'Student Voice: submit tracked complaints or academic enquiries.',
       'WhatsApp Welfare Support: direct help from the Director of Welfare.',
-      'Email: uatbassa@gmail.com | Official WhatsApp & TikTok @uatfbas.',
+      'Official email, WhatsApp and TikTok links are on the About page.',
     ],
-  },
-]
-
-const videoModules = [
-  {
-    id: 'portal-overview',
-    title: 'UAT Student Portal Walkthrough (Registration & Clearance)',
-    duration: '04:20',
-    description: 'Visual tour of logging into my.uat.edu.ng, generating your official invoice for Faculty dues, and printing course forms.',
-    videoSrc: '/videos/bassa-hero.mp4',
-    poster: '/images/library.webp',
-    chapters: ['00:00 Signing In Safely', '01:15 Paying Faculty Dues on Portal', '02:40 Course Registration & Printout'],
-  },
-  {
-    id: 'it-defense-prep',
-    title: 'IT / SIWES Defense Presentation Masterclass',
-    duration: '06:10',
-    description: 'Learn how to structure your 10-minute SIWES defense presentation, explain a real problem solved, and handle panel questions.',
-    videoSrc: '/videos/bassa-hero.mp4',
-    poster: '/images/uat_studt2.webp',
-    chapters: ['00:00 What Panels Look For', '02:10 Framing Your Technical Project', '04:30 Answering Tough Questions'],
-  },
-]
-
-const itExperiences = [
-  {
-    name: 'Okonkwo Chinedu',
-    dept: 'Computer Science · 400L Alumni',
-    placement: 'Software & Cloud Engineering Firm, Yenagoa',
-    quote:
-      'Document every bug you fix in your logbook from Week 1. During my IT defense, showing screenshots of one API timeout I diagnosed and resolved impressed the panel more than 20 generic slides.',
-  },
-  {
-    name: 'Ebiowei Tamarapreye',
-    dept: 'Microbiology · 400L Alumni',
-    placement: 'Federal Medical Centre Diagnostic Lab',
-    quote:
-      'Keep your technical report focused on the standard operating procedures you personally ran—culture media prep, Gram staining, and biosafety checks—and practice explaining why each reagent is used.',
-  },
-  {
-    name: 'Bamidele Zainab',
-    dept: 'Biochemistry · 400L Alumni',
-    placement: 'Food Quality Control & Analytical Lab, Port Harcourt',
-    quote:
-      'Bring your signed logbook, keep your defense slides to 10–12 visual slides, and speak calmly about how university lab theory connected with real industrial equipment.',
   },
 ]
 
@@ -230,7 +184,7 @@ const steps: Step[] = [
   {
     id: 'portal',
     title: 'Master the Student Portal',
-    text: 'Follow the text, PowerPoint slides, and video guides above for course registration and dues.',
+    text: 'Follow the text guide and PowerPoint slides above for course registration and dues.',
     to: '/tutorials',
     action: 'Portal Guides',
     icon: BookOpen,
@@ -254,15 +208,14 @@ const steps: Step[] = [
 ]
 
 export default function StartHere() {
+  const contact = useSiteContact()
   const [done, setDone] = useStoredState<string[]>('bassa:start-progress', [])
   const [portalFormat, setPortalFormat] = useState<PortalFormat>('text')
   const [slideIdx, setSlideIdx] = useState(0)
-  const [activeVideoId, setActiveVideoId] = useState<string>(videoModules[0].id)
 
   const completed = steps.filter((step) => done.includes(step.id)).length
   const percent = Math.round((completed / steps.length) * 100)
   const currentSlide = portalSlideDeck[slideIdx]
-  const currentVideo = videoModules.find((v) => v.id === activeVideoId) ?? videoModules[0]
 
   function toggle(id: string) {
     setDone(done.includes(id) ? done.filter((item) => item !== id) : [...done, id])
@@ -272,7 +225,7 @@ export default function StartHere() {
     <>
       <PageHero
         title="Student Hub & Resource Center"
-        subtitle="Your download point for official guides & slides, 3-format portal training, Faculty websites, and real IT / SIWES defense experiences."
+        subtitle="Your download point for official guides & slides, portal training, Faculty websites, and IT / SIWES preparation."
         image="/images/student-hub.webp"
         crumbs={[{ label: 'Student Hub' }]}
       />
@@ -344,14 +297,15 @@ export default function StartHere() {
                 <Building2 size={20} className="shrink-0 text-heading" aria-hidden />
                 <div>
                   <p className="text-sm font-bold text-fg">About FBAS Faculty</p>
-                  <p className="text-xs text-fg-muted">Dean, Vision &amp; 8 Depts</p>
+                  <p className="text-xs text-fg-muted">Dean, vision and departments</p>
                 </div>
               </div>
               <ArrowRight size={16} className="text-fg-muted" aria-hidden />
             </Link>
 
+            {contact.whatsapp_group_url && (
             <a
-              href={FACULTY_SOCIAL.whatsappGroupUrl}
+              href={contact.whatsapp_group_url}
               target="_blank"
               rel="noreferrer"
               className="card card-interactive flex items-center justify-between gap-3 p-4"
@@ -367,9 +321,11 @@ export default function StartHere() {
               </div>
               <ArrowUpRight size={16} className="text-fg-muted" aria-hidden />
             </a>
+            )}
 
+            {contact.whatsapp_channel_url && (
             <a
-              href={FACULTY_SOCIAL.whatsappChannelUrl}
+              href={contact.whatsapp_channel_url}
               target="_blank"
               rel="noreferrer"
               className="card card-interactive flex items-center justify-between gap-3 p-4"
@@ -385,9 +341,11 @@ export default function StartHere() {
               </div>
               <ArrowUpRight size={16} className="text-fg-muted" aria-hidden />
             </a>
+            )}
 
+            {contact.tiktok_url && (
             <a
-              href={FACULTY_SOCIAL.tiktokUrl}
+              href={contact.tiktok_url}
               target="_blank"
               rel="noreferrer"
               className="card card-interactive flex items-center justify-between gap-3 p-4"
@@ -398,11 +356,12 @@ export default function StartHere() {
                 </span>
                 <div>
                   <p className="text-sm font-bold text-fg">Faculty TikTok</p>
-                  <p className="text-xs text-fg-muted">{FACULTY_SOCIAL.tiktokHandle}</p>
+                  <p className="text-xs text-fg-muted">{tiktokHandle(contact.tiktok_url)}</p>
                 </div>
               </div>
               <ArrowUpRight size={16} className="text-fg-muted" aria-hidden />
             </a>
+            )}
           </div>
         </section>
 
@@ -414,7 +373,7 @@ export default function StartHere() {
                 <TypewriterText text="Learn How to Use the Student Portal" />
               </h2>
               <p className="mt-1.5 max-w-2xl text-fg-muted">
-                Choose how you prefer to learn: step-by-step text guides, downloadable PowerPoint slides, or video walkthroughs.
+                Choose how you prefer to learn: step-by-step text guides or downloadable PowerPoint slides.
               </p>
             </div>
 
@@ -427,7 +386,6 @@ export default function StartHere() {
                 [
                   { id: 'text', label: 'Text Guide', icon: FileText },
                   { id: 'slides', label: 'PowerPoint Slides', icon: Presentation },
-                  { id: 'video', label: 'Video Guides', icon: PlayCircle },
                 ] as const
               ).map((tab) => {
                 const TabIcon = tab.icon
@@ -526,57 +484,6 @@ export default function StartHere() {
             </div>
           )}
 
-          {portalFormat === 'video' && (
-            <div className="card grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.5fr_1fr]">
-              <div>
-                <div className="overflow-hidden rounded-2xl border border-line bg-black">
-                  <video
-                    key={currentVideo.id}
-                    controls
-                    preload="metadata"
-                    poster={currentVideo.poster}
-                    className="aspect-video w-full object-cover"
-                  >
-                    <source src={currentVideo.videoSrc} type="video/mp4" />
-                    Your browser does not support video playback.
-                  </video>
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-heading">{currentVideo.title}</h3>
-                <p className="mt-1 text-sm text-fg-muted">{currentVideo.description}</p>
-              </div>
-
-              <div className="space-y-3">
-                <p className="eyebrow">Video Modules &amp; Chapters</p>
-                {videoModules.map((vid) => {
-                  const selected = vid.id === currentVideo.id
-                  return (
-                    <button
-                      key={vid.id}
-                      type="button"
-                      onClick={() => setActiveVideoId(vid.id)}
-                      className={`w-full rounded-2xl border p-4 text-left transition-colors ${
-                        selected
-                          ? 'border-brand bg-brand/10'
-                          : 'border-line bg-canvas hover:border-link/60'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-fg">{vid.title}</span>
-                        <span className="rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-fg-muted">
-                          {vid.duration}
-                        </span>
-                      </div>
-                      <ul className="mt-2 space-y-1 text-xs text-fg-muted">
-                        {vid.chapters.map((ch) => (
-                          <li key={ch}>{ch}</li>
-                        ))}
-                      </ul>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
         </section>
 
         {/* 3. Industrial Training (IT / SIWES) & IT Defense Experience Center */}
@@ -586,10 +493,10 @@ export default function StartHere() {
             <div>
               <p className="eyebrow">SIWES &amp; Career Readiness</p>
               <h2 id="it-defense" className="mt-1 text-3xl font-bold tracking-tight text-heading">
-                <TypewriterText text="Industrial Training (IT) & Defense Experiences" />
+                <TypewriterText text="Industrial Training (IT) & Defense" />
               </h2>
               <p className="mt-2 max-w-2xl text-fg-muted">
-                Everything FBAS students need for a smooth SIWES attachment, technical report, defense slides, and honest insights from seniors who defended successfully.
+                Everything FBAS students need for a smooth SIWES attachment, technical report and defense slides.
               </p>
             </div>
             <div className="flex flex-wrap gap-2.5">
@@ -601,18 +508,6 @@ export default function StartHere() {
                 <Download size={15} aria-hidden />
                 IT Defense Slides (.pptx)
               </a>
-              <button
-                type="button"
-                onClick={() => {
-                  setPortalFormat('video')
-                  setActiveVideoId('it-defense-prep')
-                  document.getElementById('portal-learning')?.scrollIntoView({ behavior: 'smooth' })
-                }}
-                className="btn-outline px-4 py-2 text-xs sm:text-sm"
-              >
-                <PlayCircle size={15} aria-hidden />
-                Watch IT Defense Video
-              </button>
             </div>
           </div>
 
@@ -637,23 +532,6 @@ export default function StartHere() {
             </article>
           </div>
 
-          <div className="mt-8">
-            <h3 className="mb-4 text-lg font-bold text-heading">
-              Lessons from Past FBAS IT &amp; Defense Students
-            </h3>
-            <div className="grid gap-5 md:grid-cols-3">
-              {itExperiences.map((exp) => (
-                <blockquote key={exp.name} className="card flex flex-col justify-between p-5">
-                  <p className="text-sm leading-relaxed text-fg">“{exp.quote}”</p>
-                  <footer className="mt-4 border-t border-line pt-3">
-                    <p className="text-sm font-bold text-success">{exp.name}</p>
-                    <p className="text-xs font-semibold text-fg-muted">{exp.dept}</p>
-                    <p className="text-xs text-fg-muted">{exp.placement}</p>
-                  </footer>
-                </blockquote>
-              ))}
-            </div>
-          </div>
         </section>
         </ScrollSection>
 

@@ -189,7 +189,7 @@ export interface SafetyReportStatus {
 // ---------- Public Information & Digital Noticeboard (backend/publications/serializers.py) ----------
 
 export type PublisherType = 'SCHOOL' | 'ASSOCIATION' | 'ORGANISATION' | 'BRAND' | 'STUDENT'
-export type PublicationMediaKind = 'IMAGE' | 'VIDEO'
+export type PublicationMediaKind = 'TEXT' | 'IMAGE' | 'VIDEO'
 
 export interface PublicPublication {
   id: number
@@ -206,11 +206,58 @@ export interface PublicPublication {
   external_link: string
   is_pinned: boolean
   is_sample: boolean
+  is_published: boolean
+  /** The title was made from the text, so it is not shown as a heading. */
+  auto_title: boolean
+  is_official: boolean
+  author_avatar_url: string | null
+  is_mine: boolean
   published_at: string
+  social: PublicationSocial
+}
+
+/** Public numbers, also pushed live to every open page. */
+export interface PublicationCounts {
+  id: number
+  like_count: number
+  comment_count: number
+  last_comment_id: number
+}
+
+/** The numbers plus what the signed-in person did. */
+export interface PublicationSocial extends PublicationCounts {
+  liked: boolean
+  saved: boolean
+}
+
+export interface PublicationComment {
+  id: number
+  author_name: string
+  author_avatar_url: string | null
+  body: string
+  created_at: string
+  can_delete: boolean
+}
+
+export interface PublicationCommentsResponse {
+  results: PublicationComment[]
+  has_more: boolean
+}
+
+export interface NewCommentResponse {
+  comment: PublicationComment
+  social: PublicationSocial
+}
+
+export interface PublicationDetailResponse extends PublicPublication {
+  can_manage: boolean
+  more: PublicPublication[]
 }
 
 export interface PublicationListResponse {
   latest_id: number
+  has_more: boolean
+  can_manage: boolean
   results: PublicPublication[]
 }
 

@@ -26,6 +26,7 @@ import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
 import { ApiError, apiPost, useApi } from '../lib/api'
 import { formatDate, formatNaira } from '../lib/format'
 import { ICON } from '../lib/icons'
+import { useSiteContact } from '../lib/siteContact'
 import {
   ACCUSED_ROLES,
   SAFETY_CATEGORIES,
@@ -230,6 +231,7 @@ function Channels({ channels }: { channels: PaymentChannel[] }) {
 
 /** Safety Alert: confidential reporting for bullying, threats, extortion, and lecturer misconduct. */
 export default function Scams() {
+  const contact = useSiteContact()
   const { me } = useAuth()
   const { data, error: feesError, loading: feesLoading, retry } = useApi<ScamAwareness>('/scams/')
 
@@ -922,16 +924,18 @@ export default function Scams() {
               In Immediate Danger or Need Direct Help?
             </h2>
             <p className="mt-1 max-w-prose">
-              If someone is threatening you right now, reach out to campus security, a trusted BASSA Welfare officer,
-              or email <span className="font-semibold underline">uatbassa@gmail.com</span>. Share this page so other
+              If someone is threatening you right now, reach out to campus security, a trusted BASSA Welfare officer
+              {contact.email && <>, or email <span className="font-semibold underline">{contact.email}</span></>}. Share this page so other
               students know where to report safely.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <a href="mailto:uatbassa@gmail.com?subject=Urgent%20Safety%20Alert" className="btn-white">
-              <ShieldAlert size={ICON.md} aria-hidden />
-              Email Welfare Team
-            </a>
+            {contact.email && (
+              <a href={`mailto:${contact.email}?subject=Urgent%20Safety%20Alert`} className="btn-white">
+                <ShieldAlert size={ICON.md} aria-hidden />
+                Email Welfare Team
+              </a>
+            )}
             <ShareButton
               title="Safety Alert | Bassa"
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-white px-6 py-2.5 font-semibold text-white transition-colors duration-150 hover:bg-white/15 active:bg-white/25"

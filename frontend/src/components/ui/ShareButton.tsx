@@ -1,6 +1,7 @@
 import { Check, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { ICON } from '../../lib/icons'
+import { shareLink } from '../../lib/share'
 
 interface ShareButtonProps {
   title: string
@@ -12,18 +13,9 @@ export default function ShareButton({ title, className = 'btn-outline' }: ShareB
   const [copied, setCopied] = useState(false)
 
   async function share() {
-    const url = window.location.href
-    try {
-      if (navigator.share) {
-        await navigator.share({ title, url })
-        return
-      }
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // The user closed the share sheet, or the clipboard is blocked.
-    }
+    if (!(await shareLink(title, window.location.href))) return
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
   }
 
   return (

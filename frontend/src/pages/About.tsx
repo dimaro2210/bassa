@@ -10,10 +10,11 @@ import { ErrorState, SkeletonText } from '../components/ui/States'
 import { useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { ICON } from '../lib/icons'
-import { FACULTY_SOCIAL } from '../lib/social'
+import { tiktokHandle, useSiteContact } from '../lib/siteContact'
 import type { FacultyResponse } from '../lib/types'
 
 export default function About() {
+  const contact = useSiteContact()
   const { data, error, loading, retry } = useApi<FacultyResponse>('/faculty/')
   const profile = data?.profile
 
@@ -30,9 +31,9 @@ export default function About() {
         {loading && <SkeletonText lines={6} />}
         {error && <ErrorState onRetry={retry} />}
 
-        {profile && data && (
+        {data && (
           <>
-            <ScrollSection>
+            {profile?.overview && <ScrollSection>
               <section aria-labelledby="overview" className="mb-14">
                 <SectionHeading id="overview" title="Overview" align="left" />
                 <p className="max-w-prose text-lg leading-relaxed">{profile.overview}</p>
@@ -43,14 +44,14 @@ export default function About() {
                   </p>
                 </div>
               </section>
-            </ScrollSection>
+            </ScrollSection>}
 
-            <ScrollSection>
+            {(profile?.vision || profile?.mission) && <ScrollSection>
               <section aria-label="Vision and mission" className="mb-14 grid gap-6 md:grid-cols-2">
               {[
-                { title: 'Our Vision', text: profile.vision, icon: Eye },
-                { title: 'Our Mission', text: profile.mission, icon: Target },
-              ].map((item) => (
+                { title: 'Our Vision', text: profile?.vision, icon: Eye },
+                { title: 'Our Mission', text: profile?.mission, icon: Target },
+              ].filter((item) => item.text).map((item) => (
                 <div key={item.title} className="card card-interactive p-8 text-center">
                   <span className="icon-disc mx-auto mb-5 h-20 w-20">
                     <item.icon size={ICON.xl} aria-hidden />
@@ -60,9 +61,9 @@ export default function About() {
                 </div>
               ))}
             </section>
-            </ScrollSection>
+            </ScrollSection>}
 
-            <ScrollSection>
+            {profile?.dean_name && profile.dean_message && <ScrollSection>
             <section aria-labelledby="dean" className="mb-14">
               <SectionHeading id="dean" title="Message from the Dean" align="left" />
               <figure className="card flex flex-col gap-6 p-6 sm:flex-row sm:p-10">
@@ -83,7 +84,7 @@ export default function About() {
                 </div>
               </figure>
             </section>
-            </ScrollSection>
+            </ScrollSection>}
 
             <ScrollSection>
             <section aria-labelledby="channels" className="mb-14">
@@ -94,14 +95,15 @@ export default function About() {
                 align="left"
               />
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {contact.whatsapp_group_url && (
                 <a
-                  href={FACULTY_SOCIAL.whatsappGroupUrl}
+                  href={contact.whatsapp_group_url}
                   target="_blank"
                   rel="noreferrer"
                   className="card card-interactive flex items-center justify-between gap-4 p-6"
                 >
                   <div className="flex items-center gap-4">
-                    <span className="icon-disc shrink-0">
+                    <span className="icon-disc h-12 w-12 shrink-0">
                       <WhatsAppIcon size={ICON.lg} />
                     </span>
                     <div>
@@ -111,15 +113,17 @@ export default function About() {
                   </div>
                   <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
                 </a>
+                )}
 
+                {contact.whatsapp_channel_url && (
                 <a
-                  href={FACULTY_SOCIAL.whatsappChannelUrl}
+                  href={contact.whatsapp_channel_url}
                   target="_blank"
                   rel="noreferrer"
                   className="card card-interactive flex items-center justify-between gap-4 p-6"
                 >
                   <div className="flex items-center gap-4">
-                    <span className="icon-disc shrink-0">
+                    <span className="icon-disc h-12 w-12 shrink-0">
                       <WhatsAppIcon size={ICON.lg} />
                     </span>
                     <div>
@@ -129,40 +133,45 @@ export default function About() {
                   </div>
                   <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
                 </a>
+                )}
 
+                {contact.tiktok_url && (
                 <a
-                  href={FACULTY_SOCIAL.tiktokUrl}
+                  href={contact.tiktok_url}
                   target="_blank"
                   rel="noreferrer"
                   className="card card-interactive flex items-center justify-between gap-4 p-6"
                 >
                   <div className="flex items-center gap-4">
-                    <span className="icon-disc shrink-0">
+                    <span className="icon-disc h-12 w-12 shrink-0">
                       <TikTokIcon size={ICON.lg} />
                     </span>
                     <div>
                       <h3 className="font-bold text-success">TikTok</h3>
-                      <p className="text-sm text-fg-muted">{FACULTY_SOCIAL.tiktokHandle}</p>
+                      <p className="text-sm text-fg-muted">{tiktokHandle(contact.tiktok_url)}</p>
                     </div>
                   </div>
                   <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
                 </a>
+                )}
 
+                {contact.email && (
                 <a
-                  href={`mailto:${FACULTY_SOCIAL.email}`}
+                  href={`mailto:${contact.email}`}
                   className="card card-interactive flex items-center justify-between gap-4 p-6"
                 >
                   <div className="flex min-w-0 items-center gap-4">
-                    <span className="icon-disc shrink-0">
+                    <span className="icon-disc h-12 w-12 shrink-0">
                       <Mail size={ICON.lg} aria-hidden />
                     </span>
                     <div className="min-w-0">
                       <h3 className="font-bold text-success">Official Email</h3>
-                      <p className="text-sm text-fg-muted">{FACULTY_SOCIAL.email}</p>
+                      <p className="text-sm text-fg-muted">{contact.email}</p>
                     </div>
                   </div>
                   <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
                 </a>
+                )}
               </div>
               <div className="mt-8">
                 <EmailBassaForm title="Email the Faculty Directly" />
@@ -170,7 +179,7 @@ export default function About() {
             </section>
             </ScrollSection>
 
-            <ScrollSection>
+            {data.history.length > 0 && <ScrollSection>
             <section aria-labelledby="history">
               <SectionHeading id="history" title="Our History" align="left" />
               <ol className="relative ml-3 border-l-4 border-brand/40">
@@ -187,7 +196,7 @@ export default function About() {
                 ))}
               </ol>
             </section>
-            </ScrollSection>
+            </ScrollSection>}
           </>
         )}
       </div>

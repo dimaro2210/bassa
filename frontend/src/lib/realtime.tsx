@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { PublicPublication } from './types'
+import { applyLiveCounts } from './publicationSocial'
+import type { PublicationCounts, PublicPublication } from './types'
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
 
@@ -71,6 +72,14 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         const pub = JSON.parse((event as MessageEvent).data) as PublicPublication
         for (const cb of pubListenersRef.current) cb(pub)
         emitTopic('publication')
+      } catch {
+        // Ignore malformed SSE payload.
+      }
+    })
+
+    source.addEventListener('social', (event) => {
+      try {
+        applyLiveCounts((JSON.parse((event as MessageEvent).data) as { posts: PublicationCounts[] }).posts)
       } catch {
         // Ignore malformed SSE payload.
       }

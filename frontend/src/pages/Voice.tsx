@@ -435,7 +435,7 @@ export default function Voice() {
           </section>
         )}
 
-        <EmailBassaForm title="Prefer Email? Send Directly to uatbassa@gmail.com" />
+        <EmailBassaForm title="Prefer Email?" />
       </section>
     </>
   )

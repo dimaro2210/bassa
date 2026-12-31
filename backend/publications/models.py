@@ -1,9 +1,9 @@
 """
-Public Information & Digital Noticeboard (replaces physical wall bills).
+Public Information: the faculty's social feed and noticeboard.
 
-Software admins (superusers only) upload official school circulars, association
-flyers, student organisation posters, brand announcements, and videos. Every new
-publication triggers a real-time SSE notification to students in the app.
+Anyone signed in can post under their own name. Official information (school,
+association and student organisation notices) comes only from content managers,
+and only official posts send every student a notification.
 """
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -21,13 +21,23 @@ class PublisherType(models.TextChoices):
     STUDENT = "STUDENT", "Student Notice"
 
 
+# Speaks for an institution, so only a content manager may post it.
+OFFICIAL_TYPES = (PublisherType.SCHOOL, PublisherType.ASSOCIATION, PublisherType.ORGANISATION)
+
+
 class MediaKind(models.TextChoices):
+    TEXT = "TEXT", "Text only"
     IMAGE = "IMAGE", "Image / Poster"
     VIDEO = "VIDEO", "Video"
 
 
 class PublicPublication(models.Model):
     title = models.CharField(max_length=180)
+    auto_title = models.BooleanField(
+        default=False,
+        editable=False,
+        help_text="The title was made from the text of a social post, so it is not shown as a heading.",
+    )
     slug = models.SlugField(max_length=200, unique=True, blank=True)
     publisher_type = models.CharField(
         max_length=20, choices=PublisherType.choices, default=PublisherType.SCHOOL
@@ -71,6 +81,10 @@ class PublicPublication(models.Model):
     def __str__(self) -> str:
         return f"{self.title} ({self.publisher_name})"
 
+    @property
+    def is_official(self) -> bool:
+        return self.publisher_type in OFFICIAL_TYPES
+
     def clean(self):
         super().clean()
         if self.media_kind == MediaKind.IMAGE and not self.image:
@@ -88,3 +102,44 @@ class PublicPublication(models.Model):
                 counter += 1
             self.slug = candidate
         super().save(*args, **kwargs)
+
+
+class PublicationReaction(models.Model):
+    """One signed-in person's mark on a publication. Subclasses allow one each."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        abstract = True
+
+
+class PublicationLike(PublicationReaction):
+    publication = models.ForeignKey(PublicPublication, on_delete=models.CASCADE, related_name="likes")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["publication", "user"], name="one_publication_like_each")]
+
+
+class PublicationSave(PublicationReaction):
+    """A private bookmark: only its owner ever sees it."""
+
+    publication = models.ForeignKey(PublicPublication, on_delete=models.CASCADE, related_name="saves")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["publication", "user"], name="one_publication_save_each")]
+
+
+class PublicationComment(models.Model):
+    publication = models.ForeignKey(PublicPublication, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="publication_comments"
+    )
+    body = models.TextField(max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self) -> str:
+        return f"{self.author}: {self.body[:60]}"

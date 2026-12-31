@@ -25,6 +25,7 @@ const Login = lazy(() => import('./pages/Login'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const OfficeHistory = lazy(() => import('./pages/OfficeHistory'))
 const Privacy = lazy(() => import('./pages/Privacy'))
+const PublicationDetail = lazy(() => import('./pages/PublicationDetail'))
 const Publications = lazy(() => import('./pages/Publications'))
 const Scams = lazy(() => import('./pages/Scams'))
 const Search = lazy(() => import('./pages/Search'))
@@ -68,6 +69,7 @@ export default function App() {
         <Route index element={<Home />} /> {/* S1 */}
         <Route path="about" element={<About />} /> {/* S3 */}
         <Route path="publications" element={<Publications />} /> {/* Public Information & Digital Bills */}
+        <Route path="publications/:slug" element={<PublicationDetail />} />
         <Route path="alert" element={<Scams />} /> {/* S14: Safety Alert */}
         <Route path="scams" element={<Scams />} /> {/* S14 alias */}
         <Route path="privacy" element={<Privacy />} /> {/* S21 */}

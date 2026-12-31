@@ -131,6 +131,29 @@ HISTORY = [
      "The association launches Bassa, one trusted place for faculty information."),
 ]
 
+PROFILE_TEXT = {
+    "overview": (
+        "The Faculty of Basic and Applied Sciences trains scientists who solve real problems. Stu"
+        "dents learn in modern laboratories, carry out research with their lecturers and complete"
+        " industrial training (SIWES) before they graduate."
+    ),
+    "vision": (
+        "To be a leading centre of scientific knowledge, research and service in Africa."
+    ),
+    "mission": (
+        "To give every student a strong foundation in science, practical research skills and the "
+        "character to serve their community."
+    ),
+    "dean_name": (
+        "Prof. Dean Name (sample)"
+    ),
+    "dean_message": (
+        "Welcome to the Faculty of Basic and Applied Sciences. Our doors are open, our lecturers "
+        "are here to guide you, and your association, BASSA, is here to support you. Read the gui"
+        "des, know your leaders, avoid scams and speak up when something needs to change."
+    ),
+}
+
 ANNOUNCEMENTS = [
     ("Freshers' orientation week",
      "All new students should attend the Faculty orientation in the main lecture theatre. "
@@ -160,28 +183,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING("Data already exists. Use --reset to reload."))
             return
 
-        FacultyProfile.objects.create(
-            overview=(
-                "The Faculty of Basic and Applied Sciences trains scientists who solve real "
-                "problems. Students learn in modern laboratories, carry out research with "
-                "their lecturers and complete industrial training (SIWES) before they graduate."
-            ),
-            vision=(
-                "To be a leading centre of scientific knowledge, research and service in "
-                "Africa."
-            ),
-            mission=(
-                "To give every student a strong foundation in science, practical research "
-                "skills and the character to serve their community."
-            ),
-            dean_name="Prof. Dean Name (sample)",
-            dean_message=(
-                "Welcome to the Faculty of Basic and Applied Sciences. Our doors are open, "
-                "our lecturers are here to guide you, and your association, BASSA, is here "
-                "to support you. Read the guides, know your leaders, avoid scams and speak "
-                "up when something needs to change."
-            ),
-        )
+        FacultyProfile.objects.create(**PROFILE_TEXT)
 
         for year, title, description in HISTORY:
             HistoryEvent.objects.create(year=year, title=title, description=description)

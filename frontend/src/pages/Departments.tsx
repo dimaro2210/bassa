@@ -26,40 +26,30 @@ function getDepartmentPresentation(department: DepartmentSummary, index: number)
   const variant = bannerThemes[index % bannerThemes.length]
 
   let IconComponent = Building2
-  let trackTag = 'B.Sc. Track'
 
   if (slug.includes('computer')) {
     IconComponent = Cpu
-    trackTag = 'Computing'
   } else if (slug.includes('physics')) {
     IconComponent = Atom
-    trackTag = 'Physics'
   } else if (slug.includes('microbiology')) {
     IconComponent = Microscope
-    trackTag = 'Microbial'
   } else if (slug.includes('biotech')) {
     IconComponent = Dna
-    trackTag = 'Biotech'
   } else if (slug.includes('biochem')) {
     IconComponent = TestTubeDiagonal
-    trackTag = 'Biochem'
   } else if (slug.includes('biology')) {
     IconComponent = Leaf
-    trackTag = 'Biology'
   } else if (slug.includes('chemistry')) {
     IconComponent = FlaskConical
-    trackTag = 'Chemistry'
   } else if (slug.includes('math')) {
     IconComponent = Sigma
-    trackTag = 'Maths'
   }
 
-  const hodTag = department.hod ? department.hod.display_name : 'HOD Listed Soon'
+  const hodTag = department.hod?.display_name
 
   return {
     variant,
     IconComponent,
-    trackTag,
     hodTag,
   }
 }
@@ -71,7 +61,7 @@ export default function Departments() {
     <div className="mx-auto flex max-w-[1460px] flex-col gap-5 px-2.5 py-3 sm:gap-7 sm:px-5 sm:py-5">
       <PageHero
         title="Departments"
-        subtitle="Explore all 10 departments in the Faculty of Basic & Applied Sciences, with their programmes and Heads of Department."
+        subtitle="Explore the departments in the Faculty of Basic & Applied Sciences, with their programmes and Heads of Department."
         image="/images/science-lab.webp"
         crumbs={[{ label: 'Departments' }]}
         className="rounded-[28px] border border-line shadow-card sm:rounded-[36px]"
@@ -149,15 +139,11 @@ export default function Departments() {
                       </div>
 
                       <div className="mt-4">
-                        {/* Divider + track & HOD tag chips */}
-                        <div className="ui-notice-divider flex flex-wrap items-center gap-1.5 pt-3">
-                          <span className="ui-notice-chip">B.Sc.</span>
-                          <span className="ui-notice-chip">{meta.trackTag}</span>
-                          <span aria-hidden className="px-0.5 text-xs text-fg-muted/40">
-                            |
-                          </span>
-                          <span className="ui-notice-chip max-w-[180px] truncate">{meta.hodTag}</span>
-                        </div>
+                        {meta.hodTag && (
+                          <div className="ui-notice-divider pt-3">
+                            <span className="ui-notice-chip">HOD: {meta.hodTag}</span>
+                          </div>
+                        )}
 
                         {/* Bottom divider + programme/staff metrics + Explore CTA */}
                         <div className="ui-notice-divider mt-3 flex flex-wrap items-center justify-between gap-2 pt-3">
@@ -166,13 +152,12 @@ export default function Departments() {
                               <GraduationCap size={12} aria-hidden />
                               {department.programme_count} prog
                             </span>
-                            <span aria-hidden className="text-xs text-white/20">
-                              |
-                            </span>
-                            <span className="ui-notice-chip">
+                            {department.staff_count > 0 && (
+                              <span className="ui-notice-chip">
                               <Users size={12} aria-hidden />
                               {department.staff_count} staff
-                            </span>
+                              </span>
+                            )}
                           </div>
 
                           <Link to={detailUrl} className="ui-notice-cta">

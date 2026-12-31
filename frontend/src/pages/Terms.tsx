@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero'
 import SectionHeading from '../components/ui/SectionHeading'
 import { ICON } from '../lib/icons'
-import { FACULTY_SOCIAL } from '../lib/social'
+import { useSiteContact } from '../lib/siteContact'
 
 const LAST_UPDATED = '30 December 2026'
 
@@ -66,6 +66,7 @@ const TERMS_SECTIONS = [
 ]
 
 export default function Terms() {
+  const contact = useSiteContact()
   return (
     <>
       <PageHero
@@ -130,9 +131,9 @@ export default function Terms() {
             <div>
               <h3 className="font-bold text-heading">Questions or Appeals</h3>
               <p className="mt-1 text-sm text-fg-muted">
-                Contact BASSA administration at{' '}
-                <a href={`mailto:${FACULTY_SOCIAL.email}`} className="font-semibold text-link hover:underline">
-                  {FACULTY_SOCIAL.email}
+                Contact BASSA administration{contact.email ? ' at ' : ''}
+                <a href={`mailto:${contact.email}`} className="font-semibold text-link hover:underline">
+                  {contact.email}
                 </a>
                 .
               </p>

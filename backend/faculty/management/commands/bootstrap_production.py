@@ -1,9 +1,9 @@
 """
 Idempotent production bootstrap run on container startup (for Render / Docker).
 
-Seeds initial departments, guides, scams, blog, alumni, constitution and the
-real 2026/2027 BASSA Executive Council with photos, but only on a fresh
-database. This runs on every restart, so once the site has data it must never
+Loads only real content: the departments, the scam advice, the constitution,
+and the BASSA executives and past presidents, and only on a fresh database.
+Nothing invented is loaded; admins add the rest. This runs on every restart, so once the site has data it must never
 write over what admins have changed. Sample elections are never loaded unless
 BASSA_LOAD_SAMPLE_ELECTIONS is set (for a UAT/staging deploy).
 """
@@ -23,7 +23,7 @@ from accounts.models import StudentProfile
 from accounts.roles import STUDENT
 from elections.models import CandidateApplication, Election
 from faculty.management.commands.seed import DEPARTMENTS as SEEDED_DEPARTMENTS
-from faculty.models import Department, Programme, StaffMember
+from faculty.models import Department, FacultyProfile, Programme
 from leadership import services
 from leadership.models import Alumnus, Leader, Office, Tenure
 
@@ -384,6 +384,14 @@ REAL_EXECUTIVES = [
     ),
 ]
 
+# Statements written for the people above, not by them. Kept only so that
+# remove_sample_data can recognise and clear them; they are never loaded.
+GENERATED_QUOTES = [
+    *(row[5] for row in PAST_TENURES),
+    *(row[10] for row in REAL_EXECUTIVES),
+    *(row["advice"] for row in PAST_PRESIDENT_ALUMNI),
+]
+
 
 class Command(BaseCommand):
     help = "Idempotently seed production database, media assets, and executives."
@@ -407,6 +415,8 @@ class Command(BaseCommand):
             call_command("seed_elections")
         else:
             self._retire_sample_elections()
+        if env_on("BASSA_REMOVE_SAMPLE_DATA"):
+            call_command("remove_sample_data", confirm=True)
         self._ensure_demo_student()
         self._ensure_env_superuser()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
@@ -414,17 +424,11 @@ class Command(BaseCommand):
     @transaction.atomic
     def _load_initial_content(self):
         """All or nothing, so a crash part way is retried in full on the next start."""
-        call_command("seed")
+        FacultyProfile.objects.get_or_create(pk=1)
         self._sync_departments()
-        call_command("seed_scams")
-        call_command("seed_leaders")
-        call_command("seed_guides")
-        call_command("seed_blog")
-        call_command("seed_alumni")
+        call_command("seed_scams", advice_only=True)
         self._sync_executives()
         self._sync_past_presidents_and_alumni()
-        call_command("seed_publications")
-        call_command("seed_showcase")
 
     def _restore_bundled_photos(self):
         """
@@ -466,7 +470,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def _sync_departments(self):
-        """Ensure the exact 10 BASSA departments exist with programmes and staff."""
+        """Ensure the exact 10 BASSA departments exist with their programmes."""
         from django.utils.text import slugify
 
         expected_slugs = {slugify(item["name"]) for item in SEEDED_DEPARTMENTS}
@@ -475,18 +479,12 @@ class Command(BaseCommand):
 
         for order, item in enumerate(SEEDED_DEPARTMENTS, start=1):
             slug = slugify(item["name"])
-            slug_email = item["name"].lower().replace(" ", "")
             dept, created = Department.objects.get_or_create(
                 slug=slug,
                 defaults={
                     "name": item["name"],
                     "short_description": item["short"],
-                    "overview": (
-                        f"The Department of {item['name']} offers rigorous teaching, hands-on "
-                        f"practicals and supervised research projects. {item['short']}"
-                    ),
-                    "contact_email": f"{slug_email}@example.edu.ng",
-                    "contact_phone": "+234 800 000 0000",
+                    "overview": item["short"],
                     "office_location": "Faculty of Basic and Applied Sciences building",
                     "display_order": order,
                 },
@@ -498,19 +496,6 @@ class Command(BaseCommand):
             if not dept.programmes.exists():
                 for pname, award in item["programmes"]:
                     Programme.objects.create(department=dept, name=pname, award=award)
-            if not dept.staff.exists():
-                for title, full_name, position, is_hod in item["staff"]:
-                    first = full_name.split()[0].lower()
-                    StaffMember.objects.create(
-                        title=title,
-                        full_name=full_name,
-                        position=position,
-                        department=dept,
-                        is_hod=is_hod,
-                        official_email=f"{first}.{slug_email}@example.edu.ng",
-                        tenure_start=date(2024, 9, 1) if is_hod else None,
-                        bio=f"Teaches and supervises research in {item['name'].lower()}.",
-                    )
 
         # Ensure Chemistry no longer lists a duplicate Industrial Chemistry programme if Industrial Chemistry is its own department
         chem = Department.objects.filter(slug="chemistry").first()
@@ -591,17 +576,13 @@ class Command(BaseCommand):
                     leader,
                     "2026/2027",
                     date(2026, 10, 1),
-                    philosophy=philosophy,
+                    philosophy="",
                 )
             elif current.leader.full_name != full_name:
                 # Replace seeded sample holder without violating tenure start_date rules
                 current.leader = leader
                 current.session_label = "2026/2027"
-                current.philosophy = philosophy
-                current.save(update_fields=["leader", "session_label", "philosophy"])
-            elif current.philosophy != philosophy:
-                current.philosophy = philosophy
-                current.save(update_fields=["philosophy"])
+                current.save(update_fields=["leader", "session_label"])
 
     @transaction.atomic
     def _sync_past_presidents_and_alumni(self):
@@ -690,9 +671,6 @@ class Command(BaseCommand):
                 if tenure.leader_id != leader.pk:
                     tenure.leader = leader
                     changed.append("leader")
-                if tenure.philosophy != philosophy:
-                    tenure.philosophy = philosophy
-                    changed.append("philosophy")
                 if changed:
                     tenure.save(update_fields=changed)
             else:
@@ -706,7 +684,7 @@ class Command(BaseCommand):
                     session_label=session_label,
                     start_date=date(start_yr, 10, 1),
                     end_date=date(start_yr + 1, 9, 30),
-                    philosophy=philosophy,
+                    philosophy="",
                 )
 
         # Replace sample placeholder past-president alumni cards with verified past presidents.
@@ -724,7 +702,6 @@ class Command(BaseCommand):
                 "current_role": entry["current_role"],
                 "organization": entry["organization"],
                 "former_office": entry["former_office"],
-                "advice": entry["advice"],
                 "phone": entry["phone"],
                 "whatsapp": entry["whatsapp"],
                 "is_featured": True,

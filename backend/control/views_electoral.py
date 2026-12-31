@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from accounts import roster
 from accounts.models import StudentRecord
 from audit.models import record
-from elections.models import CandidateApplication, Election, ElectionConfig, ElectoralPosition
+from elections.models import CandidateApplication, Election, ElectionConfig, ElectoralPosition, current_session
 from faculty.models import Department
 
 from .permissions import require_branch
@@ -166,7 +166,7 @@ def electoral_create_election(request):
     SessionAuthentication().enforce_csrf(request)
     title = str(request.data.get("title", "")).strip()
     election_type = str(request.data.get("election_type", "FACULTY")).strip()
-    session_label = str(request.data.get("session_label", "2026/2027")).strip()
+    session_label = str(request.data.get("session_label") or current_session()).strip()
     description = str(request.data.get("description", "")).strip()
     if not title or not description:
         return Response({"detail": "Election title and description are required."}, status=400)

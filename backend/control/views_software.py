@@ -1,6 +1,7 @@
 """Software / Super Admin exclusive endpoints (Public Info mgmt, Tenures, Faculty, Privacy, Audit)."""
 from datetime import date
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -9,7 +10,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from audit.models import AuditLog, record
-from faculty.models import Department, FacultyProfile, StaffMember
+from faculty.models import Department, FacultyProfile, SiteContact, StaffMember
+from faculty.views import SITE_CONTACT_FIELDS
 from leadership import services as leadership_services
 from leadership.models import Alumnus, Leader, Office
 from privacy import services as privacy_services
@@ -24,7 +26,7 @@ from .permissions import IsSoftwareAdmin
 @api_view(["GET"])
 @permission_classes([IsSoftwareAdmin])
 def software_publications(request):
-    items = PublicPublication.objects.order_by("-is_pinned", "-published_at")
+    items = PublicPublication.objects.select_related("uploaded_by__profile").order_by("-is_pinned", "-published_at")
     return Response({"results": PublicPublicationSerializer(items, many=True, context={"request": request}).data})
 
 
@@ -34,8 +36,7 @@ def software_publication_detail(request, pk: int):
     SessionAuthentication().enforce_csrf(request)
     pub = get_object_or_404(PublicPublication, pk=pk)
     if request.method == "DELETE":
-        record(request.user, "PUBLICATION_DELETED", pub, before={"title": pub.title})
-        pub.delete()
+        pub_services.delete_publication(pub, request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
     if "is_pinned" in request.data:
         pub.is_pinned = bool(request.data["is_pinned"])
@@ -95,6 +96,33 @@ def software_faculty_overview(request):
             ],
         }
     )
+
+
+ABOUT_FIELDS = ("tagline", "overview", "vision", "mission", "dean_name", "dean_message")
+
+
+@api_view(["GET", "PATCH"])
+@permission_classes([IsSoftwareAdmin])
+def software_site_details(request):
+    """The About page text and the official contact links, edited in one place."""
+    profile = FacultyProfile.objects.first() or FacultyProfile()
+    contact = SiteContact.get_solo()
+    if request.method == "PATCH":
+        SessionAuthentication().enforce_csrf(request)
+        for obj, fields in ((profile, ABOUT_FIELDS), (contact, SITE_CONTACT_FIELDS)):
+            changed = [f for f in fields if f in request.data]
+            for field in changed:
+                setattr(obj, field, str(request.data[field]).strip())
+            try:
+                # Blank is allowed: a page simply leaves that part out.
+                obj.clean_fields(exclude=[f.name for f in obj._meta.fields if not getattr(obj, f.name) or f.name not in changed])
+            except DjangoValidationError as exc:
+                field, messages = next(iter(exc.message_dict.items()))
+                return Response({"detail": f"{field.replace('_', ' ').capitalize()}: {messages[0]}"}, status=400)
+        profile.save()
+        contact.save()
+        record(request.user, "SITE_DETAILS_UPDATED", contact, after={"fields": sorted(request.data.keys())})
+    return Response({f: getattr(profile, f) for f in ABOUT_FIELDS} | {f: getattr(contact, f) for f in SITE_CONTACT_FIELDS})
 
 
 @api_view(["GET"])

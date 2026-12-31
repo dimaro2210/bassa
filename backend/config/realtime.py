@@ -14,8 +14,9 @@ import time
 from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.core.cache import cache
-from django.db import close_old_connections
-from django.db.models import Max
+from django.core.handlers.wsgi import WSGIRequest
+from django.db import close_old_connections, transaction
+from django.db.models import Count, Max, Q
 from django.db.models.signals import post_delete, post_save
 from django.http import StreamingHttpResponse
 from django.views.decorators.http import require_GET
@@ -25,8 +26,10 @@ from content.workflow import ContentStatus
 from elections.models import CandidateApplication, Election, ElectoralPosition, Vote
 from faculty.models import Announcement
 from feedback.models import FeedbackSubmission
-from publications.models import PublicPublication
+from publications import services as pub_services
+from publications.models import PublicationComment, PublicationLike, PublicPublication
 from publications.serializers import PublicPublicationSerializer
+from publications.social import live_counts_at
 from scams.models import SafetyReport
 from showcase.models import CreativeProfile, ProjectRecommendation, StudentProject
 
@@ -82,7 +85,8 @@ def notify_realtime() -> None:
 
 
 def _on_model_change(**_kwargs) -> None:
-    notify_realtime()
+    # After the change is stored, or a listener could wake up and still see the old data.
+    transaction.on_commit(notify_realtime)
 
 
 def ensure_realtime_signals() -> None:
@@ -93,6 +97,8 @@ def ensure_realtime_signals() -> None:
     _signals_connected = True
     watched = (
         PublicPublication,
+        PublicationLike,
+        PublicationComment,
         BlogPost,
         FeedbackSubmission,
         SafetyReport,
@@ -116,12 +122,11 @@ def _ts(val) -> str:
 
 def _snapshot() -> dict:
     """Indexed fingerprint of current live content across all modules."""
-    pub_id = (
-        PublicPublication.objects.filter(is_published=True)
-        .aggregate(m=Max("id"))
-        .get("m")
-        or 0
-    )
+    pubs = PublicPublication.objects.filter(is_published=True)
+    # Only official posts are announced, so only they count as the latest notice.
+    pub_id = pub_services.published_publications("OFFICIAL").aggregate(m=Max("id"))["m"] or 0
+    pub_agg = pubs.aggregate(n=Count("id"), m=Max("id"), pinned=Count("id", filter=Q(is_pinned=True)))
+    pub_fp = f"{pub_agg['n']}:{pub_agg['m']}:{pub_agg['pinned']}"
     blog_agg = BlogPost.objects.filter(status=ContentStatus.PUBLISHED).aggregate(
         m=Max("updated_at"), p=Max("published_at")
     )
@@ -153,6 +158,7 @@ def _snapshot() -> dict:
 
     return {
         "publication_id": pub_id,
+        "publication": pub_fp,
         "blog": blog_fp,
         "voice": voice_fp,
         "safety": safety_fp,
@@ -164,13 +170,38 @@ def _snapshot() -> dict:
 
 def _fetch_newer_publications(request, since_pub_id: int) -> list[tuple[int, str]]:
     newer_pubs = list(
-        PublicPublication.objects.filter(is_published=True, id__gt=since_pub_id).order_by("id")[:10]
+        pub_services.published_publications("OFFICIAL").filter(id__gt=since_pub_id).order_by("id")[:10]
     )
     results = []
     for pub in newer_pubs:
         payload = PublicPublicationSerializer(pub, context={"request": request}).data
         results.append((pub.id, json.dumps(payload, default=str)))
     return results
+
+
+def _step_through(events):
+    """
+    Hand out an async stream one event at a time to a WSGI server.
+
+    "manage.py runserver" is WSGI. Given the async stream itself, Django would
+    collect all 25 seconds of it before sending anything, so nothing was live.
+    """
+    # Not the Windows default loop, which fails when started and stopped for every event.
+    loop = asyncio.SelectorEventLoop()
+    try:
+        while True:
+            try:
+                yield loop.run_until_complete(anext(events))
+            except StopAsyncIteration:
+                return
+    finally:
+        loop.run_until_complete(events.aclose())
+        loop.close()
+
+
+def _social_event(posts: list[dict]) -> str:
+    """Public numbers only: the same event goes to everyone, signed in or not."""
+    return f"event: social\ndata: {json.dumps({'posts': posts})}\n\n"
 
 
 @require_GET
@@ -193,6 +224,8 @@ async def realtime_stream(request):
         chunks.append(
             f"event: ready\ndata: {json.dumps({'latest_pub_id': baseline['publication_id']})}\n\n".encode("utf-8")
         )
+        social = await sync_to_async(live_counts_at)(await sync_to_async(get_realtime_seq)())
+        chunks.append(_social_event(list(social.values())).encode("utf-8"))
         newer_pubs = await sync_to_async(_fetch_newer_publications)(request, since_pub_id)
         for pub_id, serialized in newer_pubs:
             chunks.append(f"id: pub-{pub_id}\nevent: publication\ndata: {serialized}\n\n".encode("utf-8"))
@@ -207,11 +240,15 @@ async def realtime_stream(request):
         pubsub = None
         try:
             yield "retry: 2500\n\n"
-            baseline = await sync_to_async(_snapshot)()
             last_seq = await sync_to_async(get_realtime_seq)()
+            baseline = await sync_to_async(_snapshot)()
             if since_pub_id == 0 and not once:
                 since_pub_id = baseline["publication_id"]
             yield f"event: ready\ndata: {json.dumps({'latest_pub_id': baseline['publication_id']})}\n\n"
+
+            # All numbers on connecting, so nothing is missed between two connections.
+            social = await sync_to_async(live_counts_at)(last_seq)
+            yield _social_event(list(social.values()))
 
             if not once and redis_url:
                 try:
@@ -238,14 +275,16 @@ async def realtime_stream(request):
                     last_seq = current_seq
                     next_fallback = now + 10.0
                     current = await sync_to_async(_snapshot)()
-                    for topic in ("blog", "voice", "safety", "announcement", "election", "showcase"):
+                    for topic in ("publication", "blog", "voice", "safety", "announcement", "election", "showcase"):
                         if current[topic] != baseline[topic]:
                             baseline[topic] = current[topic]
                             yield f"event: update\ndata: {json.dumps({'topic': topic, 'ts': int(time.time() * 1000)})}\n\n"
 
-                    if current["publication_id"] != baseline["publication_id"]:
-                        baseline["publication_id"] = current["publication_id"]
-                        yield f"event: update\ndata: {json.dumps({'topic': 'publication', 'ts': int(time.time() * 1000)})}\n\n"
+                    latest_social = await sync_to_async(live_counts_at)(current_seq)
+                    changed = [post for pk, post in latest_social.items() if social.get(pk) != post]
+                    social = latest_social
+                    if changed:
+                        yield _social_event(changed)
 
                 if once or now >= deadline:
                     break
@@ -271,7 +310,10 @@ async def realtime_stream(request):
                     pass
             await sync_to_async(close_old_connections)()
 
-    response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
+    events = event_stream()
+    if isinstance(request, WSGIRequest):
+        events = _step_through(events)
+    response = StreamingHttpResponse(events, content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
     return response

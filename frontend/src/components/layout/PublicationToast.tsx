@@ -2,7 +2,7 @@ import { ArrowRight, BellRing, Film, X } from 'lucide-react'
 import { ICON } from '../../lib/icons'
 import { usePublicationNotifications } from '../../lib/usePublicationNotifications'
 
-/** Real-time pop-up alert shown when a software admin uploads a new publication. */
+/** Real-time pop-up alert shown when official information is posted. */
 export default function PublicationToast({
   desktopLeftClass = 'md:left-6',
 }: {

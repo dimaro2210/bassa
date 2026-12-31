@@ -35,6 +35,23 @@ class FacultyProfile(models.Model):
         return self.name
 
 
+class SiteContact(models.Model):
+    """Single row holding the official contact links shown across the site."""
+
+    email = models.EmailField(blank=True)
+    whatsapp_group_url = models.URLField(blank=True)
+    whatsapp_channel_url = models.URLField(blank=True)
+    tiktok_url = models.URLField(blank=True)
+
+    def __str__(self) -> str:
+        return "Site contact links"
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
 class HistoryEvent(models.Model):
     """One entry on the About page history timeline."""
 

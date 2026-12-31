@@ -5,6 +5,7 @@ import PageHero from '../components/ui/PageHero'
 import SectionHeading from '../components/ui/SectionHeading'
 import { ApiError, apiPost } from '../lib/api'
 import { ICON } from '../lib/icons'
+import { useSiteContact } from '../lib/siteContact'
 
 // Update this date whenever the notice changes.
 const LAST_UPDATED = '31 December 2026'
@@ -44,6 +45,13 @@ const DATA_MAP = [
     why: 'So Alert Admins/moderators can respond, or publish to Campus Blog when you explicitly opt in.',
     who: 'Private feedback images and messages stay restricted to the submitter and Alert Admins unless shared to Campus Blog.',
     howLong: 'Closed tickets are retained for 12 months for service metrics, then archived without personal contact details.',
+  },
+  {
+    what: 'Public posts, likes, comments & saves',
+    collected: 'The posts you publish (words, photo or video), the comments you write, and which posts you like or save. Location data hidden in photos is removed.',
+    why: 'To run the faculty feed and keep your saved list.',
+    who: 'Posts and comments appear publicly with your name and profile photo. Others see only the number of likes, not who liked. Saved posts are shown only to you.',
+    howLong: 'Until you delete them, unlike or unsave. Content managers can hide or remove any post or comment.',
   },
   {
     what: 'Student Showcase (Apps & Creatives)',
@@ -222,6 +230,7 @@ function RemovalForm() {
 
 /** S21: plain-language privacy notice with a removal request form. */
 export default function Privacy() {
+  const contact = useSiteContact()
   return (
     <>
       <PageHero
@@ -283,8 +292,14 @@ export default function Privacy() {
           <div className="card max-w-prose space-y-3 p-6">
             <p>You can ask BASSA to show you, correct or remove personal data about you. You can also withdraw consent for a photo at any time.</p>
             <p>
-              Use the form below, or email{' '}
-              <a href="mailto:uatbassa@gmail.com" className="font-semibold text-link hover:underline">uatbassa@gmail.com</a>.
+              Use the form below
+              {contact.email && (
+                <>
+                  , or email{' '}
+                  <a href={`mailto:${contact.email}`} className="font-semibold text-link hover:underline">{contact.email}</a>
+                </>
+              )}
+              .
             </p>
           </div>
         </section>

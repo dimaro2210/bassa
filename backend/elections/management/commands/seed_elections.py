@@ -13,6 +13,15 @@ from elections.models import CandidateApplication, Election, ElectionConfig, Ele
 from faculty.models import Department
 
 
+SAMPLE_ACCOUNT_NUMBER = "0000000000"
+SAMPLE_ELECTION_SLUGS = (
+    "faculty-executive-election-2026-2027",
+    "departmental-election-2026-2027",
+    "senate-election-2026-2027",
+    "class-rep-election-2026-2027",
+)
+
+
 class Command(BaseCommand):
     help = "Seed Faculty, Departmental, Senate and Class Rep elections."
 
@@ -33,7 +42,7 @@ class Command(BaseCommand):
         if not config.faculty_account_number:
             config.faculty_bank_name = "SAMPLE BANK"
             config.faculty_account_name = "SAMPLE ACCOUNT, DO NOT PAY"
-            config.faculty_account_number = "0000000000"
+            config.faculty_account_number = SAMPLE_ACCOUNT_NUMBER
             config.save()
         departments = {d.slug: d for d in Department.objects.all()}
 

@@ -1,0 +1,158 @@
+import { ArrowLeft, BadgeCheck, ExternalLink, Maximize2 } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import Comments from '../components/publications/Comments'
+import PostActions from '../components/publications/PostActions'
+import PostMenu from '../components/publications/PostMenu'
+import Avatar from '../components/ui/Avatar'
+import ImageLightbox from '../components/ui/ImageLightbox'
+import PublicationCard from '../components/ui/PublicationCard'
+import SectionHeading from '../components/ui/SectionHeading'
+import { ErrorState, SkeletonText } from '../components/ui/States'
+import { ApiError, useApi } from '../lib/api'
+import { formatDate } from '../lib/format'
+import { ICON } from '../lib/icons'
+import { useRealtimeRefresh } from '../lib/realtime'
+import type { PublicationDetailResponse } from '../lib/types'
+import NotFound from './NotFound'
+
+/** The full page for one publication: whole poster or video, all the text, and more notices. */
+export default function PublicationDetail() {
+  const { slug = '' } = useParams()
+  const navigate = useNavigate()
+  const { data, error, loading, retry, refreshSilent } = useApi<PublicationDetailResponse>(
+    `/publications/posts/${encodeURIComponent(slug)}/`,
+  )
+  useRealtimeRefresh('publication', refreshSilent)
+  const [zoomed, setZoomed] = useState(false)
+
+  if (error instanceof ApiError && error.status === 404) return <NotFound />
+
+  // The box when signed in, otherwise the heading above "Sign in".
+  function focusComments() {
+    const target = document.getElementById('comment-box') ?? document.getElementById('comments')
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
+
+  const hasMedia = Boolean(data?.video_url || data?.image_url)
+
+  return (
+    <>
+      <div className="mx-auto max-w-[1100px] px-4 pb-10 pt-2 sm:px-6 sm:pt-6">
+        <Link
+          to="/publications"
+          className="mb-4 inline-flex min-h-11 items-center gap-2 font-semibold text-link hover:text-link-hover"
+        >
+          <ArrowLeft size={ICON.md} aria-hidden /> All posts
+        </Link>
+
+        {loading && <SkeletonText lines={8} />}
+        {error && <ErrorState onRetry={retry} />}
+
+        {data && (
+          <article className={`grid gap-6 lg:gap-12 ${hasMedia ? 'lg:grid-cols-2' : 'mx-auto max-w-[640px]'}`}>
+            {hasMedia && (
+              <div className="lg:sticky lg:top-6 lg:self-start">
+                {data.video_url ? (
+                  <video
+                    src={data.video_url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full rounded-card bg-black shadow-card"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setZoomed(true)}
+                    aria-label={`View full size: ${data.title}`}
+                    className="relative block w-full overflow-hidden rounded-card shadow-card"
+                  >
+                    <img src={data.image_url!} alt={`Poster: ${data.title}`} className="h-auto w-full" />
+                    <span className="glass-clear absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full text-white">
+                      <Maximize2 size={ICON.sm} aria-hidden />
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="min-w-0 max-w-prose">
+              <div className="flex items-center gap-3">
+                <Avatar name={data.publisher_name} photoUrl={data.author_avatar_url} size="sm" />
+                <div className="min-w-0 flex-1 leading-tight">
+                  <p className="flex items-center gap-1 font-bold text-fg">
+                    <span className="truncate">{data.publisher_name}</span>
+                    {data.is_official && (
+                      <BadgeCheck size={ICON.sm} aria-label="Official" className="shrink-0 text-link" />
+                    )}
+                  </p>
+                  <time dateTime={data.published_at} className="text-sm text-fg-muted">
+                    {formatDate(data.published_at)}
+                  </time>
+                </div>
+                <PostMenu
+                  pub={data}
+                  canManage={data.can_manage}
+                  onChanged={(deleted) => (deleted ? navigate('/publications', { replace: true }) : refreshSilent())}
+                />
+              </div>
+              <h1
+                className={
+                  data.auto_title
+                    ? 'sr-only'
+                    : 'mt-5 text-2xl font-bold leading-tight text-heading [overflow-wrap:anywhere] sm:text-3xl'
+                }
+              >
+                {data.title}
+              </h1>
+              {data.summary && (
+                <div className="mt-4 whitespace-pre-line text-lg leading-relaxed text-fg [overflow-wrap:anywhere]">{data.summary}</div>
+              )}
+              {data.external_link && (
+                <a href={data.external_link} target="_blank" rel="noreferrer" className="btn-maroon mt-8">
+                  Open Link
+                  <ExternalLink size={ICON.sm} aria-hidden />
+                </a>
+              )}
+              <div className="mt-6 border-t border-line pt-3">
+                <PostActions pub={data} onComment={focusComments} />
+              </div>
+              <section aria-labelledby="comments" className="mt-6">
+                <h2 id="comments" tabIndex={-1} className="mb-4 text-xl font-bold text-heading outline-none">
+                  Comments
+                </h2>
+                <Comments key={data.id} pub={data} inputId="comment-box" />
+              </section>
+            </div>
+          </article>
+        )}
+      </div>
+
+      {data && data.more.length > 0 && (
+        <section aria-labelledby="more-publications" className="bg-sunken px-4 py-12 sm:px-8 sm:py-16">
+          <div className="mx-auto max-w-[1100px]">
+            <SectionHeading id="more-publications" title="More Posts" align="left" />
+            <ul className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {data.more.map((pub) => (
+                <li key={pub.id} className="rounded-card">
+                  <PublicationCard pub={pub} headingLevel="h3" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {zoomed && data?.image_url && (
+        <ImageLightbox
+          src={data.image_url}
+          name={data.title}
+          subtitle={`${data.publisher_name} · ${data.publisher_type_label}`}
+          onClose={() => setZoomed(false)}
+        />
+      )}
+    </>
+  )
+}

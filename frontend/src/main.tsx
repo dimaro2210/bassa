@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { AuthProvider } from './lib/auth'
 import { PublicationNotificationsProvider } from './lib/notifications'
 import { RealtimeProvider } from './lib/realtime'
+import { SiteContactProvider } from './lib/siteContact'
 
 // After a deploy, an open tab may ask for a page file that no longer exists.
 // Reload once to pick up the new version.
@@ -25,9 +26,11 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <RealtimeProvider>
         <AuthProvider>
-          <PublicationNotificationsProvider>
-            <App />
-          </PublicationNotificationsProvider>
+          <SiteContactProvider>
+            <PublicationNotificationsProvider>
+              <App />
+            </PublicationNotificationsProvider>
+          </SiteContactProvider>
         </AuthProvider>
       </RealtimeProvider>
     </BrowserRouter>

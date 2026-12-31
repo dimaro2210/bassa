@@ -29,7 +29,12 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING("Elections already exist. Use --reset to reload."))
             return
 
-        ElectionConfig.get_solo()
+        config = ElectionConfig.get_solo()
+        if not config.faculty_account_number:
+            config.faculty_bank_name = "SAMPLE BANK"
+            config.faculty_account_name = "SAMPLE ACCOUNT, DO NOT PAY"
+            config.faculty_account_number = "0000000000"
+            config.save()
         departments = {d.slug: d for d in Department.objects.all()}
 
         faculty_el = Election.objects.create(

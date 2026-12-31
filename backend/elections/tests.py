@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from accounts.models import StudentProfile
+from accounts.models import StudentProfile, StudentRecord
 from elections.models import CandidateApplication, Election, ElectoralPosition
 from faculty.models import Announcement, Department
 
@@ -40,6 +40,9 @@ class ElectionWorkflowTests(TestCase):
             matric_number="UAT/CSC/2023/002",
             department=self.cs_dept,
             level="400L",
+        )
+        StudentRecord.objects.create(
+            matric_number="UAT/CSC/2023/002", full_name="Ebi Tari", email="voter@bassa.uat.com"
         )
 
     def test_matric_login_and_elections_hub(self):
@@ -190,7 +193,10 @@ class VotingSafeguardTests(TestCase):
         self.client = APIClient()
         User = get_user_model()
         self.cs_dept = Department.objects.get(slug="computer-science")
-        self.student = User.objects.create_user(username="voter-1", password="VoterPassword!2026")
+        self.student = User.objects.create_user(
+            username="voter-1", password="VoterPassword!2026", first_name="Ada", last_name="Obi", email="ada@x.ng"
+        )
+        self.record = StudentRecord.objects.create(matric_number="UAT/CSC/2023/101", full_name="OBI, Ada Grace")
         StudentProfile.objects.create(
             user=self.student, matric_number="UAT/CSC/2023/101", department=self.cs_dept, level="300L"
         )
@@ -220,7 +226,10 @@ class VotingSafeguardTests(TestCase):
             position=position, screening_status="APPROVED", payment_status="PAID"
         ).first()
         self.assertIsNotNone(candidate)
-        no_dept = get_user_model().objects.create_user(username="voter-2", password="x")
+        no_dept = get_user_model().objects.create_user(
+            username="voter-2", password="x", first_name="Tari", last_name="Bello"
+        )
+        StudentRecord.objects.create(matric_number="UAT/CSC/2023/102", full_name="Tari Bello")
         StudentProfile.objects.create(user=no_dept, matric_number="UAT/CSC/2023/102", department=None)
         self.client.force_authenticate(user=no_dept)
         self.assertEqual(self._vote(position, candidate).status_code, 403)
@@ -312,3 +321,85 @@ class VotingSafeguardTests(TestCase):
             self.assertEqual(good.status_code, 200)
         app.refresh_from_db()
         self.assertEqual(app.payment_status, "PAID")
+
+    def _expect_vote(self, expected, position=None, candidate=None):
+        self.client.force_authenticate(user=get_user_model().objects.get(pk=self.student.pk))
+        res = self._vote(position or self.president, candidate or self.candidate)
+        self.assertEqual(res.status_code, expected, res.content)
+
+    def test_only_listed_students_can_vote(self):
+        self.record.delete()
+        self._expect_vote(403)  # no list at all
+        StudentRecord.objects.create(matric_number="UAT/CSC/2023/555", full_name="Ada Obi")
+        self._expect_vote(403)  # listed under another number
+        entry = StudentRecord.objects.create(matric_number="UAT/CSC/2023/101", full_name="Someone Else")
+        self._expect_vote(403)  # wrong name
+        entry.full_name, entry.email = "Ada Obi", "other@x.ng"
+        entry.save()
+        self._expect_vote(403)  # the listed email wins over a matching name
+        entry.email = "ADA@x.ng"
+        entry.save()
+        self._expect_vote(201)
+
+    def test_listed_department_beats_the_editable_profile_department(self):
+        self.record.department = Department.objects.get(slug="physics")
+        self.record.save()
+        position = ElectoralPosition.objects.filter(
+            election__election_type="DEPARTMENTAL", department=self.cs_dept
+        ).first()
+        self._expect_vote(403, position, position.applications.first())
+
+    def _application(self, method, reference):
+        return CandidateApplication.objects.create(
+            applicant=self.student, position=self.president, full_name="N", matric_number="UAT/CSC/2023/101",
+            student_class="300L", cgpa="4.00", reasons_to_apply="Serve.", payment_method=method,
+            payment_reference=reference, amount_naira=5000,
+        )
+
+    def _verify(self, app, **data):
+        from unittest import mock
+
+        body = {"status": "success", "amount": 500000, "currency": "NGN", "reference": app.payment_reference, **data}
+        self.client.force_authenticate(user=self.student)
+        with mock.patch("elections.views._paystack_request", return_value=(True, {"data": body})) as call:
+            res = self.client.post(
+                "/api/elections/paystack/verify/", {"reference": app.payment_reference}, format="json"
+            )
+        app.refresh_from_db()
+        return res.status_code, app.payment_status, call
+
+    def test_a_paid_reference_cannot_be_reused(self):
+        transfer = self._application("BANK_TRANSFER", "BASSA-EL-PAID?x=1")
+        code, paid, call = self._verify(transfer, reference="BASSA-EL-PAID")
+        self.assertEqual((code, paid), (404, "PENDING"))
+        call.assert_not_called()
+
+        odd = self._application("PAYSTACK", "BASSA-EL-PAID?x=2")
+        code, paid, call = self._verify(odd, reference="BASSA-EL-PAID")
+        self.assertEqual((code, paid), (400, "PENDING"))
+        self.assertTrue(call.call_args.args[1].endswith("BASSA-EL-PAID%3Fx%3D2"))
+
+    def test_paystack_needs_full_amount_in_naira(self):
+        app = self._application("PAYSTACK", "BASSA-EL-OK")
+        self.assertEqual(self._verify(app, amount=499999)[:2], (400, "PENDING"))
+        self.assertEqual(self._verify(app, currency="GHS")[:2], (400, "PENDING"))
+        self.assertEqual(self._verify(app)[:2], (200, "PAID"))
+
+    def test_bank_transfer_is_off_until_an_account_is_published(self):
+        from elections.models import ElectionConfig
+
+        ElectionConfig.objects.all().delete()
+        self.assertEqual(ElectionConfig.get_solo().faculty_account_number, "")
+        pdf = lambda name: SimpleUploadedFile(name, b"%PDF-1.4", content_type="application/pdf")
+        self.client.force_authenticate(user=self.student)
+        res = self.client.post(
+            "/api/elections/applications/",
+            {
+                "position": self.president.id, "full_name": "Ada Obi", "student_class": "300L", "cgpa": "4.2",
+                "reasons_to_apply": "Serve.", "accepted_rules": "true", "payment_reference": "TRF-1",
+                "supporting_document": pdf("a.pdf"), "testimonial": pdf("b.pdf"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("not been published", res.json()["detail"])

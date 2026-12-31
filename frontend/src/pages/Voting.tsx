@@ -519,7 +519,7 @@ export default function Voting() {
             <Megaphone size={15} aria-hidden />
             Student Voice (Complaints &amp; Feedback)
           </Link>
-          {hub?.config && (
+          {hub?.config.faculty_account_number && (
             <div className="flex items-center gap-2 rounded-2xl border border-line bg-card px-4 py-2 text-xs text-fg-muted shadow-card">
               <Landmark size={15} className="shrink-0 text-heading" aria-hidden />
               <span>
@@ -592,6 +592,11 @@ export default function Voting() {
                   </p>
                 </div>
 
+                {hub.elections.length === 0 && (
+                  <p className="card mx-auto max-w-md p-5 text-center text-sm text-fg-muted">
+                    There are no elections yet. Check back when the Electoral Commission announces one.
+                  </p>
+                )}
                 <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
                   {hub.elections.map((el) => {
                     const meta = ELECTION_BADGES[el.election_type] ?? ELECTION_BADGES.FACULTY
@@ -1582,7 +1587,13 @@ export default function Voting() {
                     <span className="text-xs font-medium text-success">Paid into Official Faculty Account</span>
                   </div>
 
-                  {hub?.config && (
+                  {hub && !hub.config.faculty_account_number && (
+                    <p className="mt-2.5 rounded-xl border border-line bg-card p-3 text-xs">
+                      The Faculty account has not been published yet, so bank transfer is not available. Do not pay
+                      into any account someone sends you.
+                    </p>
+                  )}
+                  {hub?.config.faculty_account_number && (
                     <div className="mt-2.5 rounded-xl border border-line bg-card p-3 text-xs">
                       <p>
                         <strong>Bank:</strong> {hub.config.faculty_bank_name}

@@ -20,7 +20,9 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
 from django.core.validators import validate_email
+from django.core.cache import cache
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
@@ -39,14 +41,42 @@ from faculty.models import Department
 from feedback.models import FeedbackSubmission
 from showcase.models import CreativeProfile, StudentProject
 
-from .models import AccountOTP, AdminAccountMeta, StudentProfile, UserProfile
+from .models import AccountOTP, AdminAccountMeta, StudentProfile, StudentRecord, UserProfile
 from .roles import STUDENT, admin_branches_for, roles_for
+from .roster import NO_MATCH, find_record, normalise_matric
 from .sessions import revoke_user_sessions
 
 logger = logging.getLogger(__name__)
 GENERIC_ERROR = "Matric number / email or password is incorrect."
 OTP_TTL_MINUTES = 15
 OTP_MAX_ATTEMPTS = 5
+OTP_MAX_PER_HOUR = 5
+# Counted per account, not per IP address, because a client can fake its IP
+# address (X-Forwarded-For) but not the account it is attacking.
+LOGIN_MAX_FAILURES = 10
+LOGIN_LOCK_SECONDS = 15 * 60
+LOGIN_LOCKED = "Too many failed attempts. Wait 15 minutes, or reset your password."
+
+
+def _login_key(account, identifier: str) -> str:
+    # Unknown identifiers are counted too, so a lock never reveals who has an account.
+    target = f"id:{account.pk}" if account is not None else f"text:{identifier.casefold()}"
+    return "login-failures:" + hashlib.sha256(target.encode("utf-8")).hexdigest()
+
+
+def _count_login_attempt(key: str) -> int:
+    """Count before checking the password, so parallel guesses cannot slip through."""
+    cache.add(key, 0, LOGIN_LOCK_SECONDS)
+    try:
+        return cache.incr(key)
+    except ValueError:  # expired between the two calls
+        cache.set(key, 1, LOGIN_LOCK_SECONDS)
+        return 1
+
+
+def _otp_limit_reached(user, purpose: str) -> bool:
+    since = timezone.now() - timedelta(hours=1)
+    return AccountOTP.objects.filter(user=user, purpose=purpose, created_at__gte=since).count() >= OTP_MAX_PER_HOUR
 
 
 def _hash_otp(raw_code: str) -> str:
@@ -55,7 +85,7 @@ def _hash_otp(raw_code: str) -> str:
 
 def _issue_otp_email(user, purpose: str) -> bool:
     """Create a 6-digit OTP and deliver it via email; invalidate prior unused codes."""
-    if not user.email:
+    if not user.email or _otp_limit_reached(user, purpose):
         return False
     code = f"{secrets.randbelow(900000) + 100000}"
     now = timezone.now()
@@ -98,16 +128,16 @@ def _verify_otp(user, purpose: str, raw_code: str) -> tuple[bool, str | None]:
     )
     if otp is None:
         return False, "This verification code is invalid or has expired. Request a new code."
+    # Claim one attempt in the database first, so parallel guesses share the limit.
+    live = AccountOTP.objects.filter(pk=otp.pk, used_at__isnull=True)
+    if not live.filter(attempts__lt=OTP_MAX_ATTEMPTS).update(attempts=F("attempts") + 1):
+        return False, "Too many incorrect attempts. Request a new 6-digit code."
     if not secrets.compare_digest(otp.code_hash, _hash_otp(code)):
-        otp.attempts += 1
-        if otp.attempts >= OTP_MAX_ATTEMPTS:
-            otp.used_at = now
-        otp.save(update_fields=["attempts", "used_at"])
-        if otp.attempts >= OTP_MAX_ATTEMPTS:
+        if live.filter(attempts__gte=OTP_MAX_ATTEMPTS).update(used_at=now):
             return False, "Too many incorrect attempts. Request a new 6-digit code."
         return False, "Incorrect 6-digit code. Check your email and try again."
-    otp.used_at = now
-    otp.save(update_fields=["used_at"])
+    if not live.update(used_at=now):
+        return False, "This verification code is invalid or has expired. Request a new code."
     return True, None
 
 
@@ -234,6 +264,10 @@ def login_view(request):
         else:
             account = User.objects.filter(username__iexact=identifier, is_active=True).first()
 
+    attempts_key = _login_key(account, identifier)
+    if _count_login_attempt(attempts_key) > LOGIN_MAX_FAILURES:
+        return Response({"detail": LOGIN_LOCKED}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+
     if account is None:
         # Hash anyway so a missing account takes as long as a wrong password.
         User().set_password(password)
@@ -243,6 +277,7 @@ def login_view(request):
     if user is None:
         return Response({"detail": GENERIC_ERROR}, status=status.HTTP_400_BAD_REQUEST)
 
+    cache.delete(attempts_key)
     login(request, user)
     return Response(me_payload(user, request))
 
@@ -253,7 +288,7 @@ def register_student_view(request):
     SessionAuthentication().enforce_csrf(request)
 
     full_name = str(request.data.get("full_name", "")).strip()
-    matric_number = str(request.data.get("matric_number", "")).strip().upper()
+    matric_number = normalise_matric(request.data.get("matric_number", ""))
     email = str(request.data.get("email", "")).strip().lower()
     department_slug = str(request.data.get("department", "")).strip()
     level = str(request.data.get("level", "100L")).strip() or "100L"
@@ -265,7 +300,7 @@ def register_student_view(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    if len(matric_number) < 5:
+    if not 5 <= len(matric_number) <= 40:
         return Response({"detail": "Enter a valid matriculation number."}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
@@ -282,6 +317,9 @@ def register_student_view(request):
         department = Department.objects.filter(slug=department_slug).first()
         if department is None:
             return Response({"detail": "Selected department was not found."}, status=status.HTTP_400_BAD_REQUEST)
+
+    if StudentRecord.objects.exists() and find_record(matric_number, full_name, email) is None:
+        return Response({"detail": NO_MATCH}, status=status.HTTP_400_BAD_REQUEST)
 
     User = get_user_model()
     if User.objects.filter(email__iexact=email).exists():
@@ -364,6 +402,11 @@ def resend_verification_view(request):
         return Response({"detail": "Account email is already verified."})
     if profile.email_verified:
         return Response({"detail": "Account email is already verified."})
+    if _otp_limit_reached(user, "VERIFY_EMAIL"):
+        return Response(
+            {"detail": "You have asked for too many codes. Wait an hour and try again."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
     sent = _issue_otp_email(user, "VERIFY_EMAIL")
     if not sent:
         return Response(
@@ -428,6 +471,7 @@ def reset_password_view(request):
     account.set_password(new_password)
     account.save(update_fields=["password"])
     revoke_user_sessions(account.pk)
+    cache.delete(_login_key(account, identifier))
     record(account, "PASSWORD_RESET_COMPLETED", account)
     return Response({"detail": "Your password has been reset. You can now log in."})
 

@@ -1,9 +1,11 @@
 """
 Idempotent production bootstrap run on container startup (for Render / Docker).
 
-Seeds initial departments, guides, scams, blog, alumni, constitution,
-elections, and the real 2026/2027 BASSA Executive Council with photos when
-running against a fresh database. Safe to re-run on every deploy.
+Seeds initial departments, guides, scams, blog, alumni, constitution and the
+real 2026/2027 BASSA Executive Council with photos, but only on a fresh
+database. This runs on every restart, so once the site has data it must never
+write over what admins have changed. Sample elections are never loaded unless
+BASSA_LOAD_SAMPLE_ELECTIONS is set (for a UAT/staging deploy).
 """
 from datetime import date
 import os
@@ -19,10 +21,18 @@ from django.db import transaction
 
 from accounts.models import StudentProfile
 from accounts.roles import STUDENT
+from elections.models import CandidateApplication, Election
 from faculty.management.commands.seed import DEPARTMENTS as SEEDED_DEPARTMENTS
 from faculty.models import Department, Programme, StaffMember
 from leadership import services
 from leadership.models import Alumnus, Leader, Office, Tenure
+
+RETIRED_SAMPLE_NOTE = "Sample candidate taken off the ballot automatically."
+
+
+def env_on(name: str) -> bool:
+    return os.environ.get(name, "").lower() in {"1", "true", "yes", "on"}
+
 
 PAST_LEADER_META = {
     "Oghenemaro Jude Akwirorogbe": {
@@ -379,14 +389,10 @@ class Command(BaseCommand):
     help = "Idempotently seed production database, media assets, and executives."
 
     def handle(self, *args, **options):
-        call_command("seed")
-        self._sync_departments()
-        call_command("seed_scams")
-        call_command("seed_leaders")
         call_command("setup_roles")
-        call_command("seed_guides")
-        call_command("seed_blog")
-        call_command("seed_alumni")
+        if not Department.objects.exists() and not Office.objects.exists():
+            self._load_initial_content()
+        self._restore_bundled_photos()
 
         # Constitution PDF: check frontend/public/docs or built frontend/dist/docs
         pdf_candidates = [
@@ -397,14 +403,66 @@ class Command(BaseCommand):
         if pdf_path:
             call_command("seed_constitution", pdf=str(pdf_path))
 
-        self._sync_executives()
-        self._sync_past_presidents_and_alumni()
-        call_command("seed_elections")
-        call_command("seed_publications")
-        call_command("seed_showcase")
+        if env_on("BASSA_LOAD_SAMPLE_ELECTIONS"):
+            call_command("seed_elections")
+        else:
+            self._retire_sample_elections()
         self._ensure_demo_student()
         self._ensure_env_superuser()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
+
+    @transaction.atomic
+    def _load_initial_content(self):
+        """All or nothing, so a crash part way is retried in full on the next start."""
+        call_command("seed")
+        self._sync_departments()
+        call_command("seed_scams")
+        call_command("seed_leaders")
+        call_command("seed_guides")
+        call_command("seed_blog")
+        call_command("seed_alumni")
+        self._sync_executives()
+        self._sync_past_presidents_and_alumni()
+        call_command("seed_publications")
+        call_command("seed_showcase")
+
+    def _restore_bundled_photos(self):
+        """
+        Put bundled photo files back after a host wipes its disk. Files only:
+        the database is not touched, and a photo without consent stays away.
+        """
+        assets_dir = Path(settings.BASE_DIR) / "leadership" / "seed_assets" / "leaders"
+        for model, folder in ((Leader, "leaders"), (Alumnus, "alumni")):
+            photos = model.objects.filter(photo_consent=True, photo__startswith=f"{folder}/")
+            for name in photos.values_list("photo", flat=True):
+                source = assets_dir / Path(name).name
+                target = Path(settings.MEDIA_ROOT) / name
+                if source.exists() and not target.exists():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, target)
+
+    @transaction.atomic
+    def _retire_sample_elections(self):
+        """
+        Earlier versions put invented candidates on a live ballot. Take them off
+        once, and close an election that has nobody real in it. The note marks
+        what was handled, so a later decision by an admin is left alone.
+        """
+        samples = CandidateApplication.objects.filter(
+            applicant__isnull=True, payment_reference__startswith="SEED-", screening_status="APPROVED"
+        ).exclude(screening_notes=RETIRED_SAMPLE_NOTE)
+        election_ids = set(samples.values_list("position__election_id", flat=True))
+        if not election_ids:
+            return
+        samples.update(screening_status="REJECTED", screening_notes=RETIRED_SAMPLE_NOTE)
+        for election in Election.objects.filter(pk__in=election_ids):
+            candidates = CandidateApplication.objects.filter(position__election=election)
+            if not candidates.filter(screening_status="APPROVED").exists():
+                election.voting_open = False
+            if not candidates.filter(applicant__isnull=False).exists():
+                election.nominations_open = False
+            election.save()
+        self.stdout.write("Sample candidates taken off the ballot.")
 
     @transaction.atomic
     def _sync_departments(self):
@@ -693,7 +751,7 @@ class Command(BaseCommand):
         BASSA_CREATE_DEMO_STUDENT is set (for a UAT/staging deploy). Otherwise
         an existing demo account is switched off and its password wiped.
         """
-        if os.environ.get("BASSA_CREATE_DEMO_STUDENT", "").lower() not in {"1", "true", "yes", "on"}:
+        if not env_on("BASSA_CREATE_DEMO_STUDENT"):
             self._disable_demo_student()
             return
         self._create_demo_student()

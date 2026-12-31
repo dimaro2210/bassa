@@ -1,14 +1,17 @@
 """Electoral Admin Control Center endpoints (Elections, Positions, Candidate Screening, Tallies)."""
 from decimal import Decimal, InvalidOperation
 
-from django.db.models import Count
+from django.db.models import Count, Max, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
+from accounts import roster
+from accounts.models import StudentRecord
 from audit.models import record
 from elections.models import CandidateApplication, Election, ElectionConfig, ElectoralPosition
 from faculty.models import Department
@@ -16,6 +19,45 @@ from faculty.models import Department
 from .permissions import require_branch
 
 IsElectoralAdmin = require_branch("electoral")
+
+
+MAX_STUDENT_LIST_BYTES = 5 * 1024 * 1024
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsElectoralAdmin])
+@parser_classes([MultiPartParser, FormParser])
+def electoral_student_list(request):
+    """Size of the official student list (GET), or upload a CSV of it (POST)."""
+    if request.method == "POST":
+        SessionAuthentication().enforce_csrf(request)
+        upload = request.FILES.get("file")
+        mode = request.data.get("mode", "add")
+        if upload is None:
+            return Response({"detail": "Choose a CSV file to upload."}, status=400)
+        if mode not in {"add", "replace"}:
+            return Response({"detail": "Choose whether to add to the list or replace it."}, status=400)
+        if upload.size > MAX_STUDENT_LIST_BYTES:
+            return Response({"detail": "The file must be 5 MB or smaller."}, status=400)
+        try:
+            records = roster.parse_csv(upload.read())
+        except roster.RosterError as exc:
+            return Response({"detail": str(exc), "errors": exc.errors}, status=400)
+        before = StudentRecord.objects.count()
+        roster.save_records(records, replace=mode == "replace")
+        # Counts only: the audit log never holds student details.
+        record(
+            request.user,
+            "STUDENT_LIST_UPLOADED",
+            ElectionConfig.get_solo(),
+            before={"total": before},
+            after={"mode": mode, "rows": len(records), "total": StudentRecord.objects.count()},
+        )
+
+    totals = StudentRecord.objects.aggregate(
+        total=Count("id"), without_email=Count("id", filter=Q(email="")), updated_at=Max("updated_at")
+    )
+    return Response(totals)
 
 
 @api_view(["GET"])

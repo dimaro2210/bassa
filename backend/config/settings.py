@@ -224,7 +224,14 @@ if RENDER_EXTERNAL_HOSTNAME:
     if render_origin not in CORS_ALLOWED_ORIGINS:
         CORS_ALLOWED_ORIGINS.append(render_origin)
 
+# How many trusted proxies sit in front of the app. Unset, the per-IP limits
+# below trust X-Forwarded-For, which a client can fake; the per-account limits
+# in accounts/views.py do not depend on it. Set this only after checking what
+# the host really sends: too low a number makes every visitor share one limit.
+_proxy_count = os.environ.get("TRUSTED_PROXY_COUNT", "").strip()
+
 REST_FRAMEWORK = {
+    "NUM_PROXIES": int(_proxy_count) if _proxy_count else None,
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],

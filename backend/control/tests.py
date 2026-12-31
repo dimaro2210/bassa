@@ -190,3 +190,48 @@ class ControlCenterRBACTests(TestCase):
         self.assertNotIn("temporary_password", data)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("Temporary Password:", mail.outbox[0].body)
+
+    def _upload(self, text, mode="add"):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        raw = text if isinstance(text, bytes) else text.encode("utf-8")
+        return self.client.post(
+            "/api/control/electoral/student-list/",
+            {"file": SimpleUploadedFile("students.csv", raw, content_type="text/csv"), "mode": mode},
+            format="multipart",
+        )
+
+    def test_student_list_upload(self):
+        from accounts.models import StudentRecord
+        from audit.models import AuditLog
+        from faculty.models import Department
+
+        Department.objects.create(name="Physics", short_description="p", overview="p")
+        self.client.force_login(self.electoral)
+        res = self._upload("\ufeffMatric No,Name,Email,Department\nuat/1/001,Ada Obi,ADA@x.ng,physics\n\nUAT/1/002,Tari Bello,,\n")
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual((res.json()["total"], res.json()["without_email"]), (2, 1))
+        ada = StudentRecord.objects.get(matric_number="UAT/1/001")
+        self.assertEqual((ada.email, ada.department.name), ("ada@x.ng", "Physics"))
+        self.assertNotIn("Ada", str(AuditLog.objects.get(action="STUDENT_LIST_UPLOADED").after))
+
+        # Adding updates a known student and keeps the rest; Excel often uses semicolons and cp1252.
+        self.assertEqual(self._upload("matric;full name\nUAT/1/002;Zoë Bello\nUAT/1/003;New One\n".encode("cp1252")).status_code, 200)
+        self.assertEqual(StudentRecord.objects.count(), 3)
+        self.assertEqual(StudentRecord.objects.get(matric_number="UAT/1/002").full_name, "Zoë Bello")
+
+        # One bad row saves nothing, even when replacing.
+        bad = self._upload("matric,name,email\nUAT/1/009,Ok Name,\nUAT/1/009,Twice,nope\n", "replace")
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(len(bad.json()["errors"]), 2)
+        self.assertEqual(self._upload("name\nAda\n").status_code, 400)
+        self.assertEqual(self._upload("").status_code, 400)
+        self.assertEqual(StudentRecord.objects.count(), 3)
+
+        self.assertEqual(self._upload("matric,name\nUAT/1/009,Only One\n", "replace").json()["total"], 1)
+
+    def test_student_list_is_for_electoral_admins_only(self):
+        for user in (self.student, self.creative, self.alert):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get("/api/control/electoral/student-list/").status_code, 403)
+            self.assertEqual(self._upload("matric,name\nUAT/1/009,Only One\n").status_code, 403)

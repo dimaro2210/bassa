@@ -136,3 +136,76 @@ class DemoStudentBootstrapTests(TestCase):
         with mock.patch.dict(os.environ, {"BASSA_CREATE_DEMO_STUDENT": "true"}):
             Command()._ensure_demo_student()
         self.assertTrue(User.objects.get(username="demo-student").is_active)
+
+
+@override_settings(MEDIA_ROOT="test-bootstrap-media-tmp")
+class BootstrapRestartTests(TestCase):
+    """The bootstrap runs on every restart, so it must leave a live site alone."""
+
+    @classmethod
+    def tearDownClass(cls):
+        import shutil
+
+        shutil.rmtree("test-bootstrap-media-tmp", ignore_errors=True)
+        super().tearDownClass()
+
+    def bootstrap(self):
+        call_command("bootstrap_production", stdout=StringIO())
+
+    def test_fresh_site_has_no_elections_and_restart_keeps_admin_changes(self):
+        from pathlib import Path
+
+        from django.conf import settings
+
+        from elections.models import Election
+        from leadership.models import Leader, Office, Tenure
+
+        self.bootstrap()
+        self.assertFalse(Election.objects.exists())
+
+        office = Office.objects.get(slug="president")
+        tenure = Tenure.objects.get(office=office, end_date__isnull=True)
+        old = tenure.leader
+        photo = Path(settings.MEDIA_ROOT) / str(old.photo)
+        self.assertTrue(photo.exists())
+        tenure.leader = Leader.objects.create(full_name="Newly Elected")
+        tenure.save()
+        Leader.objects.filter(pk=old.pk).update(photo_consent=False, phone="")
+        photo.unlink()
+        kept = Leader.objects.filter(photo_consent=True, photo__startswith="leaders/").first()
+        kept_photo = Path(settings.MEDIA_ROOT) / str(kept.photo)
+        kept_photo.unlink()
+        Department.objects.filter(slug="physics").delete()
+
+        self.bootstrap()
+        tenure.refresh_from_db()
+        old.refresh_from_db()
+        self.assertEqual(tenure.leader.full_name, "Newly Elected")
+        self.assertEqual((old.photo_consent, old.phone), (False, ""))
+        self.assertFalse(photo.exists())
+        self.assertTrue(kept_photo.exists())
+        self.assertFalse(Department.objects.filter(slug="physics").exists())
+
+    def test_sample_ballot_from_an_earlier_deploy_is_retired_once(self):
+        from django.contrib.auth import get_user_model
+
+        from elections.models import CandidateApplication, Election
+
+        call_command("seed", stdout=StringIO())
+        call_command("seed_elections", stdout=StringIO())
+        real_election = Election.objects.get(election_type="SENATE")
+        real = CandidateApplication.objects.create(
+            applicant=get_user_model().objects.create_user("real"), position=real_election.positions.first(),
+            full_name="Real", matric_number="UAT/1/1", student_class="300L", cgpa=4,
+            payment_status="PAID", screening_status="APPROVED",
+        )
+        self.bootstrap()
+        self.assertEqual(list(CandidateApplication.objects.filter(screening_status="APPROVED")), [real])
+        self.assertEqual(list(Election.objects.filter(voting_open=True)), [real_election])
+
+        # An admin who reopens an election or reinstates a candidate is not overruled.
+        Election.objects.update(voting_open=True)
+        CandidateApplication.objects.update(screening_status="APPROVED")
+        self.bootstrap()
+        self.assertFalse(Election.objects.filter(voting_open=False).exists())
+        self.assertFalse(CandidateApplication.objects.exclude(screening_status="APPROVED").exists())

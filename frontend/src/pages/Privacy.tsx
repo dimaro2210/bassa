@@ -7,7 +7,7 @@ import { ApiError, apiPost } from '../lib/api'
 import { ICON } from '../lib/icons'
 
 // Update this date whenever the notice changes.
-const LAST_UPDATED = '30 December 2026'
+const LAST_UPDATED = '31 December 2026'
 
 const DATA_MAP = [
   {
@@ -16,6 +16,13 @@ const DATA_MAP = [
     why: 'To authenticate members, verify voter eligibility, and personalize campus profiles.',
     who: 'Core account records are restricted to Software Admins; avatars/bios on public posts follow your profile activity.',
     howLong: 'Retained while your student account is active, then deleted or anonymized within 12 months of graduation or deletion request.',
+  },
+  {
+    what: 'Official student list',
+    collected: 'Matric number, full name, and (when the Faculty supplies them) email address and department.',
+    why: 'To check that each account and each vote belongs to a real student.',
+    who: 'Electoral Admins and Software Admins only. The list is never shown on the site.',
+    howLong: 'To be confirmed',
   },
   {
     what: 'Elections, nominations & voting',

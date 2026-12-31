@@ -25,12 +25,14 @@ DEFAULT_ELECTORAL_RULES = (
 class ElectionConfig(models.Model):
     """Singleton settings for Faculty payment account and electoral rules."""
 
-    faculty_bank_name = models.CharField(max_length=120, default="Zenith Bank Plc")
+    faculty_bank_name = models.CharField(max_length=120, blank=True, default="")
     faculty_account_name = models.CharField(
         max_length=200,
-        default="Faculty of Basic and Applied Sciences (BASSA) UAT",
+        blank=True,
+        default="",
     )
-    faculty_account_number = models.CharField(max_length=40, default="1012345678")
+    # Blank until an Electoral Admin enters the real account. Bank transfer stays off while it is.
+    faculty_account_number = models.CharField(max_length=40, blank=True, default="")
     electoral_rules = models.TextField(default=DEFAULT_ELECTORAL_RULES)
     updated_at = models.DateTimeField(auto_now=True)
 

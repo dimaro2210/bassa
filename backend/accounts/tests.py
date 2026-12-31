@@ -180,3 +180,85 @@ class LoginTests(TestCase):
             ).status_code,
             200,
         )
+
+
+class AccountLimitTests(TestCase):
+    """Limits must hold when the client fakes a new IP address on every request."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = get_user_model().objects.create_user("ada", "ada@example.com", PASSWORD)
+        self.client = APIClient()
+        self.calls = 0
+
+    def post(self, path, data):
+        self.calls += 1
+        return self.client.post(
+            f"/api/auth/{path}/", data, format="json", HTTP_X_FORWARDED_FOR=f"10.0.{self.calls // 250}.{self.calls % 250}"
+        )
+
+    def login(self, identifier, password):
+        return self.post("login", {"identifier": identifier, "password": password}).status_code
+
+    def test_login_locks_per_account_and_not_for_others(self):
+        get_user_model().objects.create_user("ben", "ben@example.com", PASSWORD)
+        # Email and username count towards the same account.
+        self.assertEqual([self.login(("ada", "ada@example.com")[i % 2], "no") for i in range(10)], [400] * 10)
+        self.assertEqual(self.login("ada", PASSWORD), 429)
+        self.assertEqual(self.login("ben", PASSWORD), 200)
+
+    def test_unknown_account_locks_the_same_way(self):
+        self.assertEqual([self.login("ghost", "no") for _ in range(11)], [400] * 10 + [429])
+
+    def test_success_clears_the_count(self):
+        for _ in range(3):
+            for _ in range(9):
+                self.login("ada", "no")
+            self.assertEqual(self.login("ada", PASSWORD), 200)
+
+    def test_reset_codes_are_limited_per_account(self):
+        from django.core import mail
+
+        for _ in range(12):
+            self.assertEqual(self.post("forgot-password", {"identifier": "ada"}).status_code, 200)
+        self.assertEqual(len(mail.outbox), 5)
+
+    def test_code_dies_after_five_wrong_guesses(self):
+        import re
+
+        from django.core import mail
+
+        self.post("forgot-password", {"identifier": "ada"})
+        code = re.search(r"Code: (\d{6})", mail.outbox[0].body).group(1)
+        wrong = "111111" if code != "111111" else "222222"
+        data = {"identifier": "ada", "new_password": "BrandNew!Password2026"}
+        for _ in range(5):
+            self.assertEqual(self.post("reset-password", {**data, "code": wrong}).status_code, 400)
+        self.assertEqual(self.post("reset-password", {**data, "code": code}).status_code, 400)
+
+
+class StudentListRegistrationTests(TestCase):
+    def setUp(self):
+        from .models import StudentRecord
+
+        cache.clear()
+        self.client = APIClient()
+        StudentRecord.objects.create(matric_number="UAT/CSC/1", full_name="Obi Ada", email="ada@uat.ng")
+        StudentRecord.objects.create(matric_number="UAT/CSC/2", full_name="Bello, Tari James")
+
+    def register(self, matric, name, email):
+        cache.clear()
+        return self.client.post(
+            "/api/auth/register-student/",
+            {"matric_number": matric, "full_name": name, "email": email, "password": "Strong!Student2026"},
+            format="json",
+        ).status_code
+
+    def test_registration_must_match_the_list(self):
+        self.assertEqual(self.register("ZZZZZ-FAKE", "No Body", "f@x.ng"), 400)
+        self.assertEqual(self.register("UAT/CSC/1", "Obi Ada", "thief@x.ng"), 400)
+        self.assertEqual(self.register("UAT/CSC/2", "James Other", "t@x.ng"), 400)
+        self.assertEqual(self.register("uat / csc / 1", "Ada Obi", "Ada@uat.ng"), 201)
+        self.assertEqual(self.register("UAT/CSC/2", "Tari Bello", "t@x.ng"), 201)
+        # Spacing does not make a second account for the same student.
+        self.assertEqual(self.register("UAT/ CSC/2", "Tari Bello", "t2@x.ng"), 400)

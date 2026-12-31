@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 from urllib import error as url_error
+from urllib import parse as url_parse
 from urllib import request as url_request
 import uuid
 
@@ -19,7 +20,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
-from accounts.models import StudentProfile
+from accounts.models import StudentProfile, StudentRecord
+from accounts.roster import NO_MATCH, find_record
 from config.uploads import validate_uploaded_file
 from faculty.models import Department
 
@@ -102,6 +104,21 @@ def _paystack_request(method: str, path: str, payload: dict | None = None) -> tu
             return bool(body.get("status")), body
     except (url_error.URLError, url_error.HTTPError, json.JSONDecodeError) as exc:
         return False, {"message": str(exc)}
+
+
+def _is_full_payment(application: CandidateApplication, data: dict) -> bool:
+    """True only when Paystack's record is a completed payment for this very application."""
+    try:
+        amount = int(data.get("amount") or 0)
+    except (TypeError, ValueError):
+        return False
+    return (
+        application.payment_method == "PAYSTACK"
+        and data.get("status") == "success"
+        and data.get("reference") == application.payment_reference
+        and data.get("currency", "NGN") == "NGN"
+        and amount >= int(application.amount_naira * 100)
+    )
 
 
 @api_view(["GET"])
@@ -266,6 +283,15 @@ def submit_application(request):
     if payment_method not in {"PAYSTACK", "BANK_TRANSFER"}:
         return Response({"detail": "Choose a valid payment method."}, status=status.HTTP_400_BAD_REQUEST)
 
+    config = ElectionConfig.get_solo()
+    if payment_method == "BANK_TRANSFER" and not config.faculty_account_number:
+        return Response(
+            {"detail": "The Faculty account for bank transfers has not been published yet. Do not pay anyone; check back later."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if len(transfer_reference) > 100:
+        return Response({"detail": "Transfer reference is too long."}, status=status.HTTP_400_BAD_REQUEST)
+
     if payment_method == "BANK_TRANSFER" and payment_receipt is None and not transfer_reference:
         return Response(
             {"detail": "Upload your Faculty account bank transfer receipt or enter the transfer reference."},
@@ -282,9 +308,10 @@ def submit_application(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    config = ElectionConfig.get_solo()
     account_snapshot = f"{config.faculty_bank_name} — {config.faculty_account_name} ({config.faculty_account_number})"
-    generated_ref = transfer_reference or f"BASSA-EL-{uuid.uuid4().hex[:10].upper()}"
+    generated_ref = f"BASSA-EL-{uuid.uuid4().hex[:10].upper()}"
+    if payment_method == "BANK_TRANSFER" and transfer_reference:
+        generated_ref = transfer_reference
     if CandidateApplication.objects.filter(payment_reference=generated_ref).exists():
         generated_ref = f"{generated_ref[:80]}-{uuid.uuid4().hex[:6].upper()}"
 
@@ -354,15 +381,13 @@ def verify_paystack(request):
         return Response({"detail": "Payment reference is required."}, status=status.HTTP_400_BAD_REQUEST)
 
     application = CandidateApplication.objects.filter(
-        payment_reference=reference, applicant=request.user
+        payment_reference=reference, applicant=request.user, payment_method="PAYSTACK"
     ).first()
     if application is None:
         return Response({"detail": "Application payment reference not found."}, status=status.HTTP_404_NOT_FOUND)
 
-    ok, resp = _paystack_request("GET", f"/transaction/verify/{reference}")
-    data = resp.get("data") or {}
-    expected_kobo = int(application.amount_naira * 100)
-    if not ok or data.get("status") != "success" or int(data.get("amount", 0)) < expected_kobo:
+    ok, resp = _paystack_request("GET", f"/transaction/verify/{url_parse.quote(reference, safe='')}")
+    if not ok or not _is_full_payment(application, resp.get("data") or {}):
         return Response(
             {"detail": "Paystack could not confirm a successful payment for this reference yet."},
             status=status.HTTP_400_BAD_REQUEST,
@@ -396,11 +421,9 @@ def paystack_webhook(request):
         reference = str(data.get("reference", "")).strip()
         if reference:
             application = CandidateApplication.objects.filter(payment_reference=reference).first()
-            if application and application.payment_status != "PAID":
-                expected_kobo = int(application.amount_naira * 100)
-                if int(data.get("amount", 0)) >= expected_kobo and data.get("status") == "success":
-                    application.payment_status = "PAID"
-                    application.save(update_fields=["payment_status"])
+            if application and application.payment_status != "PAID" and _is_full_payment(application, data):
+                application.payment_status = "PAID"
+                application.save(update_fields=["payment_status"])
 
     return Response({"received": True})
 
@@ -447,9 +470,19 @@ def cast_vote(request, position_id: int):
             status=status.HTTP_403_FORBIDDEN,
         )
 
+    listed = find_record(student_profile.matric_number, request.user.get_full_name(), request.user.email)
+    if listed is None:
+        detail = (
+            NO_MATCH
+            if StudentRecord.objects.exists()
+            else "Voting cannot start until the Electoral Commission uploads the official student list."
+        )
+        return Response({"detail": detail}, status=status.HTTP_403_FORBIDDEN)
+
     if position.election.election_type == "DEPARTMENTAL" and position.department_id is not None:
         # A student with no department on file cannot vote in a departmental race.
-        if student_profile.department_id != position.department_id:
+        # The list wins over the profile, because students can edit their own profile.
+        if (listed.department_id or student_profile.department_id) != position.department_id:
             return Response(
                 {
                     "detail": f"Only students in {position.department.name} can vote in this departmental race."

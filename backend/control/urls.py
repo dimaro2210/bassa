@@ -36,6 +36,7 @@ urlpatterns = [
     path("electoral/elections/<int:pk>/", views_electoral.electoral_election_detail, name="control-electoral-detail"),
     path("electoral/positions/", views_electoral.electoral_create_position, name="control-electoral-position"),
     path("electoral/applications/<int:pk>/", views_electoral.electoral_application_detail, name="control-electoral-app"),
+    path("electoral/student-list/", views_electoral.electoral_student_list, name="control-electoral-student-list"),
     # Software Admin Exclusive
     path("software/publications/", views_software.software_publications, name="control-software-publications"),
     path("software/publications/<int:pk>/", views_software.software_publication_detail, name="control-software-pub-detail"),

@@ -242,6 +242,36 @@ In production, also set `CSRF_TRUSTED_ORIGINS` (for example
 configure a shared cache (Redis or the database cache) when running more than
 one server process.
 
+## Student list and voting
+
+- An Electoral Admin uploads the official student list as a CSV in **Control
+  Center > Electoral**. Headings: `matric_number` and `full_name`, plus optional
+  `email` and `department`. A file with any bad row saves nothing.
+- **Nobody can vote until a list is uploaded.** Once there is one, only matching
+  students can register. The matric number must match, and so must the email or,
+  if the list has no email for that student, the name. Include emails: a name and
+  matric number are easy for another student to find out.
+- Bank transfer for nomination fees stays off until an Electoral Admin enters the
+  Faculty account in the same panel.
+- Sample elections are for testing. `bootstrap_production` loads them only when
+  `BASSA_LOAD_SAMPLE_ELECTIONS=true`, and otherwise takes any old sample
+  candidates off the ballot.
+
+## Restarts and starter content
+
+`bootstrap_production` runs on every start. It loads starter content only into an
+empty database, so later changes to the lists in that file do not reach a live
+site: edit executives and departments in the Control Center or the admin.
+
+## Login limits
+
+An account locks for 15 minutes after 10 failed logins, and can request 5 codes
+an hour. These count per account, so faking an IP address does not help. The
+per-IP limits can still be faked until `TRUSTED_PROXY_COUNT` is set to the number
+of proxies in front of the app. Check what your host sends first: too low a
+number makes all visitors share one limit. Set `REDIS_URL` in production,
+otherwise each server process counts failed logins separately.
+
 ## Student Voice
 
 - Tracking IDs look like `BASSA-7K3M-9QX2`. They are random (never

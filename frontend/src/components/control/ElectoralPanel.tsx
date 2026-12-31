@@ -6,6 +6,7 @@ import { formatNaira } from '../../lib/format'
 import { ICON } from '../../lib/icons'
 import { useRealtimeRefresh } from '../../lib/realtime'
 import { ErrorState, SkeletonCards } from '../ui/States'
+import StudentListCard from './StudentListCard'
 
 interface ElectoralOverview {
   config: {
@@ -183,6 +184,8 @@ export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }
           ))}
         </div>
       </section>
+
+      <StudentListCard />
 
       {/* Candidate Screening & Vote Tallies */}
       <section className="space-y-4">

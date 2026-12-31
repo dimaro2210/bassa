@@ -45,6 +45,24 @@ class StudentProfile(models.Model):
         return f"{self.matric_number} ({self.user.get_full_name() or self.user.email})"
 
 
+class StudentRecord(models.Model):
+    """One row of the official student list, uploaded by the Electoral Admin."""
+
+    matric_number = models.CharField(max_length=40, unique=True)
+    full_name = models.CharField(max_length=200)
+    email = models.EmailField(blank=True)
+    department = models.ForeignKey(
+        "faculty.Department", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["matric_number"]
+
+    def __str__(self) -> str:
+        return self.matric_number
+
+
 class AdminAccountMeta(models.Model):
     """Tracks temporary password onboarding and title for branch admin accounts."""
 

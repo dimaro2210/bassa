@@ -1,9 +1,11 @@
-import { CircleUser, LogIn, Moon, Sun, X } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { CircleUser, Compass, LogIn, Moon, Settings2, Sun, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { firstName, useAuth } from '../../lib/useAuth'
 import { ICON } from '../../lib/icons'
 import { useTheme } from '../../lib/storage'
+import { useAppTour } from '../ui/AppTour'
 import DataSaverSwitch from '../ui/DataSaverSwitch'
 import { fullNav, publicNav } from './navigation'
 import type { NavItem } from './navigation'
@@ -22,10 +24,15 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const { me } = useAuth()
   const [theme, setTheme] = useTheme()
+  const { startCurrentPageTour } = useAppTour()
+  const reduced = useReducedMotion()
   const name = firstName(me)
   // Signed in: show full hub links; guest: show only public pages + Log In.
   const items: NavItem[] = me?.authenticated
-    ? fullNav.map((item) => (item.to === '/login' ? { to: '/account', label: name || 'Account', icon: CircleUser } : item))
+    ? [
+        ...fullNav.map((item) => (item.to === '/login' ? { to: '/account', label: name || 'Account', icon: CircleUser } : item)),
+        ...(me.can_open_control ? [{ to: '/control', label: 'Control Center', icon: Settings2 }] : []),
+      ]
     : [...publicNav, { to: '/login', label: 'Log In', icon: LogIn }]
 
   useEffect(() => {
@@ -61,15 +68,20 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
     }
   }, [open, onClose])
 
-  if (!open) return null
-
   return (
-    <div
+    <AnimatePresence>
+      {open && (
+    <motion.div
+      key="menu"
+      initial={{ opacity: 0, y: reduced ? 0 : 40 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: reduced ? 0 : 24, transition: { duration: 0.18 } }}
+      transition={{ duration: 0.36, ease: [0.32, 0.72, 0, 1] }}
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Menu"
-      className="bg-mobile-menu fixed inset-0 z-[2000] flex animate-fade-in flex-col overflow-y-auto px-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))]"
+      className="bg-mobile-menu fixed inset-0 z-[2000] flex flex-col overflow-y-auto overscroll-contain px-4 sm:px-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))]"
     >
       <button
         ref={closeRef}
@@ -80,8 +92,8 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
       >
         <X size={ICON.xl} aria-hidden />
       </button>
-      <nav aria-label="All pages" className="mx-auto mt-2 w-full max-w-sm">
-        <ul className="grid gap-1">
+      <nav aria-label="All pages" className="mx-auto mt-2 w-full max-w-3xl">
+        <ul className="grid grid-cols-1 gap-1 min-[420px]:grid-cols-2 md:grid-cols-3">
           {items.map((item) => (
             <li key={`${item.to}-${item.label}`}>
               <NavLink
@@ -89,22 +101,33 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
                 end={item.to === '/'}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `flex min-h-12 items-center gap-4 rounded-xl px-4 text-lg font-semibold text-white transition-colors duration-150 hover:bg-white/15 active:bg-white/25 ${
+                  `flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-semibold text-white transition-colors duration-150 hover:bg-white/15 active:bg-white/25 ${
                     isActive ? 'bg-white/20' : ''
                   }`
                 }
               >
-                <item.icon size={ICON.lg} aria-hidden />
+                <item.icon size={ICON.lg} className="shrink-0" aria-hidden />
                 {item.label}
               </NavLink>
             </li>
           ))}
         </ul>
-        <div className="mt-6 space-y-4 border-t border-white/25 pt-4">
+        <div className="mt-6 space-y-2 border-t border-white/25 pt-4">
+          <button
+            type="button"
+            onClick={() => {
+              onClose()
+              startCurrentPageTour()
+            }}
+            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-4 text-left font-semibold text-white transition-colors hover:bg-white/10"
+          >
+            <Compass size={ICON.md} aria-hidden />
+            Take Page Tour
+          </button>
           <button
             type="button"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="flex min-h-11 w-full items-center justify-between gap-4 rounded-xl px-1 text-left font-semibold text-white transition-colors hover:bg-white/10"
+            className="flex min-h-11 w-full items-center justify-between gap-4 rounded-xl px-4 text-left font-semibold text-white transition-colors hover:bg-white/10"
           >
             <span className="flex items-center gap-3">
               {theme === 'dark' ? <Sun size={ICON.md} aria-hidden /> : <Moon size={ICON.md} aria-hidden />}
@@ -114,6 +137,8 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
           <DataSaverSwitch />
         </div>
       </nav>
-    </div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

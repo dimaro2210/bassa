@@ -59,7 +59,7 @@ export default function NotificationBell() {
       >
         <Bell size={ICON.lg} aria-hidden />
         {unreadCount > 0 && (
-          <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-uat-red px-1 text-[11px] font-bold leading-none text-white ring-2 ring-card">
+          <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-uat-red px-1 text-xs font-bold leading-none text-white ring-2 ring-card">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -80,7 +80,7 @@ export default function NotificationBell() {
               <button
                 type="button"
                 onClick={markAllRead}
-                className="inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-link hover:bg-link/10"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-link hover:bg-link/10"
               >
                 <CheckCheck size={14} aria-hidden />
                 Mark read
@@ -128,7 +128,7 @@ export default function NotificationBell() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
-                          <span className="truncate text-[11px] font-bold uppercase tracking-wider text-link">
+                          <span className="truncate text-xs font-bold uppercase tracking-wider text-link">
                             {pub.publisher_type_label}
                           </span>
                           {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-uat-red" aria-label="Unread" />}
@@ -151,7 +151,7 @@ export default function NotificationBell() {
             <Link
               to="/publications"
               onClick={() => setOpen(false)}
-              className="inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-link hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-link hover:underline"
             >
               <Newspaper size={14} aria-hidden />
               Open Public Information Wall

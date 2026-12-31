@@ -100,7 +100,7 @@ export default function EmailBassaForm({ title = 'Send an Email to BASSA' }: { t
         </div>
         <a
           href={`mailto:${FACULTY_SOCIAL.email}`}
-          className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-link hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-link hover:underline"
         >
           Open Mail App
           <ExternalLink size={13} aria-hidden />

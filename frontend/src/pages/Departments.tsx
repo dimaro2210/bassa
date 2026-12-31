@@ -119,7 +119,7 @@ export default function Departments() {
                         <span className="block font-mono text-xs font-semibold tracking-[0.26em] opacity-80">
                           DEPARTMENT OF
                         </span>
-                        <span className="mt-1.5 block text-xl font-black uppercase tracking-tight sm:text-2xl">
+                        <span className="ui-notice-word mt-1.5 block font-black uppercase tracking-tight">
                           {department.name}
                         </span>
                       </div>

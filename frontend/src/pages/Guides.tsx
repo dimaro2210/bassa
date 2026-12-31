@@ -71,7 +71,7 @@ export default function Guides() {
             />
           </div>
 
-          <div className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-2" role="group" aria-label="Filter by topic">
+          <div className="-mx-4 mb-8 no-scrollbar flex gap-2 overflow-x-auto md:flex-wrap px-4 pb-2" role="group" aria-label="Filter by topic">
             <button type="button" className={chip(!category)} aria-pressed={!category} onClick={() => chooseCategory('')}>
               All Topics
             </button>

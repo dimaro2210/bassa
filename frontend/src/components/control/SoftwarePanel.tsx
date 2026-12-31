@@ -365,7 +365,7 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
                       aria-label={`Change branch for ${adm.full_name}`}
                       value={adm.branch}
                       onChange={(e) => updateAdminBranch(adm.id, e.target.value)}
-                      className="rounded-xl border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg"
+                      className="min-h-11 rounded-xl border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg"
                     >
                       <option value="CREATIVE_ADMIN">Creative Admin</option>
                       <option value="ALERT_ADMIN">Alert Admin</option>
@@ -382,7 +382,7 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
                       type="button"
                       onClick={() => revokeAdmin(adm.id)}
                       aria-label={`Revoke admin access for ${adm.full_name}`}
-                      className="ml-auto flex h-9 w-9 items-center justify-center rounded-full border border-line text-signal hover:bg-signal/10"
+                      className="ml-auto flex h-11 w-11 items-center justify-center rounded-full border border-line text-signal hover:bg-signal/10"
                     >
                       <Trash2 size={14} aria-hidden />
                     </button>
@@ -408,8 +408,8 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
             </select>
             <input required value={pubName} onChange={(e) => setPubName(e.target.value)} placeholder="Publisher / Organisation name" className={inputClass} />
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => { setPubKind('IMAGE'); setPubFile(null) }} className={`min-h-10 rounded-xl border-2 text-xs font-bold ${pubKind === 'IMAGE' ? 'border-link bg-link/10 text-link' : 'border-line'}`}>Image / Poster</button>
-              <button type="button" onClick={() => { setPubKind('VIDEO'); setPubFile(null) }} className={`min-h-10 rounded-xl border-2 text-xs font-bold ${pubKind === 'VIDEO' ? 'border-link bg-link/10 text-link' : 'border-line'}`}>Video Clip</button>
+              <button type="button" onClick={() => { setPubKind('IMAGE'); setPubFile(null) }} className={`min-h-11 rounded-xl border-2 text-xs font-bold ${pubKind === 'IMAGE' ? 'border-link bg-link/10 text-link' : 'border-line'}`}>Image / Poster</button>
+              <button type="button" onClick={() => { setPubKind('VIDEO'); setPubFile(null) }} className={`min-h-11 rounded-xl border-2 text-xs font-bold ${pubKind === 'VIDEO' ? 'border-link bg-link/10 text-link' : 'border-line'}`}>Video Clip</button>
             </div>
             <input required type="file" accept={pubKind === 'IMAGE' ? 'image/*' : 'video/*'} onChange={(e) => setPubFile(e.target.files?.[0] ?? null)} className="text-xs" />
             <textarea rows={3} value={pubSummary} onChange={(e) => setPubSummary(e.target.value)} placeholder="Summary / details" className={inputClass} />
@@ -433,7 +433,7 @@ export default function SoftwarePanel({ onChanged }: { onChanged?: () => void })
                   <button type="button" onClick={() => togglePin(pub)} className="btn-outline px-3 py-1.5 text-xs">
                     <Pin size={13} aria-hidden /> {pub.is_pinned ? 'Unpin' : 'Pin'}
                   </button>
-                  <button type="button" onClick={() => deletePublication(pub.id)} aria-label={`Delete ${pub.title}`} className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-signal">
+                  <button type="button" onClick={() => deletePublication(pub.id)} aria-label={`Delete ${pub.title}`} className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-signal">
                     <Trash2 size={14} aria-hidden />
                   </button>
                 </div>

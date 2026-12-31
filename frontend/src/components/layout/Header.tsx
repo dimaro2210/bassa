@@ -45,8 +45,8 @@ export default function Header({ onOpenMenu }: HeaderProps) {
     >
       <div
         data-tour="top-header"
-        className={`glass-nav pointer-events-auto mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-3 rounded-full px-4 transition-shadow duration-300 sm:h-16 sm:px-7 ${
-          scrolled ? 'shadow-bar-raised' : ''
+        className={`glass pointer-events-auto mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-2 rounded-full px-3 transition-[height] duration-300 sm:gap-3 sm:px-7 ${
+          scrolled ? 'sm:h-14' : 'sm:h-16'
         }`}
       >
         <Logo />
@@ -74,7 +74,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
           <button
             type="button"
             onClick={startCurrentPageTour}
-            className={iconButton}
+            className={`${iconButton} max-sm:hidden`}
             aria-label="Take page tour"
             title="Page Tour"
           >
@@ -83,14 +83,14 @@ export default function Header({ onOpenMenu }: HeaderProps) {
           <button
             type="button"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className={iconButton}
+            className={`${iconButton} max-sm:hidden`}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
           >
             {theme === 'dark' ? <Sun size={ICON.lg} aria-hidden /> : <Moon size={ICON.lg} aria-hidden />}
           </button>
           {me?.authenticated && me.can_open_control && (
-            <Link to="/control" className={iconButton} aria-label="BASSA Control Center" title="Control Center">
+            <Link to="/control" className={`${iconButton} max-sm:hidden`} aria-label="BASSA Control Center" title="Control Center">
               <Settings2 size={ICON.lg} aria-hidden />
             </Link>
           )}

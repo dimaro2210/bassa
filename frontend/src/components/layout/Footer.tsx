@@ -99,7 +99,7 @@ export default function Footer() {
                 rel="noreferrer"
                 aria-label="Faculty WhatsApp Channel"
                 title="WhatsApp Channel"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <WhatsAppIcon size={ICON.sm} />
               </a>
@@ -109,7 +109,7 @@ export default function Footer() {
                 rel="noreferrer"
                 aria-label="Faculty TikTok (@uatfbas)"
                 title="TikTok (@uatfbas)"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <TikTokIcon size={ICON.sm} />
               </a>
@@ -117,7 +117,7 @@ export default function Footer() {
                 href={`mailto:${FACULTY_SOCIAL.email}`}
                 aria-label={`Email ${FACULTY_SOCIAL.email}`}
                 title={FACULTY_SOCIAL.email}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <Mail size={ICON.sm} aria-hidden />
               </a>
@@ -125,7 +125,7 @@ export default function Footer() {
                 to="/voting"
                 aria-label="Voting Portal"
                 title="Voting Portal"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <Vote size={ICON.sm} aria-hidden />
               </Link>
@@ -133,7 +133,7 @@ export default function Footer() {
                 to="/voice"
                 aria-label="Student Voice"
                 title="Student Voice"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <Megaphone size={ICON.sm} aria-hidden />
               </Link>
@@ -143,7 +143,7 @@ export default function Footer() {
                 rel="noreferrer"
                 aria-label="UAT Academic Portal"
                 title="UAT Academic Portal"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
               >
                 <Globe size={ICON.sm} aria-hidden />
               </a>
@@ -166,7 +166,7 @@ export default function Footer() {
                     <li key={link.to}>
                       <Link
                         to={link.to}
-                        className="inline-flex min-h-10 items-center text-sm text-fg-muted transition-colors hover:text-link"
+                        className="inline-flex min-h-11 items-center text-sm text-fg-muted transition-colors hover:text-link"
                       >
                         {link.label}
                       </Link>
@@ -186,7 +186,7 @@ export default function Footer() {
                 <li>
                   <a
                     href={`mailto:${FACULTY_SOCIAL.email}`}
-                    className="inline-flex min-h-10 items-center gap-2 text-fg-muted transition-colors hover:text-link"
+                    className="inline-flex min-h-11 items-center gap-2 text-fg-muted transition-colors hover:text-link"
                   >
                     <Mail size={ICON.sm} className="shrink-0" aria-hidden />
                     <span>{FACULTY_SOCIAL.email}</span>
@@ -197,7 +197,7 @@ export default function Footer() {
                     href={FACULTY_SOCIAL.whatsappGroupUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-10 items-center gap-2 text-fg-muted transition-colors hover:text-link"
+                    className="inline-flex min-h-11 items-center gap-2 text-fg-muted transition-colors hover:text-link"
                   >
                     <WhatsAppIcon size={ICON.sm} />
                     <span>Faculty WhatsApp Group</span>
@@ -208,7 +208,7 @@ export default function Footer() {
                     href={FACULTY_SOCIAL.whatsappChannelUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-10 items-center gap-2 text-fg-muted transition-colors hover:text-link"
+                    className="inline-flex min-h-11 items-center gap-2 text-fg-muted transition-colors hover:text-link"
                   >
                     <WhatsAppIcon size={ICON.sm} />
                     <span>WhatsApp Channel</span>
@@ -219,7 +219,7 @@ export default function Footer() {
                     href={FACULTY_SOCIAL.tiktokUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-10 items-center gap-2 text-fg-muted transition-colors hover:text-link"
+                    className="inline-flex min-h-11 items-center gap-2 text-fg-muted transition-colors hover:text-link"
                   >
                     <TikTokIcon size={ICON.sm} />
                     <span>TikTok ({FACULTY_SOCIAL.tiktokHandle})</span>
@@ -230,7 +230,7 @@ export default function Footer() {
                     href="https://my.uat.edu.ng"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-10 items-center font-semibold text-link underline-offset-4 hover:underline"
+                    className="inline-flex min-h-11 items-center font-semibold text-link underline-offset-4 hover:underline"
                   >
                     UAT Academic Portal
                   </a>

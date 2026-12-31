@@ -24,7 +24,7 @@ export default function SectionHeading({
     <div className={`mb-8 sm:mb-12 ${centered ? 'text-center' : ''}`}>
       <h2
         id={id}
-        className={`text-3xl font-bold sm:text-[2.8rem] sm:leading-tight ${
+        className={`text-[clamp(1.6rem,1.15rem+2vw,2.8rem)] font-bold leading-tight ${
           inverse ? 'text-white text-shadow-hero-sm' : 'text-heading'
         }`}
       >
@@ -32,7 +32,7 @@ export default function SectionHeading({
       </h2>
       {subtitle && (
         <p
-          className={`mt-3 text-lg sm:text-xl ${
+          className={`mt-3 text-base sm:text-lg lg:text-xl ${
             inverse ? 'text-white/85' : 'text-fg-muted'
           } ${centered ? 'mx-auto max-w-2xl' : ''}`}
         >

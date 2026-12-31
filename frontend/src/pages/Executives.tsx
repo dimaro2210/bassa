@@ -197,10 +197,10 @@ function ExecutiveSpotlightCard({
           </span>
           <p className="text-lg font-bold text-white drop-shadow">{office.name}</p>
         </div>
-        <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-1 pt-3.5">
           <div className="min-w-0">
-            <p className="truncate font-bold text-fg">Position Open</p>
-            <p className="truncate text-xs text-fg-muted">{office.name}</p>
+            <p className="font-bold text-fg">Position Open</p>
+            <p className="text-xs text-fg-muted">{office.name}</p>
           </div>
           <Link to={`/leadership/students/${office.slug}`} className="btn-connect">
             History <ArrowRight size={ICON.sm} aria-hidden />
@@ -249,8 +249,8 @@ function ExecutiveSpotlightCard({
       </blockquote>
 
       {/* Footer row: mini avatar + verified name + Contact dropdown */}
-      <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3.5">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-1 pt-3.5">
+        <div className="flex min-w-0 flex-[1_1_11rem] items-center gap-3">
           <button
             type="button"
             onClick={() => onSelect(office)}
@@ -267,7 +267,7 @@ function ExecutiveSpotlightCard({
             ) : (
               <span
                 aria-hidden
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
               >
                 {initials(tenure.leader.full_name)}
               </span>
@@ -279,11 +279,11 @@ function ExecutiveSpotlightCard({
           </button>
 
           <div className="min-w-0">
-            <p className="flex items-center gap-1 truncate text-sm font-bold text-fg sm:text-base">
-              <span className="truncate">{tenure.leader.full_name}</span>
+            <p className="flex items-center gap-1 text-sm font-bold text-fg sm:text-base">
+              <span className="min-w-0">{tenure.leader.full_name}</span>
               <BadgeCheck size={16} className="shrink-0 text-success" aria-label="Verified executive" />
             </p>
-            <p className="truncate text-xs text-fg-muted">
+            <p className="text-xs text-fg-muted">
               {[office.name, tenure.leader.level, tenure.leader.department].filter(Boolean).join(' · ')}
             </p>
           </div>
@@ -480,7 +480,7 @@ function ExecutiveSpotlightModal({
             type="button"
             onClick={onClose}
             aria-label="Cancel and close executive popup"
-            className="absolute right-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/80"
+            className="absolute right-6 top-6 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/80"
           >
             <X size={18} aria-hidden />
           </button>
@@ -508,7 +508,7 @@ function ExecutiveSpotlightModal({
                       draggable={false}
                       className="h-full w-full object-cover object-top"
                     />
-                    <span className="exec-pill absolute bottom-3 right-3 text-[11px] opacity-90 transition-opacity group-hover:opacity-100">
+                    <span className="exec-pill absolute bottom-3 right-3 text-xs opacity-90 transition-opacity group-hover:opacity-100">
                       <Maximize2 size={12} aria-hidden />
                       Magnify
                     </span>
@@ -535,8 +535,8 @@ function ExecutiveSpotlightModal({
                 <span>{getOfficeQuote(office)}</span>
               </blockquote>
 
-              <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3.5">
-                <div className="flex min-w-0 items-center gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-1 pt-3.5">
+                <div className="flex min-w-0 flex-[1_1_11rem] items-center gap-3">
                   <div className="relative shrink-0">
                     {tenure.leader.photo_url ? (
                       <img
@@ -548,7 +548,7 @@ function ExecutiveSpotlightModal({
                     ) : (
                       <span
                         aria-hidden
-                        className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
+                        className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
                       >
                         {initials(tenure.leader.full_name)}
                       </span>
@@ -560,11 +560,11 @@ function ExecutiveSpotlightModal({
                   </div>
 
                   <div className="min-w-0">
-                    <p id="exec-popup-name" className="flex items-center gap-1 truncate text-base font-bold text-fg">
-                      <span className="truncate">{tenure.leader.full_name}</span>
+                    <p id="exec-popup-name" className="flex items-center gap-1 text-base font-bold text-fg">
+                      <span className="min-w-0">{tenure.leader.full_name}</span>
                       <BadgeCheck size={16} className="shrink-0 text-success" aria-label="Verified executive" />
                     </p>
-                    <p className="truncate text-xs text-fg-muted">
+                    <p className="text-xs text-fg-muted">
                       {[office.name, tenure.leader.level, tenure.leader.department].filter(Boolean).join(' · ')}
                     </p>
                   </div>

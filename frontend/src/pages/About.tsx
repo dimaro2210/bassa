@@ -158,7 +158,7 @@ export default function About() {
                     </span>
                     <div className="min-w-0">
                       <h3 className="font-bold text-success">Official Email</h3>
-                      <p className="truncate text-sm text-fg-muted">{FACULTY_SOCIAL.email}</p>
+                      <p className="text-sm text-fg-muted">{FACULTY_SOCIAL.email}</p>
                     </div>
                   </div>
                   <ArrowUpRight size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />

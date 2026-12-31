@@ -33,8 +33,8 @@ export default function PostCard({ post, headingLevel = 'h2' }: { post: PostSumm
   return (
     <Link to={`/blog/${post.slug}`} className="card card-interactive group flex h-full flex-col overflow-hidden p-0">
       {/* Social author bar */}
-      <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 pb-3 pt-4">
+        <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-2.5">
           {post.author_avatar_url ? (
             <img
               src={post.author_avatar_url}
@@ -47,21 +47,21 @@ export default function PostCard({ post, headingLevel = 'h2' }: { post: PostSumm
             </span>
           )}
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 truncate text-sm font-bold text-fg">
-              <span className="truncate">{post.author}</span>
+            <p className="flex items-center gap-1.5 text-sm font-bold text-fg">
+              <span className="min-w-0">{post.author}</span>
               {post.is_mine && (
-                <span className="shrink-0 rounded-full bg-uat-blue/15 px-2 py-0.5 text-[10px] font-bold text-link">
+                <span className="shrink-0 rounded-full bg-uat-blue/15 px-2 py-0.5 text-xs font-bold text-link">
                   You
                 </span>
               )}
             </p>
-            <p className="truncate text-[11px] text-fg-muted">
+            <p className="text-xs text-fg-muted">
               {post.author_subtitle || 'BASSA'}
               {post.published_at && ` · ${formatDate(post.published_at)}`}
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full bg-canvas px-2.5 py-1 text-[11px] font-bold text-heading ring-1 ring-line">
+        <span className="shrink-0 rounded-full bg-canvas px-2.5 py-1 text-xs font-bold text-heading ring-1 ring-line">
           {post.category.name}
         </span>
       </div>

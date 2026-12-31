@@ -74,11 +74,11 @@ export default function PageHero({
             </ol>
           </nav>
         )}
-        <h1 className="text-3xl font-bold leading-tight text-shadow-hero sm:text-5xl">
+        <h1 className="text-[clamp(1.75rem,1.2rem+2.4vw,3rem)] font-bold leading-tight text-shadow-hero">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-3 max-w-2xl text-base text-white text-shadow-hero-sm sm:text-xl">
+          <p className="mt-3 max-w-2xl text-[clamp(1rem,0.9rem+0.45vw,1.25rem)] text-white text-shadow-hero-sm">
             {subtitle}
           </p>
         )}

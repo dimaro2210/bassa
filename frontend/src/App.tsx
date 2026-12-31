@@ -1,42 +1,64 @@
+import { lazy, useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import RequireAuth from './components/auth/RequireAuth'
 import Layout from './components/layout/Layout'
 import GreetingPreloader from './components/ui/components-preloaders-greetings'
-import About from './pages/About'
-import Account from './pages/Account'
-import AdminSetup from './pages/AdminSetup'
-import Alumni from './pages/Alumni'
-import Blog from './pages/Blog'
-import BlogPost from './pages/BlogPost'
-import Constitution from './pages/Constitution'
-import ControlCenter from './pages/ControlCenter'
-import DepartmentDetail from './pages/DepartmentDetail'
-import Departments from './pages/Departments'
-import Executives from './pages/Executives'
-import Guide from './pages/Guide'
-import Guides from './pages/Guides'
 import Home from './pages/Home'
-import LeaderProfile from './pages/LeaderProfile'
-import Leaders from './pages/Leaders'
-import Login from './pages/Login'
-import NotFound from './pages/NotFound'
-import OfficeHistory from './pages/OfficeHistory'
-import Privacy from './pages/Privacy'
-import Publications from './pages/Publications'
-import Scams from './pages/Scams'
-import Search from './pages/Search'
-import Showcase from './pages/Showcase'
-import StaffDirectory from './pages/StaffDirectory'
-import StaffProfile from './pages/StaffProfile'
-import StartHere from './pages/StartHere'
-import Terms from './pages/Terms'
-import Voice from './pages/Voice'
-import VoiceStatus from './pages/VoiceStatus'
-import VoiceSubmitted from './pages/VoiceSubmitted'
-import Voting from './pages/Voting'
+
+// Each page is its own download, so opening one does not fetch them all.
+const About = lazy(() => import('./pages/About'))
+const Account = lazy(() => import('./pages/Account'))
+const AdminSetup = lazy(() => import('./pages/AdminSetup'))
+const Alumni = lazy(() => import('./pages/Alumni'))
+const Blog = lazy(() => import('./pages/Blog'))
+const BlogPost = lazy(() => import('./pages/BlogPost'))
+const Constitution = lazy(() => import('./pages/Constitution'))
+const ControlCenter = lazy(() => import('./pages/ControlCenter'))
+const DepartmentDetail = lazy(() => import('./pages/DepartmentDetail'))
+const Departments = lazy(() => import('./pages/Departments'))
+const Executives = lazy(() => import('./pages/Executives'))
+const Guide = lazy(() => import('./pages/Guide'))
+const Guides = lazy(() => import('./pages/Guides'))
+const LeaderProfile = lazy(() => import('./pages/LeaderProfile'))
+const Leaders = lazy(() => import('./pages/Leaders'))
+const Login = lazy(() => import('./pages/Login'))
+const NotFound = lazy(() => import('./pages/NotFound'))
+const OfficeHistory = lazy(() => import('./pages/OfficeHistory'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Publications = lazy(() => import('./pages/Publications'))
+const Scams = lazy(() => import('./pages/Scams'))
+const Search = lazy(() => import('./pages/Search'))
+const Showcase = lazy(() => import('./pages/Showcase'))
+const StaffDirectory = lazy(() => import('./pages/StaffDirectory'))
+const StaffProfile = lazy(() => import('./pages/StaffProfile'))
+const StartHere = lazy(() => import('./pages/StartHere'))
+const Terms = lazy(() => import('./pages/Terms'))
+const Voice = lazy(() => import('./pages/Voice'))
+const VoiceStatus = lazy(() => import('./pages/VoiceStatus'))
+const VoiceSubmitted = lazy(() => import('./pages/VoiceSubmitted'))
+const Voting = lazy(() => import('./pages/Voting'))
+
+/** Fetch the most used pages while the browser is idle, so opening them feels instant. */
+function usePreloadCommonPages() {
+  useEffect(() => {
+    if (document.documentElement.classList.contains('data-saver')) return
+    const timer = window.setTimeout(() => {
+      void Promise.allSettled([
+        import('./pages/Publications'),
+        import('./pages/Login'),
+        import('./pages/StartHere'),
+        import('./pages/Voice'),
+        import('./pages/Voting'),
+        import('./pages/Guides'),
+      ])
+    }, 3000)
+    return () => window.clearTimeout(timer)
+  }, [])
+}
 
 // Routes follow the screen list in the BASSA blueprint (section 2).
 export default function App() {
+  usePreloadCommonPages()
   return (
     <>
       <GreetingPreloader />

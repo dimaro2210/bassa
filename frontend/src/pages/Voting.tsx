@@ -620,7 +620,7 @@ export default function Voting() {
                             <span className="block font-mono text-xs font-semibold tracking-[0.24em] opacity-80">
                               {meta.kicker}
                             </span>
-                            <span className="mt-1.5 block text-2xl font-black uppercase tracking-tight">
+                            <span className="ui-notice-word mt-1.5 block font-black uppercase tracking-tight">
                               {el.election_type_label}
                             </span>
                           </div>
@@ -888,7 +888,7 @@ export default function Voting() {
                                             </div>
 
                                             {cand.office_status !== 'NONE' && cand.prior_office_details && (
-                                              <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1 text-[11px] font-medium text-success">
+                                              <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1 text-xs font-medium text-success">
                                                 <BadgeCheck size={12} aria-hidden />
                                                 {cand.office_status === 'CURRENT' ? 'Current' : 'Past'} Office:{' '}
                                                 {cand.prior_office_details}
@@ -1094,7 +1094,7 @@ export default function Voting() {
               <h2 className="text-xl font-bold text-heading">Electoral Process Announcements</h2>
               <p className="text-sm text-fg-muted">Updates published directly from the BASSA admin panel.</p>
             </div>
-            <Link to="/" className="text-sm font-semibold text-link hover:underline">
+            <Link to="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-link hover:underline">
               View All on Home
             </Link>
           </div>
@@ -1139,7 +1139,7 @@ export default function Voting() {
                 type="button"
                 onClick={() => setAuthModalOpen(false)}
                 aria-label="Close login modal"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-line text-fg hover:bg-line/30"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-fg hover:bg-line/30"
               >
                 <X size={18} aria-hidden />
               </button>
@@ -1152,7 +1152,7 @@ export default function Voting() {
                   setAuthMode('login')
                   setAuthError(null)
                 }}
-                className={`min-h-10 rounded-lg text-xs font-semibold ${
+                className={`min-h-11 rounded-lg text-xs font-semibold ${
                   authMode === 'login' ? 'bg-brand-strong text-white' : 'text-fg-muted'
                 }`}
               >
@@ -1164,7 +1164,7 @@ export default function Voting() {
                   setAuthMode('register')
                   setAuthError(null)
                 }}
-                className={`min-h-10 rounded-lg text-xs font-semibold ${
+                className={`min-h-11 rounded-lg text-xs font-semibold ${
                   authMode === 'register' ? 'bg-brand-strong text-white' : 'text-fg-muted'
                 }`}
               >

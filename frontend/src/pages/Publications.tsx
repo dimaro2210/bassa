@@ -373,8 +373,8 @@ export default function Publications() {
 
         {/* Filter & Search Bar */}
         <section aria-label="Filter public information" className="space-y-4">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex flex-1 items-center gap-2 rounded-full border border-line bg-card p-1.5 shadow-card md:max-w-md">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex flex-1 items-center gap-2 rounded-full border border-line bg-card p-1.5 shadow-card xl:max-w-md">
               <Search size={ICON.md} className="ml-3 shrink-0 text-link" aria-hidden />
               <label htmlFor="pub-search" className="sr-only">
                 Search publications
@@ -385,7 +385,7 @@ export default function Publications() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search posters, clubs, or school circulars…"
-                className="min-h-10 w-full bg-transparent pr-4 text-sm text-fg outline-none placeholder:text-fg-muted"
+                className="min-h-11 w-full bg-transparent pr-4 text-sm text-fg outline-none placeholder:text-fg-muted"
               />
             </div>
 
@@ -397,7 +397,7 @@ export default function Publications() {
                     key={filter.value}
                     type="button"
                     onClick={() => setTypeFilter(filter.value)}
-                    className={`min-h-10 rounded-full px-4 text-xs font-bold transition-colors sm:text-sm ${
+                    className={`min-h-11 rounded-full px-4 text-xs font-bold transition-colors sm:text-sm ${
                       active
                         ? 'bg-brand-strong text-white shadow-sm'
                         : 'border border-line bg-card text-fg-muted hover:border-link/50 hover:text-fg'

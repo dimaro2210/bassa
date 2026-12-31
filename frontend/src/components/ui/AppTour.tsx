@@ -494,7 +494,7 @@ export function AppTourProvider({ children }: { children: ReactNode }) {
                       type="button"
                       onClick={() => setActive({ ...active, index: active.index - 1 })}
                       aria-label="Previous step"
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-[#111827] transition-colors hover:bg-[#f1f5f9]"
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-[#e2e8f0] bg-white text-[#111827] transition-colors hover:bg-[#f1f5f9]"
                     >
                       <ChevronLeft size={17} aria-hidden />
                     </button>
@@ -506,7 +506,7 @@ export function AppTourProvider({ children }: { children: ReactNode }) {
                       if (isLast) closeTour()
                       else setActive({ ...active, index: active.index + 1 })
                     }}
-                    className="inline-flex min-h-9 items-center justify-center rounded-full bg-[#111827] px-5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1a5490] sm:text-sm"
+                    className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#111827] px-5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1a5490] sm:text-sm"
                   >
                     {isLast ? 'Done' : 'Next'}
                   </button>

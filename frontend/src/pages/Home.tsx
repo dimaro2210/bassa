@@ -14,16 +14,14 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import HeroSection from '../components/home/HeroSection'
 
-import { FloatingElement, ScrollOutHero, ScrollSection, TypewriterText } from '../components/ui/ScrollMotion'
+import { FloatingElement, ScrollSection, TypewriterText } from '../components/ui/ScrollMotion'
 import SectionHeading from '../components/ui/SectionHeading'
 import { EmptyState, ErrorState, SkeletonCards } from '../components/ui/States'
-import TiltStackScroll from '../components/ui/tilt-stack-scroll'
 import type { TiltStackCard } from '../components/ui/tilt-stack-scroll'
-import { WarpCarousel } from '../components/ui/warp-carousel'
 import type { WarpCard } from '../components/ui/warp-carousel'
 import { useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
@@ -31,6 +29,10 @@ import { useRealtimeRefresh } from '../lib/realtime'
 import type { Announcement, HubStats } from '../lib/types'
 import { ICON } from '../lib/icons'
 import { useAuth } from '../lib/useAuth'
+
+// Both bring heavy animation code, so they load after the page itself.
+const TiltStackScroll = lazy(() => import('../components/ui/tilt-stack-scroll'))
+const WarpCarousel = lazy(() => import('../components/ui/warp-carousel'))
 
 const quickAccessCards: TiltStackCard[] = [
   {
@@ -257,14 +259,16 @@ function StatsBand() {
 
         {cards ? (
           <div className="mx-auto h-[420px] w-full max-w-[900px] sm:h-[460px]">
-            <WarpCarousel
-              cards={cards}
-              background={stageBg}
-              warp={0}
-              step={1}
-              interval={4}
-              ariaLabel="Faculty at a glance stat cards"
-            />
+            <Suspense fallback={null}>
+              <WarpCarousel
+                cards={cards}
+                background={stageBg}
+                warp={0}
+                step={1}
+                interval={4}
+                ariaLabel="Faculty at a glance stat cards"
+              />
+            </Suspense>
           </div>
         ) : (
           <div className="mx-auto flex h-[420px] max-w-[900px] items-center justify-center sm:h-[460px]">
@@ -383,11 +387,11 @@ function Announcements() {
                     >
                       <BannerIcon size={24} strokeWidth={2.2} aria-hidden />
                     </div>
-                    <div className="leading-none">
+                    <div className="max-w-full leading-none">
                       <span className="block font-mono text-xs font-semibold tracking-[0.26em] opacity-80">
                         {meta.wordmarkTop}
                       </span>
-                      <span className="mt-1.5 block text-2xl font-black tracking-tight sm:text-[1.65rem]">
+                      <span className="ui-notice-word mt-1.5 block font-black tracking-tight">
                         {meta.wordmarkBottom}
                       </span>
                     </div>
@@ -473,7 +477,7 @@ function Announcements() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="notice-modal-title"
-            className="relative w-full max-w-lg rounded-[28px] border border-line bg-card p-6 text-fg shadow-float sm:p-8"
+            className="relative max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-[28px] border border-line bg-card p-6 text-fg shadow-float sm:p-8"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -590,20 +594,20 @@ export default function Home() {
   return (
     <div className="mx-auto flex max-w-[1460px] flex-col gap-5 px-2.5 py-3 sm:gap-7 sm:px-5 sm:py-5">
       <h1 className="sr-only">Bassa: Basic and Applied Sciences Student Association</h1>
-      <ScrollOutHero>
-        <HeroSection />
-      </ScrollOutHero>
+      <HeroSection />
 
       {me?.authenticated ? (
         <>
-          <ScrollSection>
+          <Suspense
+            fallback={<div style={{ height: `calc(62svh * ${quickAccessCards.length})` }} aria-hidden />}
+          >
             <TiltStackScroll
               eyebrow="Quick Access"
               heading="Everything you need at your fingertips"
               cards={quickAccessCards}
               stepHeight="62svh"
             />
-          </ScrollSection>
+          </Suspense>
 
           <ScrollSection>
             <StatsBand />

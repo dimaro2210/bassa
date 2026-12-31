@@ -61,6 +61,14 @@
 
   --shadow-color: 15 23 42;
   --shadow-strength: 0.7;
+
+  /* Glass: floating controls only (header, sidebar, tab bar, menu), never cards. */
+  --glass-fill: rgb(255 255 255 / 0.72);
+  --glass-edge: rgb(255 255 255 / 0.95);
+  --glass-line: rgb(15 23 42 / 0.1);
+  --glass-blur: blur(24px) saturate(180%);
+  --ambient-a: rgb(37 99 235 / 0.1);
+  --ambient-b: rgb(22 163 74 / 0.08);
 }
 
 /* ---------- 2b. Semantic tokens, dark (Black / Dark Grey / White / Blue) ---------- */
@@ -84,6 +92,11 @@ html.dark {
   --signal: #f87171;
   --focus: #60a5fa;
   --shadow-strength: 1.5;
+  --glass-fill: rgb(18 23 33 / 0.74);
+  --glass-edge: rgb(255 255 255 / 0.34);
+  --glass-line: rgb(255 255 255 / 0.12);
+  --ambient-a: rgb(37 99 235 / 0.16);
+  --ambient-b: rgb(22 163 74 / 0.1);
 }
 
 /* Increased contrast: push secondary text and lines further. */
@@ -92,7 +105,21 @@ html.dark {
     --fg-muted: var(--fg);
     --line: #8a948f;
     --card-border: #8a948f;
+    --glass-line: #8a948f;
   }
+}
+
+/* Solid surfaces when people ask for less transparency, more contrast or less data. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root,
+  html.dark {
+    --glass-fill: var(--card);
+    --glass-blur: none;
+  }
+}
+html.data-saver {
+  --glass-fill: var(--card);
+  --glass-blur: none;
 }
 
 /* Map semantic tokens to Tailwind utilities (bg-card, text-fg and so on). */
@@ -137,8 +164,9 @@ html.dark {
 
   /* Motion: short for feedback, longer for page-level entrances. */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-slide-up: slide-up 0.6s var(--ease-standard) both;
-  --animate-fade-in: fade-in 0.2s ease-out both;
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-up: slide-up 0.5s var(--ease-glide) backwards;
+  --animate-fade-in: fade-in 0.2s ease-out backwards;
 
   @keyframes slide-up {
     from {
@@ -172,6 +200,44 @@ html.dark {
     @apply bg-canvas font-sans text-fg antialiased;
     line-height: 1.6;
     overflow-x: clip;
+    overflow-wrap: break-word;
+  }
+  /* Soft brand colour behind everything, so the glass has something to pick up. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 40rem at 0% 0%, var(--ambient-a), transparent 70%),
+      radial-gradient(50rem 40rem at 100% 100%, var(--ambient-b), transparent 70%);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  p,
+  li,
+  dd {
+    overflow-wrap: anywhere;
+  }
+  /* Grid children may shrink, so one long word cannot push a page sideways. */
+  :where(.grid) > :where(*) {
+    min-width: 0;
+  }
+  img,
+  video {
+    max-width: 100%;
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
   :focus-visible {
     outline: 3px solid var(--focus);
@@ -189,19 +255,106 @@ html.dark {
 }
 
 @layer components {
-  /* Clean flat surfaces without glow or excessive blur. */
-  .bar-surface {
-    background: var(--card);
+  /*
+   * Liquid glass for floating controls. The blur sits on a pseudo-element so
+   * popovers inside the bar still position and render normally. Text colours
+   * are deepened here so they reach 4.5:1 whatever scrolls underneath.
+   */
+  .glass {
+    --fg-muted: #374151;
+    --link: #154576;
+    --success: #14532d;
+    --signal: #8f1414;
+    position: relative;
+    isolation: isolate;
+    border: 1px solid var(--glass-line);
+    box-shadow:
+      0 1px 2px rgb(var(--shadow-color) / 0.08),
+      0 12px 32px -12px rgb(var(--shadow-color) / calc(0.3 * var(--shadow-strength)));
   }
-  .glass-nav {
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    box-shadow: var(--shadow-bar);
+  html.dark .glass {
+    --fg-muted: #cbd1db;
+    --link: #a5cffe;
+    --success: #4ade80;
+    --signal: #fdb4b4;
   }
-  html.dark .glass-nav {
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    box-shadow: var(--shadow-bar);
+  .glass::before,
+  .glass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .glass::before {
+    z-index: -1;
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  /* Light catching the rim: bright top left, fading, faint bottom right. */
+  .glass::after {
+    padding: 1px;
+    background: linear-gradient(145deg, var(--glass-edge), transparent 32%, transparent 70%, var(--glass-edge));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  /* Clear glass for controls that sit on a photo or video. White text only. */
+  .glass-clear {
+    background: rgb(10 15 25 / 0.42);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+  }
+  html.data-saver .glass-clear {
+    background: rgb(10 15 25 / 0.8);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Page change: the new page fades and settles in. No transform is left
+     behind, so fixed dialogs inside the page keep working. */
+  .page-enter {
+    animation: page-enter 0.32s var(--ease-glide) backwards;
+  }
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  /* Section reveal, once, when it first scrolls into view. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.6s var(--ease-glide);
+  }
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+  /* Dialogs settle in. Motion components carry a style attribute and animate themselves. */
+  [aria-modal='true']:not([style]) {
+    animation: dialog-in 0.28s var(--ease-glide) backwards;
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+  /* Rows of filters scroll sideways with a soft edge instead of a scrollbar. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   /* Primary solid blue button. */
@@ -324,7 +477,14 @@ html.dark {
     background: #0f172a;
   }
   .bg-mobile-menu {
+    background: rgb(15 23 42 / 0.82);
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(170%);
+  }
+  html.data-saver .bg-mobile-menu {
     background: #0f172a;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .nav-link {
@@ -377,16 +537,6 @@ html.dark {
       border-radius: 36px;
     }
   }
-  @media (hover: hover) and (pointer: fine) {
-    .announcements-static-section {
-      background-attachment: fixed;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .announcements-static-section {
-      background-attachment: scroll;
-    }
-  }
 
   .ui-notice-card {
     display: flex;
@@ -420,6 +570,7 @@ html.dark {
   .ui-notice-banner {
     position: relative;
     overflow: hidden;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -429,6 +580,11 @@ html.dark {
     border-radius: 18px;
     padding: 22px 20px;
     text-align: center;
+  }
+  /* Banner words scale with their own card, not the screen. */
+  .ui-notice-word {
+    font-size: clamp(0.95rem, 9.2cqi, 1.65rem);
+    line-height: 1.15;
   }
   .ui-notice-banner--blush {
     background: #1e293b;
@@ -450,7 +606,7 @@ html.dark {
     align-items: center;
     justify-content: center;
     min-width: 44px;
-    min-height: 36px;
+    min-height: 44px;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--canvas);
@@ -487,7 +643,7 @@ html.dark {
     border: 1px solid var(--line);
     background: var(--canvas);
     padding: 5px 11px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     line-height: 1.2;
     color: var(--fg-muted);
@@ -541,4 +697,13 @@ html.data-saver .decorative-img {
 }
 html.data-saver .announcements-static-section {
   background-image: linear-gradient(155deg, #0b0f17 0%, #141923 100%);
+}
+
+/* Phones zoom the page in when a field's text is under 16px. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
+  }
 }

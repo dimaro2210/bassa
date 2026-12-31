@@ -69,7 +69,7 @@ function CurrentLeaders() {
                 {tenure.philosophy && (
                   <blockquote className="mt-4 flex gap-2 text-fg-muted">
                     <Quote size={ICON.sm} className="mt-1 shrink-0 text-link" aria-hidden />
-                    <span className="line-clamp-3">{tenure.philosophy}</span>
+                    <span>{tenure.philosophy}</span>
                   </blockquote>
                 )}
               </>

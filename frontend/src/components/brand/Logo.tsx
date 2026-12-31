@@ -13,7 +13,7 @@ interface LogoProps {
 export default function Logo({ variant = 'light', compact = false }: LogoProps) {
   const dark = variant === 'dark'
   return (
-    <Link to="/" className="flex min-h-11 items-center gap-2.5" aria-label="Bassa home">
+    <Link to="/" className="flex min-h-11 min-w-0 items-center gap-2.5" aria-label="Bassa home">
       <img
         src="/images/bassa-logo.webp?v=xmas"
         alt=""
@@ -29,7 +29,7 @@ export default function Logo({ variant = 'light', compact = false }: LogoProps) 
         </span>
         {!compact && (
           <span
-            className={`mt-1 text-[0.6875rem] font-semibold uppercase tracking-wide sm:text-xs ${
+            className={`mt-1 whitespace-nowrap text-xs font-semibold uppercase max-[389px]:hidden sm:tracking-wide ${
               dark ? 'text-white' : 'text-signal'
             }`}
           >

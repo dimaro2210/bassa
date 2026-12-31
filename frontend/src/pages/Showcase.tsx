@@ -70,11 +70,11 @@ function StoreAppTile({
     >
       {/* Optional corner status tag matching Microsoft Store tile style */}
       {project.is_featured ? (
-        <span className="absolute left-2 top-1.5 z-10 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white bg-brand-strong">
+        <span className="absolute left-2 top-1.5 z-10 rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white bg-brand-strong">
           Featured
         </span>
       ) : project.category === 'SCIENCE' ? (
-        <span className="absolute left-2 top-1.5 z-10 rounded bg-uat-red px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+        <span className="absolute left-2 top-1.5 z-10 rounded bg-uat-red px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
           Science
         </span>
       ) : null}
@@ -98,20 +98,20 @@ function StoreAppTile({
       {/* App Title, Builder & bottom-right Free/Tag badge */}
       <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-0.5">
         <div>
-          <h3 className="truncate text-sm font-bold text-fg group-hover:text-link sm:text-[15px]">
+          <h3 className="text-sm font-bold text-fg group-hover:text-link sm:text-[15px]">
             {project.title}
           </h3>
-          <p className="mt-0.5 truncate text-xs text-fg-muted">
+          <p className="mt-0.5 text-xs text-fg-muted">
             {project.builder_name} · {project.category_label}
           </p>
         </div>
 
         <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-fg-muted">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-muted">
             <ThumbsUp size={11} aria-hidden />
             {project.recommend_count}
           </span>
-          <span className="rounded-md border border-line bg-card px-2 py-0.5 text-[11px] font-semibold text-fg">
+          <span className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg">
             {badgeLabel}
           </span>
         </div>
@@ -143,7 +143,7 @@ function StoreShelfPanel({
         <button
           type="button"
           onClick={onViewAll}
-          className="inline-flex items-center gap-1.5 text-lg font-bold text-heading transition-colors hover:text-link sm:text-xl"
+          className="inline-flex min-h-11 items-center gap-1.5 text-lg font-bold text-heading transition-colors hover:text-link sm:text-xl"
         >
           <span>{title}</span>
           <ChevronRight size={18} className="text-fg-muted" aria-hidden />
@@ -155,7 +155,7 @@ function StoreShelfPanel({
               type="button"
               onClick={() => setPage((p) => (p - 1 + totalPages) % totalPages)}
               aria-label={`Previous ${title}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-canvas text-fg transition-colors hover:border-link hover:text-link"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-canvas text-fg transition-colors hover:border-link hover:text-link"
             >
               <ChevronLeft size={15} aria-hidden />
             </button>
@@ -163,7 +163,7 @@ function StoreShelfPanel({
               type="button"
               onClick={() => setPage((p) => (p + 1) % totalPages)}
               aria-label={`Next ${title}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-canvas text-fg transition-colors hover:border-link hover:text-link"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-canvas text-fg transition-colors hover:border-link hover:text-link"
             >
               <ChevronRight size={15} aria-hidden />
             </button>
@@ -410,7 +410,7 @@ export default function Showcase() {
     (mySubs?.creatives.filter((c) => c.status === 'PENDING').length ?? 0)
 
   const chipBtn = (active: boolean) =>
-    `min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors duration-150 sm:text-sm ${
+    `min-h-11 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors duration-150 sm:text-sm ${
       active
         ? 'bg-uat-blue text-white'
         : 'border border-line bg-card text-fg hover:border-link/50'
@@ -455,25 +455,25 @@ export default function Showcase() {
               <button
                 type="button"
                 onClick={() => setActiveTab('apps')}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold transition-all ${
+                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm sm:px-5 font-bold transition-all ${
                   activeTab === 'apps'
                     ? 'bg-brand-strong text-white shadow-sm'
                     : 'text-fg-muted hover:text-fg'
                 }`}
               >
-                <AppWindow size={17} aria-hidden />
+                <AppWindow size={17} className="shrink-0" aria-hidden />
                 Student App Store
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('creatives')}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold transition-all ${
+                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm sm:px-5 font-bold transition-all ${
                   activeTab === 'creatives'
                     ? 'bg-brand-strong text-white shadow-sm'
                     : 'text-fg-muted hover:text-fg'
                 }`}
               >
-                <Palette size={17} aria-hidden />
+                <Palette size={17} className="shrink-0" aria-hidden />
                 Meet the Creatives
               </button>
             </div>
@@ -548,7 +548,7 @@ export default function Showcase() {
             </h2>
 
             {/* Category filter chips */}
-            <div className="-mx-2 flex items-center gap-2 overflow-x-auto px-2 pb-1" role="group" aria-label="Filter apps by category">
+            <div className="-mx-2 no-scrollbar flex items-center gap-2 overflow-x-auto md:flex-wrap px-2 pb-1" role="group" aria-label="Filter apps by category">
               <button
                 type="button"
                 data-tour="showcase-submit"
@@ -606,7 +606,7 @@ export default function Showcase() {
                           </span>
                         )}
                         <div>
-                          <span className="inline-flex items-center gap-1 rounded bg-brand-strong px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                          <span className="inline-flex items-center gap-1 rounded bg-brand-strong px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
                             <Star size={10} className="fill-white" aria-hidden />
                             Spotlight
                           </span>
@@ -627,7 +627,7 @@ export default function Showcase() {
                               setSpotlightIndex((i) => (i - 1 + spotlightApps.length) % spotlightApps.length)
                             }
                             aria-label="Previous spotlight app"
-                            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
                           >
                             <ChevronLeft size={16} aria-hidden />
                           </button>
@@ -635,7 +635,7 @@ export default function Showcase() {
                             type="button"
                             onClick={() => setSpotlightIndex((i) => (i + 1) % spotlightApps.length)}
                             aria-label="Next spotlight app"
-                            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
                           >
                             <ChevronRight size={16} aria-hidden />
                           </button>
@@ -665,7 +665,7 @@ export default function Showcase() {
                             }
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 sm:text-sm"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 sm:text-sm"
                           >
                             {activeSpotlight.live_url ? 'Launch App' : 'Download'}
                             <ArrowUpRight size={14} aria-hidden />
@@ -708,8 +708,8 @@ export default function Showcase() {
                             </span>
                           )}
                           <div className="min-w-0">
-                            <p className="truncate font-bold">{item.title}</p>
-                            <p className={`truncate text-xs ${idx === 0 ? 'text-fg-muted' : 'text-white/80'}`}>
+                            <p className="font-bold">{item.title}</p>
+                            <p className={`text-xs ${idx === 0 ? 'text-fg-muted' : 'text-white/80'}`}>
                               {item.builder_name} · {item.category_label}
                             </p>
                           </div>
@@ -735,12 +735,14 @@ export default function Showcase() {
                         type="button"
                         aria-label={`Spotlight ${app.title}`}
                         onClick={() => setSpotlightIndex(idx)}
-                        className={`h-1.5 rounded-full transition-all ${
+                        className="flex min-h-11 min-w-8 items-center justify-center"
+                      >
+                        <span className={`h-1.5 rounded-full transition-all ${
                           spotlightIndex % spotlightApps.length === idx
                             ? 'w-5 bg-link'
                             : 'w-1.5 bg-fg-muted/40 hover:bg-fg-muted'
-                        }`}
-                      />
+                        }`} />
+                      </button>
                     ))}
                   </div>
                 )}
@@ -800,7 +802,7 @@ export default function Showcase() {
               </p>
             </div>
 
-            <div className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-1" role="group" aria-label="Filter creatives by craft">
+            <div className="-mx-2 no-scrollbar flex gap-2 overflow-x-auto md:flex-wrap px-2 pb-1" role="group" aria-label="Filter creatives by craft">
               <button
                 type="button"
                 onClick={() => setCraftFilter('')}
@@ -841,16 +843,16 @@ export default function Showcase() {
                             subtitle={[person.brand_name, person.craft_label, person.department?.name].filter(Boolean).join(' · ')}
                           />
                           <div className="min-w-0">
-                            <h3 className="flex items-center gap-1.5 truncate text-lg font-bold text-fg">
-                              <span className="truncate">{person.full_name}</span>
+                            <h3 className="flex items-center gap-1.5 text-lg font-bold text-fg">
+                              <span className="min-w-0">{person.full_name}</span>
                               <BadgeCheck size={16} className="shrink-0 text-success" aria-hidden />
                             </h3>
                             {person.brand_name && (
-                              <p className="truncate text-xs font-semibold text-link">
+                              <p className="text-xs font-semibold text-link">
                                 {person.brand_name}
                               </p>
                             )}
-                            <p className="truncate text-xs text-fg-muted">
+                            <p className="text-xs text-fg-muted">
                               {[person.craft_label, person.student_level, person.department?.name]
                                 .filter(Boolean)
                                 .join(' · ')}
@@ -859,7 +861,7 @@ export default function Showcase() {
                         </div>
 
                         {person.is_featured && (
-                          <span className="shrink-0 rounded bg-brand-strong px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                          <span className="shrink-0 rounded bg-brand-strong px-2 py-0.5 text-xs font-bold uppercase text-white">
                             Featured
                           </span>
                         )}
@@ -872,7 +874,7 @@ export default function Showcase() {
                       )}
 
                       <div className="mt-auto pt-4">
-                        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-fg-muted">
+                        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fg-muted">
                           Connect via Social Media
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -881,7 +883,7 @@ export default function Showcase() {
                               href={tiktokUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
                             >
                               <TikTokIcon size={14} />
                               {person.tiktok_handle}
@@ -892,7 +894,7 @@ export default function Showcase() {
                               href={igUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
                             >
                               <Sparkles size={13} aria-hidden />
                               IG: {person.instagram_handle.replace(/^@/, '')}
@@ -903,7 +905,7 @@ export default function Showcase() {
                               href={xUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
                             >
                               <ExternalLink size={13} aria-hidden />
                               X: {person.x_handle.replace(/^@/, '')}
@@ -914,7 +916,7 @@ export default function Showcase() {
                               href={person.youtube_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
                             >
                               <ArrowUpRight size={13} aria-hidden />
                               YouTube
@@ -925,7 +927,7 @@ export default function Showcase() {
                               href={person.portfolio_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-link hover:text-link"
                             >
                               <Layers size={13} aria-hidden />
                               Portfolio
@@ -936,7 +938,7 @@ export default function Showcase() {
                               href={waUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-strong px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#166534]"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-strong px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#166534]"
                             >
                               <WhatsAppIcon size={14} />
                               WhatsApp
@@ -982,7 +984,7 @@ export default function Showcase() {
                 type="button"
                 onClick={() => setSelectedProject(null)}
                 aria-label="Close app details"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-line text-fg hover:bg-line/30"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-fg hover:bg-line/30"
               >
                 <X size={18} aria-hidden />
               </button>
@@ -1084,7 +1086,7 @@ export default function Showcase() {
                 type="button"
                 onClick={() => setSubmitOpen(false)}
                 aria-label="Close submission modal"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-line text-fg hover:bg-line/30"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-fg hover:bg-line/30"
               >
                 <X size={18} aria-hidden />
               </button>
@@ -1098,7 +1100,7 @@ export default function Showcase() {
                   setSubmitKind('project')
                   setSubmitMsg(null)
                 }}
-                className={`min-h-10 rounded-xl text-xs font-bold sm:text-sm ${
+                className={`min-h-11 rounded-xl text-xs font-bold sm:text-sm ${
                   submitKind === 'project' ? 'bg-brand-strong text-white' : 'text-fg-muted hover:text-fg'
                 }`}
               >
@@ -1111,7 +1113,7 @@ export default function Showcase() {
                   setSubmitKind('creative')
                   setSubmitMsg(null)
                 }}
-                className={`min-h-10 rounded-xl text-xs font-bold sm:text-sm ${
+                className={`min-h-11 rounded-xl text-xs font-bold sm:text-sm ${
                   submitKind === 'creative' ? 'bg-brand-strong text-white' : 'text-fg-muted hover:text-fg'
                 }`}
               >

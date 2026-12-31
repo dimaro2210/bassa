@@ -201,7 +201,7 @@ export default function Voice() {
           </div>
           <Link
             to="/voice/status"
-            className="inline-flex min-h-10 items-center text-sm font-semibold text-link hover:underline"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-link hover:underline"
           >
             Track by ID <ArrowRight size={15} className="ml-1" aria-hidden />
           </Link>
@@ -244,7 +244,7 @@ export default function Voice() {
               onClick={() => setShareToBlog((prev) => !prev)}
               aria-pressed={shareToBlog}
               title="Toggle whether this post appears on the public Campus Blog"
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                 shareToBlog
                   ? 'border-brand-strong bg-brand-strong/10 text-success'
                   : 'border-line bg-canvas text-fg-muted hover:text-fg'
@@ -286,7 +286,7 @@ export default function Voice() {
                     aria-checked={active}
                     onClick={() => selectCategory(opt.value)}
                     title={opt.hint}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
                       active
                         ? 'bg-uat-blue text-white shadow-sm'
                         : 'border border-line bg-canvas text-fg-muted hover:border-link/50 hover:text-fg'
@@ -307,7 +307,7 @@ export default function Voice() {
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Headline (optional) — e.g. Wi-Fi suggestion for the Science Library"
               aria-label="Optional headline"
-              className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm font-semibold text-fg outline-none transition-colors placeholder:font-normal placeholder:text-fg-muted focus:border-link"
+              className="min-h-11 w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm font-semibold text-fg outline-none transition-colors placeholder:font-normal placeholder:text-fg-muted focus:border-link"
             />
 
             {/* Main borderless social post textarea */}
@@ -346,7 +346,7 @@ export default function Voice() {
                   type="button"
                   onClick={removeImage}
                   aria-label="Remove attached picture"
-                  className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-md transition-colors hover:bg-black"
+                  className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-md transition-colors hover:bg-black"
                 >
                   <X size={17} aria-hidden />
                 </button>
@@ -375,7 +375,7 @@ export default function Voice() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-fg transition-colors hover:border-brand-strong hover:text-success sm:text-sm"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-bold text-fg transition-colors hover:border-brand-strong hover:text-success sm:text-sm"
               >
                 <ImagePlus size={17} className="text-success" aria-hidden />
                 {imageFile ? 'Change Picture' : 'Photo / Picture'}
@@ -386,7 +386,7 @@ export default function Voice() {
                 role="switch"
                 aria-checked={anonymous}
                 onClick={() => setAnonymous((prev) => !prev)}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors sm:text-sm ${
                   anonymous
                     ? 'border-uat-blue bg-uat-blue/10 text-link'
                     : 'border-line bg-card text-fg-muted hover:text-fg'
@@ -400,7 +400,7 @@ export default function Voice() {
             <button
               type="submit"
               disabled={submitting}
-              className="btn-maroon min-h-10 px-6 py-2 text-sm disabled:cursor-wait disabled:opacity-70"
+              className="btn-maroon min-h-11 px-6 py-2 text-sm disabled:cursor-wait disabled:opacity-70"
             >
               <Send size={16} aria-hidden />
               {submitting ? 'Posting…' : shareToBlog ? 'Post & Submit' : 'Send to BASSA'}

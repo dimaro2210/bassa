@@ -299,7 +299,7 @@ export default function StartHere() {
                       <span className="icon-disc h-11 w-11">
                         <DocIcon size={ICON.md} aria-hidden />
                       </span>
-                      <span className="rounded-full bg-brand-strong/10 px-2.5 py-1 text-[11px] font-semibold text-success">
+                      <span className="rounded-full bg-brand-strong/10 px-2.5 py-1 text-xs font-semibold text-success">
                         {item.format}
                       </span>
                     </div>

@@ -93,7 +93,7 @@ const CSS =
   '.tss-body{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(20px,3.2vw,40px)}' +
   '.tss-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}' +
   '.tss-num{font:400 clamp(48px,7.5vw,96px)/.8 ' + SERIF + ';letter-spacing:-.04em;color:rgba(255,255,255,.92);font-feature-settings:"lnum"}' +
-  '.tss-kick{font:500 11px/1 ' + MONO + ';letter-spacing:.18em;text-transform:uppercase;padding:9px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap}' +
+  '.tss-kick{font:500 12px/1.2 ' + MONO + ';letter-spacing:.08em;text-transform:uppercase;padding:9px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-align:right}' +
   '.tss-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:28px}' +
   '.tss-copy{max-width:490px}' +
   '.tss-title{font:600 clamp(26px,4vw,50px)/1 ' + SERIF + ';letter-spacing:-.02em;margin:0 0 12px}' +
@@ -103,7 +103,7 @@ const CSS =
   '.tss-tags li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--tss-accent)}' +
   '.tss-buy{flex:none;text-align:right}' +
   '.tss-price{font:400 clamp(28px,3.4vw,44px)/1 ' + SERIF + ';letter-spacing:-.02em}' +
-  '.tss-note{display:block;font:500 11px/1 ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.65);margin:8px 0 16px}' +
+  '.tss-note{display:block;font:500 12px/1 ' + MONO + ';letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.65);margin:8px 0 16px}' +
   '.tss-cta{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:600 14px/1 ui-sans-serif,system-ui,sans-serif;color:#ffffff;background:var(--tss-accent);padding:12px 20px;border-radius:999px;text-decoration:none;border:0;cursor:pointer;' +
   'box-shadow:0 4px 12px rgb(0 0 0 / 0.25);transition:transform .25s ease,opacity .2s}' +
   '.tss-cta:hover{transform:translateY(-2px) scale(1.03)}' +
@@ -113,6 +113,12 @@ const CSS =
   '.tss-cta:hover svg{transform:translateX(3px)}' +
   '@media (max-width:640px){.tss-bottom{flex-direction:column;align-items:flex-start;gap:14px}.tss-buy{text-align:left;display:flex;align-items:center;gap:16px;width:100%;justify-content:space-between}.tss-note{margin:6px 0 0}' +
   '.tss-card::before{background:linear-gradient(0deg,rgba(6,7,12,.92) 0%,rgba(6,7,12,.64) 58%,rgba(6,7,12,.16) 100%)}.tss-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.tss-head{flex-direction:column;align-items:flex-start;gap:10px}.tss-card{border-radius:22px}}' +
+  // Small phones: keep what matters (title, text, button) inside the card.
+  '@media (max-width:640px) and (max-height:760px){.tss-tags,.tss-kick{display:none}.tss-num{font-size:40px}}' +
+  // Very short screens (a phone on its side): a plain swipeable row, since a pinned stage would not fit.
+  '@media (max-height:520px){.tss-track{height:auto!important}.tss-stage{position:static;height:auto;min-height:0}.tss-count{display:none}' +
+  '.tss-deck{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}' +
+  '.tss-card{position:relative;inset:auto;flex:0 0 min(440px,86%);height:270px;transform:none!important;opacity:1!important;scroll-snap-align:start}.tss-shade,.tss-tags{display:none}}' +
   '@media (prefers-reduced-motion:reduce){.tss-cta,.tss-cta svg{transition:none}}'
 
 export default function TiltStackScroll({

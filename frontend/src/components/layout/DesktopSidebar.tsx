@@ -185,7 +185,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
   return (
     <aside
       aria-label="Desktop workspace navigation"
-      className={`fixed inset-y-0 left-0 z-[1000] hidden flex-col border-r border-card-border bg-card shadow-bar transition-[width] duration-200 md:flex ${
+      className={`glass fixed inset-y-0 left-0 z-[1000] hidden flex-col transition-[width] duration-300 ease-glide md:flex ${
         collapsed ? 'w-[76px]' : 'w-[264px]'
       }`}
     >
@@ -198,7 +198,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
         }}
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        className="absolute -right-3.5 top-7 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-uat-blue text-white shadow-md ring-2 ring-canvas transition-transform duration-150 hover:scale-110 active:scale-95"
+        className="absolute -right-3.5 top-7 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-uat-blue text-white shadow-md ring-2 ring-canvas before:absolute before:-inset-2 before:content-[''] transition-transform duration-150 hover:scale-110 active:scale-95"
       >
         {collapsed ? <ChevronRight size={16} aria-hidden /> : <ChevronLeft size={16} aria-hidden />}
       </button>
@@ -224,11 +224,11 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
           {!collapsed && (
             <span className="flex min-w-0 flex-col leading-none">
               <span className="text-xl font-extrabold tracking-wide text-wordmark">BASSA</span>
-              <span className="mt-1 flex items-center gap-1.5 truncate text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+              <span className="mt-1 flex items-center gap-1.5 truncate text-xs font-semibold uppercase tracking-wider text-fg-muted">
                 <span>Science Hub</span>
                 <span
                   title={realtimeStatus === 'live' ? 'Real-time stream connected' : 'Reconnecting real-time stream'}
-                  className="inline-flex items-center gap-1 rounded-full bg-canvas px-1.5 py-0.5 text-[9px] font-bold tracking-normal text-success ring-1 ring-line"
+                  className="inline-flex items-center gap-1 rounded-full bg-canvas px-1.5 py-0.5 text-xs font-bold tracking-normal text-success ring-1 ring-line"
                 >
                   <span
                     aria-hidden
@@ -253,7 +253,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
             onMouseEnter={(e) => showTip('Search portal', e.currentTarget)}
             onMouseLeave={clearTip}
             aria-label="Search portal"
-            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-fg-muted transition-colors hover:border-link hover:text-fg"
+            className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-canvas text-fg-muted transition-colors hover:border-link hover:text-fg"
           >
             <Search size={18} aria-hidden />
           </button>
@@ -271,7 +271,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search..."
               aria-label="Search portal"
-              className="h-10 w-full rounded-xl border border-line bg-canvas pl-9 pr-3 text-sm text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-link"
+              className="h-11 w-full rounded-xl border border-line bg-canvas pl-9 pr-3 text-sm text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-link"
             />
           </form>
         )}
@@ -281,12 +281,12 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
       <nav
         data-tour="desktop-nav"
         aria-label="Primary sidebar"
-        className="flex-1 space-y-5 overflow-y-auto px-3 py-1"
+        className="no-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-1"
       >
         {/* Menu Section */}
         <div>
           {!collapsed && (
-            <p className="mb-1.5 px-2.5 text-[11px] font-bold uppercase tracking-wider text-fg-muted">
+            <p className="mb-1.5 px-2.5 text-xs font-bold uppercase tracking-wider text-fg-muted">
               Menu
             </p>
           )}
@@ -301,7 +301,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                     onMouseEnter={(e) => showTip(item.label, e.currentTarget)}
                     onMouseLeave={clearTip}
                     className={({ isActive }) =>
-                      `group relative flex min-h-10 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                      `group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                         collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                       } ${
                         isActive
@@ -325,7 +325,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                         />
                         {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
                         {!collapsed && item.badge !== undefined && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-uat-red px-1.5 text-[11px] font-bold leading-none text-white">
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-uat-red px-1.5 text-xs font-bold leading-none text-white">
                             {item.badge}
                           </span>
                         )}
@@ -356,7 +356,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 onMouseLeave={clearTip}
                 aria-expanded={notifOpen}
                 aria-haspopup="dialog"
-                className={`group relative flex min-h-10 w-full items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                className={`group relative flex min-h-11 w-full items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                   collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                 } ${
                   notifOpen
@@ -378,7 +378,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 </span>
                 {!collapsed && <span className="min-w-0 flex-1 truncate text-left">Notification</span>}
                 {!collapsed && unreadCount > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-uat-red px-1.5 text-[11px] font-bold leading-none text-white">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-uat-red px-1.5 text-xs font-bold leading-none text-white">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
@@ -397,7 +397,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                   onMouseEnter={(e) => showTip('Control Center', e.currentTarget)}
                   onMouseLeave={clearTip}
                   className={({ isActive }) =>
-                    `group relative flex min-h-10 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                    `group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                       collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                     } ${
                       isActive
@@ -418,7 +418,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                       {!collapsed && (
                         <>
                           <span className="min-w-0 flex-1 truncate">Control Center</span>
-                          <span className="rounded-md bg-uat-blue/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-link">
+                          <span className="rounded-md bg-uat-blue/15 px-1.5 py-0.5 text-xs font-bold uppercase text-link">
                             Admin
                           </span>
                         </>
@@ -434,7 +434,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 onMouseEnter={(e) => showTip('Profile & Settings', e.currentTarget)}
                 onMouseLeave={clearTip}
                 className={({ isActive }) =>
-                  `group relative flex min-h-10 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                  `group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                     collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                   } ${
                     isActive
@@ -466,7 +466,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 }}
                 onMouseEnter={(e) => showTip('Take Page Tour', e.currentTarget)}
                 onMouseLeave={clearTip}
-                className={`group relative flex min-h-10 w-full items-center rounded-xl text-sm font-medium text-fg-muted transition-colors duration-150 hover:bg-canvas/70 hover:text-fg ${
+                className={`group relative flex min-h-11 w-full items-center rounded-xl text-sm font-medium text-fg-muted transition-colors duration-150 hover:bg-canvas/70 hover:text-fg ${
                   collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                 }`}
               >
@@ -480,7 +480,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
         {/* Group / Campus Modules Section */}
         <div className="border-t border-line pt-3">
           {!collapsed && (
-            <p className="mb-1.5 px-2.5 text-[11px] font-bold uppercase tracking-wider text-fg-muted">
+            <p className="mb-1.5 px-2.5 text-xs font-bold uppercase tracking-wider text-fg-muted">
               Campus
             </p>
           )}
@@ -496,7 +496,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                     to={item.to}
                     onMouseEnter={(e) => showTip(item.label, e.currentTarget)}
                     onMouseLeave={clearTip}
-                    className={`group relative flex min-h-10 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                    className={`group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                       collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                     } ${
                       active
@@ -536,7 +536,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
       </nav>
 
       {/* Bottom Pinned Footer: Light/Dark Switcher + User Profile Row */}
-      <div className="shrink-0 space-y-3 border-t border-line p-3">
+      <div className="shrink-0 space-y-3 border-t border-line p-3 [@media(max-height:560px)]:hidden">
         {collapsed ? (
           <button
             type="button"
@@ -546,7 +546,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
             }
             onMouseLeave={clearTip}
             aria-label={theme === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
-            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-canvas text-fg transition-colors hover:border-link"
+            className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-canvas text-fg transition-colors hover:border-link"
           >
             {theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
           </button>
@@ -560,7 +560,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
               type="button"
               onClick={() => setTheme('light')}
               aria-pressed={theme === 'light'}
-              className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-all ${
                 theme === 'light'
                   ? 'bg-card text-fg shadow-xs ring-1 ring-line'
                   : 'text-fg-muted hover:text-fg'
@@ -573,7 +573,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
               type="button"
               onClick={() => setTheme('dark')}
               aria-pressed={theme === 'dark'}
-              className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-all ${
                 theme === 'dark'
                   ? 'bg-card text-fg shadow-xs ring-1 ring-line'
                   : 'text-fg-muted hover:text-fg'
@@ -593,7 +593,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
               onMouseEnter={(e) => showTip(`${me.name} · Profile`, e.currentTarget)}
               onMouseLeave={clearTip}
               aria-label={`Profile: ${me.name}`}
-              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-line bg-canvas font-bold text-link transition-transform hover:scale-105"
+              className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-line bg-canvas font-bold text-link transition-transform hover:scale-105"
             >
               {me.avatar_url ? (
                 <img src={me.avatar_url} alt="" className="h-full w-full object-cover" />
@@ -608,7 +608,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
               onMouseEnter={(e) => showTip('Log out', e.currentTarget)}
               onMouseLeave={clearTip}
               aria-label="Log out"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-fg-muted transition-colors hover:bg-canvas hover:text-signal"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-fg-muted transition-colors hover:bg-canvas hover:text-signal"
             >
               <LogOut size={16} aria-hidden />
             </button>
@@ -628,7 +628,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-fg">{me.name}</span>
-                <span className="block truncate text-[11px] text-fg-muted">{subline}</span>
+                <span className="line-clamp-2 text-xs leading-snug text-fg-muted">{subline}</span>
               </span>
             </Link>
             <button
@@ -637,7 +637,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
               disabled={loggingOut}
               aria-label="Log out"
               title="Log out"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-canvas hover:text-signal"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-canvas hover:text-signal"
             >
               <LogOut size={17} aria-hidden />
             </button>
@@ -662,7 +662,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
           ref={notifDialogRef}
           role="dialog"
           aria-label="Public information notifications"
-          className={`card fixed top-20 z-[1250] w-[360px] overflow-hidden border border-line p-0 shadow-float ${
+          className={`card fixed top-20 z-[1250] w-[min(360px,calc(100vw-6.5rem))] overflow-hidden border border-line p-0 shadow-float ${
             collapsed ? 'left-[88px]' : 'left-[276px]'
           }`}
         >
@@ -675,7 +675,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
               <button
                 type="button"
                 onClick={markAllRead}
-                className="inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-link hover:bg-link/10"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-link hover:bg-link/10"
               >
                 <CheckCheck size={14} aria-hidden />
                 Mark read
@@ -736,7 +736,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-uat-red" />}
-                        <span className="truncate text-sm font-bold text-fg">{pub.title}</span>
+                        <span className="line-clamp-2 text-sm font-bold leading-snug text-fg">{pub.title}</span>
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-fg-muted">
                         {pub.publisher_name} · {formatDate(pub.published_at)}

@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import compress from './vite-compress.ts'
 
 // Django runs on port 8000 by default (set DJANGO_URL to change it). In
 // development Vite forwards the API, uploads and the Django admin to it, so
@@ -12,7 +13,7 @@ const DJANGO = process.env.DJANGO_URL ?? 'http://127.0.0.1:8000'
 const toDjango = { target: DJANGO, changeOrigin: false }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), compress()],
   server: {
     proxy: {
       '/api': toDjango,

@@ -247,7 +247,7 @@ function AlumniSpotlightModal({
             type="button"
             onClick={onClose}
             aria-label="Cancel and close alumni popup"
-            className="absolute right-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/80"
+            className="absolute right-6 top-6 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/80"
           >
             <X size={18} aria-hidden />
           </button>
@@ -275,7 +275,7 @@ function AlumniSpotlightModal({
                       draggable={false}
                       className="h-full w-full object-cover object-top"
                     />
-                    <span className="exec-pill absolute bottom-3 right-3 text-[11px] opacity-90 transition-opacity group-hover:opacity-100">
+                    <span className="exec-pill absolute bottom-3 right-3 text-xs opacity-90 transition-opacity group-hover:opacity-100">
                       <Maximize2 size={12} aria-hidden />
                       Magnify
                     </span>
@@ -309,7 +309,7 @@ function AlumniSpotlightModal({
               </div>
 
               <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3.5">
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 flex-[1_1_11rem] items-center gap-3">
                   <div className="relative shrink-0">
                     {person.photo_url ? (
                       <img
@@ -321,7 +321,7 @@ function AlumniSpotlightModal({
                     ) : (
                       <span
                         aria-hidden
-                        className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
+                        className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
                       >
                         {initials(person.full_name)}
                       </span>
@@ -333,11 +333,11 @@ function AlumniSpotlightModal({
                   </div>
 
                   <div className="min-w-0">
-                    <p id="alumni-popup-name" className="flex items-center gap-1 truncate text-base font-bold text-fg">
-                      <span className="truncate">{person.full_name}</span>
+                    <p id="alumni-popup-name" className="flex items-center gap-1 text-base font-bold text-fg">
+                      <span className="min-w-0">{person.full_name}</span>
                       <BadgeCheck size={16} className="shrink-0 text-success" aria-label="Verified alumnus" />
                     </p>
-                    <p className="truncate text-xs text-fg-muted">
+                    <p className="text-xs text-fg-muted">
                       {[person.former_office, person.department?.name].filter(Boolean).join(' · ') ||
                         `Class of ${person.graduation_year}`}
                     </p>
@@ -466,7 +466,7 @@ export default function Alumni() {
             </Link>
           </div>
 
-          <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-2" role="group" aria-label="Filter by department">
+          <div className="-mx-4 mb-3 no-scrollbar flex gap-2 overflow-x-auto md:flex-wrap px-4 pb-2" role="group" aria-label="Filter by department">
             <button type="button" className={chip(!department)} aria-pressed={!department} onClick={() => setFilter('department', '')}>
               All Departments
             </button>
@@ -484,7 +484,7 @@ export default function Alumni() {
           </div>
 
           {alumni.data && alumni.data.years.length > 0 && (
-            <div className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-2" role="group" aria-label="Filter by graduation year">
+            <div className="-mx-4 mb-8 no-scrollbar flex gap-2 overflow-x-auto md:flex-wrap px-4 pb-2" role="group" aria-label="Filter by graduation year">
               <button type="button" className={chip(!year)} aria-pressed={!year} onClick={() => setFilter('year', '')}>
                 All Classes
               </button>
@@ -562,8 +562,8 @@ export default function Alumni() {
                   )}
 
                   {/* Bottom row: clickable small profile image + verified name + Contact dropdown */}
-                  <div className="mt-auto flex items-center justify-between gap-3 px-1 pb-1 pt-3.5">
-                    <div className="flex min-w-0 items-center gap-3">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 px-1 pb-1 pt-3.5">
+                    <div className="flex min-w-0 flex-[1_1_11rem] items-center gap-3">
                       <button
                         type="button"
                         onClick={() => setSelectedAlumnus(person)}
@@ -580,7 +580,7 @@ export default function Alumni() {
                         ) : (
                           <span
                             aria-hidden
-                            className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
+                            className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-strong text-xs font-bold text-white"
                           >
                             {initials(person.full_name)}
                           </span>
@@ -592,13 +592,13 @@ export default function Alumni() {
                       </button>
 
                       <div className="min-w-0">
-                        <h2 className="flex items-center gap-1 truncate text-sm font-bold text-fg sm:text-base">
-                          <span className="truncate">{person.full_name}</span>
+                        <h2 className="flex items-center gap-1 text-sm font-bold text-fg sm:text-base">
+                          <span className="min-w-0">{person.full_name}</span>
                           {!person.is_sample && (
                             <BadgeCheck size={16} className="shrink-0 text-success" aria-label="Verified alumnus" />
                           )}
                         </h2>
-                        <p className="truncate text-xs text-fg-muted">
+                        <p className="text-xs text-fg-muted">
                           {[person.former_office || person.current_role, person.department?.name]
                             .filter(Boolean)
                             .join(' · ')}

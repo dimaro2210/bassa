@@ -59,7 +59,7 @@ export default function BlogPost() {
                   <p className="flex items-center gap-2 font-bold text-fg">
                     <span>{data.author}</span>
                     {data.is_mine && (
-                      <span className="rounded-full bg-uat-blue/15 px-2.5 py-0.5 text-[11px] font-bold text-link">
+                      <span className="rounded-full bg-uat-blue/15 px-2.5 py-0.5 text-xs font-bold text-link">
                         Your Post
                       </span>
                     )}

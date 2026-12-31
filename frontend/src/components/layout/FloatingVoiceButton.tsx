@@ -6,7 +6,7 @@ import { useAuth } from '../../lib/useAuth'
  * Floating Student Voice shortcut across the hub.
  * Redirects unauthenticated users to /login?next=/voice first.
  */
-export default function FloatingVoiceButton() {
+export default function FloatingVoiceButton({ hidden = false }: { hidden?: boolean }) {
   const { me } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -24,15 +24,21 @@ export default function FloatingVoiceButton() {
   }
 
   return (
-    <div className="fixed bottom-20 right-4 z-[950] md:bottom-6 md:right-6">
+    // Signed-in phones already have Voice in the tab bar.
+    <div
+      inert={hidden}
+      className={`fixed bottom-24 right-4 z-[850] md:bottom-6 md:right-6 transition-[opacity,transform,left] duration-300 ${hidden ? 'pointer-events-none translate-y-6 opacity-0' : ''} ${
+        authenticated ? 'max-md:hidden' : ''
+      }`}
+    >
       <button
         type="button"
         onClick={handleClick}
         aria-label={authenticated ? 'Open Student Voice' : 'Log in to open Student Voice'}
         title={authenticated ? 'Student Voice' : 'Student Voice (Log in required)'}
-        className="group relative flex items-center gap-2.5 rounded-full bg-card/95 p-1.5 pr-4 shadow-float ring-1 ring-line backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:ring-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="group relative flex items-center gap-2.5 glass rounded-full p-1 transition-transform duration-200 hover:-translate-y-0.5 active:scale-95 xl:p-1.5 xl:pr-4"
       >
-        <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-sm sm:h-14 sm:w-14">
+        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full md:h-12 md:w-12">
           <img
             src="/images/student-voice-icon.png"
             alt="Student Voice"
@@ -47,11 +53,11 @@ export default function FloatingVoiceButton() {
             </span>
           )}
         </span>
-        <span className="hidden text-left sm:block">
+        <span className="hidden text-left xl:block">
           <span className="block text-xs font-extrabold tracking-tight text-heading">
             Student Voice
           </span>
-          <span className="block text-[11px] font-medium text-fg-muted">
+          <span className="block text-xs font-medium text-fg-muted">
             {authenticated ? 'Share an idea' : 'Sign in to post'}
           </span>
         </span>

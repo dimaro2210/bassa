@@ -34,9 +34,30 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     for (const cb of set) cb()
   }, [])
 
+  // Browsers allow only a few open connections per site, shared by all tabs.
+  // A hidden tab lets go of its stream and catches up when it is shown again.
   useEffect(() => {
-    const streamUrl = `${API_BASE}/realtime/stream/`
-    const source = new EventSource(streamUrl, { withCredentials: true })
+    let source: EventSource | null = null
+
+    function connect() {
+      if (source || document.hidden) return
+      source = new EventSource(`${API_BASE}/realtime/stream/`, { withCredentials: true })
+      listen(source)
+    }
+    function disconnect() {
+      source?.close()
+      source = null
+    }
+    function onVisibility() {
+      if (document.hidden) {
+        disconnect()
+        return
+      }
+      connect()
+      for (const topic of topicListenersRef.current.keys()) emitTopic(topic)
+    }
+
+    function listen(source: EventSource) {
 
     source.onopen = () => setStatus('live')
     source.onerror = () => setStatus('reconnecting')
@@ -63,9 +84,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         // Ignore malformed SSE payload.
       }
     })
+    }
 
+    connect()
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      source.close()
+      document.removeEventListener('visibilitychange', onVisibility)
+      disconnect()
     }
   }, [emitTopic])
 

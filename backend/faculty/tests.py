@@ -209,3 +209,34 @@ class BootstrapRestartTests(TestCase):
         self.bootstrap()
         self.assertFalse(Election.objects.filter(voting_open=False).exists())
         self.assertFalse(CandidateApplication.objects.exclude(screening_status="APPROVED").exists())
+
+
+class CachingTests(TestCase):
+    def test_only_fingerprinted_files_are_kept_for_good(self):
+        from django.conf import settings
+
+        check = settings.WHITENOISE_IMMUTABLE_FILE_TEST
+        self.assertTrue(check("", "/assets/index-B-0Vt3Zi.css"))
+        self.assertTrue(check("", "/assets/Voting-DtJxOlMs.js"))
+        for url in ("/index.html", "/images/logo.png", "/docs/BASSA_Constitution.pdf"):
+            self.assertFalse(check("", url))
+
+    def test_public_uploads_are_cached_and_private_ones_are_not(self):
+        import tempfile
+        from pathlib import Path
+
+        from django.contrib.auth import get_user_model
+
+        with tempfile.TemporaryDirectory() as root, override_settings(MEDIA_ROOT=root):
+            for name in ("blog/a.png", "elections/receipts/b.png"):
+                path = Path(root) / name
+                path.parent.mkdir(parents=True)
+                path.write_bytes(b"\x89PNG\r\n\x1a\n")
+            self.client.force_login(get_user_model().objects.create_superuser("root", "root@x.ng", "x"))
+            headers = {}
+            for name in ("blog/a.png", "elections/receipts/b.png"):
+                response = self.client.get(f"/media/{name}")
+                headers[name] = response["Cache-Control"]
+                response.close()
+        self.assertEqual(headers["blog/a.png"], "public, max-age=86400")
+        self.assertEqual(headers["elections/receipts/b.png"], "private, no-store")

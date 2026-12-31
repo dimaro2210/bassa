@@ -161,21 +161,21 @@ export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }
                 <button
                   type="button"
                   onClick={() => toggleElectionFlag(el.id, 'nominations_open', !el.nominations_open)}
-                  className={`min-h-10 rounded-full px-3 text-xs font-bold ${el.nominations_open ? 'bg-brand-strong text-white' : 'border border-line text-fg-muted'}`}
+                  className={`min-h-11 rounded-full px-3 text-xs font-bold ${el.nominations_open ? 'bg-brand-strong text-white' : 'border border-line text-fg-muted'}`}
                 >
                   Nominations: {el.nominations_open ? 'OPEN' : 'CLOSED'}
                 </button>
                 <button
                   type="button"
                   onClick={() => toggleElectionFlag(el.id, 'voting_open', !el.voting_open)}
-                  className={`min-h-10 rounded-full px-3 text-xs font-bold ${el.voting_open ? 'bg-uat-red text-white' : 'border border-line text-fg-muted'}`}
+                  className={`min-h-11 rounded-full px-3 text-xs font-bold ${el.voting_open ? 'bg-uat-red text-white' : 'border border-line text-fg-muted'}`}
                 >
                   Voting: {el.voting_open ? 'LIVE' : 'CLOSED'}
                 </button>
                 <button
                   type="button"
                   onClick={() => toggleElectionFlag(el.id, 'show_results', !el.show_results)}
-                  className={`min-h-10 rounded-full px-3 text-xs font-bold ${el.show_results ? 'bg-uat-blue text-white' : 'border border-line text-fg-muted'}`}
+                  className={`min-h-11 rounded-full px-3 text-xs font-bold ${el.show_results ? 'bg-uat-blue text-white' : 'border border-line text-fg-muted'}`}
                 >
                   Results: {el.show_results ? 'PUBLIC' : 'HIDDEN'}
                 </button>

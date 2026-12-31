@@ -2,10 +2,7 @@ import { motion, useInView, useReducedMotion, useScroll, useTransform } from 'fr
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
-/**
- * Scroll-linked section transition: incoming sections fade and lift in cleanly
- * while outgoing sections fade down as the reader scrolls through the site.
- */
+/** Fades a section in once, the first time it scrolls into view. */
 export function ScrollSection({
   children,
   className = '',
@@ -14,59 +11,12 @@ export function ScrollSection({
   className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const seen = useInView(ref, { once: true, margin: '0px 0px -6% 0px' })
   const prefersReduced = useReducedMotion()
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start end', 'end start'],
-  })
-
-  const opacity = useTransform(scrollYProgress, [0, 0.18, 0.82, 1], [0.15, 1, 1, 0.15])
-  const y = useTransform(scrollYProgress, [0, 0.18, 0.82, 1], [32, 0, 0, -24])
-  const scale = useTransform(scrollYProgress, [0, 0.18, 0.82, 1], [0.97, 1, 1, 0.97])
-
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>
-  }
-
   return (
-    <motion.div
-      ref={ref}
-      style={{ opacity, y, scale }}
-      className={`will-change-transform ${className}`}
-    >
+    <div ref={ref} className={`${prefersReduced ? '' : `reveal ${seen ? 'is-in' : ''}`} ${className}`}>
       {children}
-    </motion.div>
-  )
-}
-
-/**
- * Hero-top wrapper: stays crisp 100% opacity at scroll top, then fades off as you scroll past it.
- */
-export function ScrollOutHero({
-  children,
-  className = '',
-}: {
-  children: ReactNode
-  className?: string
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const prefersReduced = useReducedMotion()
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start start', 'end start'],
-  })
-
-  const opacity = useTransform(scrollYProgress, [0, 0.65, 1], [1, 0.85, 0.15])
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.96])
-
-  if (prefersReduced) {
-    return <div className={className}>{children}</div>
-  }
-
-  return (
-    <motion.div ref={ref} style={{ opacity, scale }} className={`will-change-transform ${className}`}>
-      {children}
-    </motion.div>
+    </div>
   )
 }
 
@@ -127,18 +77,16 @@ export function TypewriterText({
     return () => window.clearTimeout(timer)
   }, [inView, prefersReduced, shownCount, speedMs, text.length])
 
-  const displayed = prefersReduced ? text : inView ? text.slice(0, shownCount) : ''
-  const typing = !prefersReduced && inView && shownCount < text.length
+  const count = prefersReduced ? text.length : shownCount
 
+  // The untyped rest is laid out but invisible, so nothing below it moves.
   return (
-    <span ref={ref} className={className} aria-label={text}>
-      <span aria-hidden>{displayed || (inView ? '' : '\u00A0')}</span>
-      {typing && (
-        <span
-          aria-hidden
-          className="ml-0.5 inline-block h-[0.9em] w-[2.5px] animate-pulse rounded-full bg-current align-middle opacity-75"
-        />
-      )}
+    <span ref={ref} className={className}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden>
+        {text.slice(0, count)}
+        <span className="opacity-0">{text.slice(count)}</span>
+      </span>
     </span>
   )
 }

@@ -330,7 +330,7 @@ export default function CreativePanel({ onChanged }: { onChanged?: () => void })
                     type="button"
                     onClick={() => removePost(post.id)}
                     aria-label={`Delete ${post.title}`}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-line text-signal hover:bg-signal/10"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-signal hover:bg-signal/10"
                   >
                     <Trash2 size={15} aria-hidden />
                   </button>
@@ -381,7 +381,7 @@ export default function CreativePanel({ onChanged }: { onChanged?: () => void })
                     type="button"
                     onClick={() => removeAnnouncement(ann.id)}
                     aria-label={`Delete ${ann.title}`}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-line text-signal hover:bg-signal/10"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-signal hover:bg-signal/10"
                   >
                     <Trash2 size={15} aria-hidden />
                   </button>

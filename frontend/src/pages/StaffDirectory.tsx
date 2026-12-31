@@ -70,7 +70,7 @@ export default function StaffDirectory() {
             />
           </div>
 
-          <div className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-2" role="group" aria-label="Filter by department">
+          <div className="-mx-4 mb-8 no-scrollbar flex gap-2 overflow-x-auto md:flex-wrap px-4 pb-2" role="group" aria-label="Filter by department">
             <button type="button" className={chip(!department)} aria-pressed={!department} onClick={() => chooseDepartment('')}>
               All Departments
             </button>

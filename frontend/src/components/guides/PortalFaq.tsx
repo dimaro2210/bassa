@@ -198,7 +198,7 @@ export default function PortalFaq() {
           </div>
         </div>
 
-        <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-2" role="group" aria-label="Filter FAQ by topic">
+        <div className="-mx-4 mb-6 no-scrollbar flex gap-2 overflow-x-auto md:flex-wrap px-4 pb-2" role="group" aria-label="Filter FAQ by topic">
           {CATEGORIES.map((cat) => {
             const active = selectedCat === cat
             return (
@@ -207,7 +207,7 @@ export default function PortalFaq() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedCat(cat)}
-                className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`min-h-11 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm ${
                   active ? 'bg-uat-blue text-white' : 'bg-card text-fg shadow-sm ring-1 ring-line hover:bg-link/10'
                 }`}
               >
@@ -229,7 +229,7 @@ export default function PortalFaq() {
                   className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-canvas/70 sm:px-6"
                 >
                   <div>
-                    <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-success">
+                    <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-success">
                       {faq.category}
                     </span>
                     <span className="block text-base font-bold text-heading sm:text-lg">

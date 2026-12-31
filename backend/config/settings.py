@@ -6,6 +6,7 @@ environment variable, so a successor never has to edit this file to deploy.
 See docs/RUNBOOK.md for the full list.
 """
 import os
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -143,6 +144,16 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 if FRONTEND_DIST_DIR.exists():
     WHITENOISE_ROOT = FRONTEND_DIST_DIR
+
+
+def is_fingerprinted_file(path: str, url: str) -> bool:
+    """Vite puts a content hash in these names, so a browser may keep them for good."""
+    return re.search(r"^/assets/.+-[\w-]{8}\.\w+$", url) is not None
+
+
+WHITENOISE_IMMUTABLE_FILE_TEST = is_fingerprinted_file
+# Images, icons and documents keep their name when they change, so only for a day.
+WHITENOISE_MAX_AGE = 0 if DEBUG else 60 * 60 * 24
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
 

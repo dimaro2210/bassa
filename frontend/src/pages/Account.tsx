@@ -299,7 +299,7 @@ export default function Account() {
                     type="button"
                     disabled={uploadingCover}
                     onClick={handleQuickCoverReset}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/75 disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/75 disabled:opacity-60"
                   >
                     <RotateCcw size={13} aria-hidden />
                     Default Cover
@@ -309,7 +309,7 @@ export default function Account() {
                   type="button"
                   disabled={uploadingCover}
                   onClick={() => quickCoverInputRef.current?.click()}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-black/55 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/75 disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-black/55 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/75 disabled:opacity-60"
                 >
                   <ImagePlus size={14} aria-hidden />
                   {uploadingCover ? 'Uploading…' : 'Change Cover'}
@@ -319,7 +319,7 @@ export default function Account() {
           </div>
 
           <div className="px-6 pb-6 sm:px-8 sm:pb-8">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                 <div className="relative z-10 -mt-12 inline-block self-start rounded-full bg-card p-1.5 shadow-float sm:-mt-16">
                   <Avatar
@@ -334,7 +334,7 @@ export default function Account() {
                     onClick={() => setTab('edit')}
                     aria-label="Change profile photo"
                     title="Edit profile & photo"
-                    className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full bg-brand-strong text-white shadow-md ring-2 ring-card transition-transform hover:scale-105"
+                    className="absolute bottom-1 right-1 flex h-11 w-11 items-center justify-center rounded-full bg-brand-strong text-white shadow-md ring-2 ring-card transition-transform hover:scale-105"
                   >
                     <Camera size={16} aria-hidden />
                   </button>
@@ -536,7 +536,7 @@ export default function Account() {
                 <section className="card space-y-3 p-6">
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="text-lg font-bold text-heading">About Me</h3>
-                    <button type="button" onClick={() => setTab('edit')} className="text-xs font-bold text-link hover:underline">
+                    <button type="button" onClick={() => setTab('edit')} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-link hover:underline">
                       Edit Bio
                     </button>
                   </div>
@@ -590,7 +590,7 @@ export default function Account() {
                         <button
                           type="button"
                           onClick={() => setTab('posts')}
-                          className="text-xs font-bold text-link hover:underline"
+                          className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-link hover:underline"
                         >
                           View All →
                         </button>
@@ -600,7 +600,7 @@ export default function Account() {
                           <li key={`ov-vp-${vp.id}`} className="flex items-start justify-between gap-3 rounded-xl bg-canvas p-3.5 text-sm">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-uat-blue/10 px-2.5 py-0.5 text-[11px] font-bold text-link">
+                                <span className="rounded-full bg-uat-blue/10 px-2.5 py-0.5 text-xs font-bold text-link">
                                   {vp.category_label}
                                 </span>
                                 <span className="text-xs text-fg-muted">{formatDate(vp.created_at)}</span>
@@ -658,7 +658,7 @@ export default function Account() {
                         <li key={vp.id} className="rounded-2xl border border-line bg-canvas p-4 text-sm">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded-full bg-uat-blue px-2.5 py-0.5 text-[11px] font-bold text-white">
+                              <span className="rounded-full bg-uat-blue px-2.5 py-0.5 text-xs font-bold text-white">
                                 {vp.category_label}
                               </span>
                               <span className="font-mono text-xs font-semibold text-fg-muted">{vp.tracking_id}</span>
@@ -681,7 +681,7 @@ export default function Account() {
 
                           {vp.public_response && (
                             <div className="mt-3 rounded-xl border border-brand-strong/30 bg-card p-3">
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-success">
+                              <p className="text-xs font-bold uppercase tracking-wider text-success">
                                 BASSA Response
                               </p>
                               <p className="mt-1 text-xs text-fg sm:text-sm">{vp.public_response}</p>
@@ -716,7 +716,7 @@ export default function Account() {
                         All Campus Blog articles and community posts published under your name.
                       </p>
                     </div>
-                    <Link to="/blog" className="text-xs font-bold text-link hover:underline">
+                    <Link to="/blog" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-link hover:underline">
                       Browse Campus Blog
                     </Link>
                   </div>
@@ -734,10 +734,10 @@ export default function Account() {
                           )}
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-heading">
+                              <span className="text-xs font-bold uppercase tracking-wider text-heading">
                                 {bp.category_name}
                               </span>
-                              <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-link ring-1 ring-line">
+                              <span className="rounded-full bg-card px-2 py-0.5 text-xs font-bold text-link ring-1 ring-line">
                                 {bp.status_label}
                               </span>
                             </div>
@@ -938,7 +938,7 @@ export default function Account() {
                 <section className="card space-y-3 p-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-heading">Electoral Nominations</h3>
-                    <Link to="/voting" className="text-xs font-bold text-link hover:underline">
+                    <Link to="/voting" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-link hover:underline">
                       Open Voting Portal
                     </Link>
                   </div>
@@ -965,7 +965,7 @@ export default function Account() {
                 <section className="card space-y-3 p-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-heading">My Apps &amp; Creative Submissions</h3>
-                    <Link to="/showcase" className="text-xs font-bold text-link hover:underline">
+                    <Link to="/showcase" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-link hover:underline">
                       Open Showcase
                     </Link>
                   </div>

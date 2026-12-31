@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ICON } from '../../lib/icons'
 import { useAuth } from '../../lib/useAuth'
+import { useDataSaver } from '../../lib/storage'
 import { FloatingElement } from '../ui/ScrollMotion'
 
 interface HeroSlide {
@@ -117,6 +118,10 @@ export default function HeroSection() {
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const [paused, setPaused] = useState(false)
+  // The clip is 4 MB, so skip the download when data or motion should be saved.
+  const [dataSaver] = useDataSaver()
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+  const showVideo = !dataSaver && !saveData && !prefersReduced
   const activeCtas = me?.authenticated ? ctaLinks : guestCtaLinks
 
   useEffect(() => {
@@ -142,7 +147,7 @@ export default function HeroSection() {
       className="relative flex min-h-[calc(100svh-6.5rem)] w-full items-center overflow-hidden rounded-[28px] border border-line bg-brand-strong shadow-card sm:min-h-[calc(100svh-7.5rem)] sm:rounded-[36px]"
     >
       {/* Background video */}
-      <video
+      {showVideo && <video
         className="decorative-img absolute inset-0 h-full w-full object-cover"
         src="/videos/bassa-hero.mp4"
         autoPlay
@@ -151,14 +156,14 @@ export default function HeroSection() {
         playsInline
         disablePictureInPicture
         aria-hidden="true"
-      />
+      />}
 
       {/* Dark diagonal overlay + right-side legibility vignette */}
       <div className="hero-overlay absolute inset-0 z-[1]" />
       <div className="hero-vignette absolute inset-0 z-[1]" />
 
       {/* Content: two-column on md+, stacked on mobile */}
-      <div className="relative z-[2] mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-6 py-24 md:flex-row md:items-center md:justify-between md:gap-16 lg:px-12">
+      <div className="relative z-[2] mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-5 py-16 sm:px-6 sm:py-20 md:flex-row md:items-center md:justify-between md:gap-16 lg:px-12">
         {/* LEFT — BASSA branding + sliding text carousel */}
         <div className="flex flex-col items-start gap-5 text-white md:w-[48%]">
           <div className="flex items-center gap-4">
@@ -190,11 +195,11 @@ export default function HeroSection() {
                 transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
                 className="flex flex-col items-start gap-3"
               >
-                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white/90 backdrop-blur-sm">
+                <span className="glass-clear rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">
                   {activeSlide.eyebrow}
                 </span>
 
-                <h1 className="text-[2rem] font-bold leading-[1.15] text-balance text-shadow-hero sm:text-[2.6rem]">
+                <h1 className="text-[clamp(1.75rem,1.1rem+2.6vw,3.25rem)] font-bold leading-[1.15] text-balance text-shadow-hero">
                   {activeSlide.headingLine1}
                   <br />
                   {activeSlide.headingLine2}
@@ -217,7 +222,7 @@ export default function HeroSection() {
               type="button"
               onClick={() => goTo(index - 1)}
               aria-label="Previous highlight"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              className="flex h-11 w-11 items-center justify-center glass-clear rounded-full text-white transition-transform active:scale-95"
             >
               <ChevronLeft size={ICON.md} aria-hidden />
             </button>
@@ -246,7 +251,7 @@ export default function HeroSection() {
               type="button"
               onClick={() => goTo(index + 1)}
               aria-label="Next highlight"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              className="flex h-11 w-11 items-center justify-center glass-clear rounded-full text-white transition-transform active:scale-95"
             >
               <ChevronRight size={ICON.md} aria-hidden />
             </button>
@@ -256,7 +261,7 @@ export default function HeroSection() {
               onClick={() => setPaused((p) => !p)}
               aria-label={paused ? 'Play text carousel' : 'Pause text carousel'}
               aria-pressed={paused}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              className="flex h-11 w-11 items-center justify-center glass-clear rounded-full text-white transition-transform active:scale-95"
             >
               {paused ? <Play size={ICON.sm} aria-hidden /> : <Pause size={ICON.sm} aria-hidden />}
             </button>
@@ -271,11 +276,11 @@ export default function HeroSection() {
               <Link
                 key={to}
                 to={to}
-                className="btn-maroon flex items-center justify-between gap-4 rounded-2xl px-6 py-4 text-left text-base shadow-cta sm:text-lg"
+                className="btn-maroon flex items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left sm:px-6 text-base shadow-cta sm:text-lg"
               >
-                <span className="flex flex-col">
+                <span className="flex min-w-0 flex-col">
                   <span className="font-bold">{label}</span>
-                  <span className="text-sm font-normal text-white/80">{description}</span>
+                  <span className="text-sm font-normal text-white/90">{description}</span>
                 </span>
                 <Icon size={ICON.lg} aria-hidden className="shrink-0 opacity-85" />
               </Link>
@@ -283,11 +288,11 @@ export default function HeroSection() {
               <Link
                 key={to}
                 to={to}
-                className="group flex items-center justify-between gap-4 rounded-2xl border border-white/35 bg-white/12 px-6 py-3.5 text-white backdrop-blur-md transition-[transform,background-color,border-color] duration-200 hover:scale-[1.02] hover:border-white/65 hover:bg-white/22"
+                className="group flex items-center justify-between gap-4 glass-clear rounded-2xl px-5 py-3.5 text-white transition-transform duration-200 hover:scale-[1.02] active:scale-[0.99] sm:px-6"
               >
-                <span className="flex flex-col">
+                <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">{label}</span>
-                  <span className="text-sm text-white/80">{description}</span>
+                  <span className="text-sm text-white/90">{description}</span>
                 </span>
                 <Icon
                   size={ICON.md}
@@ -302,7 +307,7 @@ export default function HeroSection() {
       </div>
 
       {/* Scroll hint */}
-      <div className="absolute bottom-5 left-1/2 z-[2] -translate-x-1/2 animate-bounce">
+      <div aria-hidden className="absolute bottom-4 left-1/2 z-[2] hidden -translate-x-1/2 animate-bounce sm:block">
         <div className="h-8 w-5 rounded-full border-2 border-white/50 p-1">
           <div className="mx-auto h-2 w-1 rounded-full bg-white/70" />
         </div>

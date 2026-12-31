@@ -15,7 +15,7 @@ export default function PublicationToast({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed left-3 right-3 top-20 z-[1500] mx-auto max-w-md animate-slide-up transition-[left] duration-200 sm:bottom-6 sm:left-6 sm:right-auto sm:top-auto ${desktopLeftClass}`}
+      className={`fixed left-3 right-3 top-20 z-[1500] mx-auto max-w-md animate-slide-up transition-[left] duration-200 md:bottom-24 md:right-auto md:top-auto ${desktopLeftClass}`}
     >
       <div className="card flex items-start gap-3 border-2 border-brand-strong p-3.5 shadow-float">
         {liveToast.image_url ? (
@@ -39,7 +39,7 @@ export default function PublicationToast({
           onClick={() => openPublication(liveToast)}
           className="min-w-0 flex-1 text-left"
         >
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-success">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-success">
             <BellRing size={12} aria-hidden />
             New Public Information
           </span>

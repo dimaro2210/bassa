@@ -499,7 +499,7 @@ export default function Login() {
                       setError(null)
                       setInfoMsg(null)
                     }}
-                    className="text-xs font-semibold text-link hover:underline"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-link hover:underline"
                   >
                     Forgot password?
                   </button>

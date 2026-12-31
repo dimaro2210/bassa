@@ -11,11 +11,14 @@ import { WhatsAppIcon } from '../ui/SocialIcons'
  */
 export default function FloatingWhatsAppButton({
   desktopLeftClass = 'md:left-6',
+  hidden: hideOnScroll = false,
 }: {
   desktopLeftClass?: string
+  hidden?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const hidden = hideOnScroll && !open
 
   useEffect(() => {
     if (!open) return
@@ -43,12 +46,12 @@ export default function FloatingWhatsAppButton({
     : FACULTY_SOCIAL.whatsappChannelUrl
 
   return (
-    <div ref={containerRef} data-tour="whatsapp-support" className={`fixed bottom-20 left-4 z-[950] transition-[left] duration-200 md:bottom-6 ${desktopLeftClass}`}>
+    <div ref={containerRef} data-tour="whatsapp-support" inert={hidden} className={`fixed bottom-24 left-4 z-[850] md:bottom-6 transition-[opacity,transform,left] duration-300 ${hidden ? 'pointer-events-none translate-y-6 opacity-0' : ''} ${desktopLeftClass}`}>
       {open && (
         <div
           role="dialog"
           aria-label="WhatsApp Faculty Support Options"
-          className="mb-3 w-72 rounded-2xl border border-line bg-card p-3 text-fg shadow-float sm:w-80"
+          className="mb-3 w-[min(20rem,calc(100vw-2rem))] animate-fade-in rounded-2xl border border-line bg-card p-3 text-fg shadow-float"
         >
           <div className="mb-2 flex items-center justify-between px-1">
             <p className="text-xs font-bold uppercase tracking-wider text-heading">
@@ -58,7 +61,7 @@ export default function FloatingWhatsAppButton({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close WhatsApp support menu"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-line/50 hover:text-fg"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:bg-line/50 hover:text-fg"
             >
               <X size={15} aria-hidden />
             </button>
@@ -116,16 +119,16 @@ export default function FloatingWhatsAppButton({
         aria-expanded={open}
         aria-label="Open WhatsApp Faculty Group and Welfare Support"
         title="WhatsApp Support & Group"
-        className="group flex items-center gap-2.5 rounded-full bg-card/95 p-1.5 pr-4 shadow-float ring-1 ring-line backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:ring-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="group flex items-center gap-2.5 glass rounded-full p-1 transition-transform duration-200 hover:-translate-y-0.5 active:scale-95 xl:p-1.5 xl:pr-4"
       >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-strong text-white shadow-sm sm:h-14 sm:w-14">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-strong text-white md:h-12 md:w-12">
           <WhatsAppIcon size={24} />
         </span>
-        <span className="hidden text-left sm:block">
+        <span className="hidden text-left xl:block">
           <span className="block text-xs font-extrabold tracking-tight text-heading">
             WhatsApp Support
           </span>
-          <span className="block text-[11px] font-medium text-fg-muted">
+          <span className="block text-xs font-medium text-fg-muted">
             Group &amp; Welfare Help
           </span>
         </span>

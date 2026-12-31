@@ -9,7 +9,7 @@ interface BottomTabBarProps {
 }
 
 const tabClass =
-  'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.75rem] font-semibold transition-colors duration-150 active:opacity-70'
+  'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-[color,transform] duration-200 active:scale-95'
 
 /**
  * Phone-only tab bar: Home, Guides, Voice, Leaders, More (blueprint
@@ -23,11 +23,11 @@ export default function BottomTabBar({ onOpenMenu }: BottomTabBarProps) {
     <nav
       data-tour="mobile-nav-bar"
       aria-label="Sections"
-      className="bar-surface fixed inset-x-0 bottom-0 z-[900] border-t border-line pb-[env(safe-area-inset-bottom)] shadow-bar-up md:hidden"
+      className="glass fixed inset-x-3 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-[900] mx-auto max-w-md rounded-[28px] md:hidden"
     >
       <ul className="flex">
         {items.map((item) => (
-          <li key={item.to} className="flex flex-1">
+          <li key={item.to} className="flex min-w-0 flex-1">
             <NavLink
               to={item.to}
               end={item.to === '/'}
@@ -49,7 +49,7 @@ export default function BottomTabBar({ onOpenMenu }: BottomTabBarProps) {
             </NavLink>
           </li>
         ))}
-        <li className="flex flex-1">
+        <li className="flex min-w-0 flex-1">
           <button
             type="button"
             onClick={onOpenMenu}

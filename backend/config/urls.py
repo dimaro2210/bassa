@@ -77,8 +77,8 @@ def serve_media(request, path):
         response["Content-Type"] = "application/octet-stream"
         response["Content-Disposition"] = f'attachment; filename="{Path(clean_path).name}"'
     response["X-Content-Type-Options"] = "nosniff"
-    if is_private:
-        response["Cache-Control"] = "private, no-store"
+    # Uploads get a new name when replaced, so public ones can be kept for a while.
+    response["Cache-Control"] = "private, no-store" if is_private else "public, max-age=86400"
     return response
 
 
@@ -86,7 +86,10 @@ def spa_index(_request, *_args, **_kwargs):
     index_file = Path(settings.FRONTEND_DIST_DIR) / "index.html"
     if not index_file.exists():
         raise Http404("Frontend build not found.")
-    return FileResponse(open(index_file, "rb"), content_type="text/html")
+    response = FileResponse(open(index_file, "rb"), content_type="text/html")
+    # Always check for a new version: this file names the current page scripts.
+    response["Cache-Control"] = "no-cache"
+    return response
 
 
 urlpatterns = [
@@ -109,4 +112,4 @@ urlpatterns = [
 ]
 
 if Path(settings.FRONTEND_DIST_DIR).exists():
-    urlpatterns.append(re_path(r"^(?!api/|admin/|media/|static/).*$", spa_index))
+    urlpatterns.append(re_path(r"^(?!api/|admin/|media/|static/|assets/).*$", spa_index))

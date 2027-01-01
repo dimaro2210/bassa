@@ -28,7 +28,7 @@ export default function StaffProfile() {
 
       <div className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
         <div className="mb-8 flex flex-wrap gap-3">
-          <Link to="/leadership/staff" className="btn-outline">
+          <Link to="/leadership/staff" className="max-md:hidden btn-outline">
             <ArrowLeft size={ICON.md} aria-hidden /> Staff Directory
           </Link>
           {data && <ShareButton title={`${data.display_name} | Bassa`} />}

@@ -100,6 +100,9 @@ function Offer({ invitation, onClosed }: { invitation: AdminInvitation; onClosed
               window.location.assign(adminUrl)
             }}
           />
+          <button type="button" onClick={() => setStep('offer')} className="min-h-11 w-full rounded-full font-semibold text-fg-muted hover:bg-fg/5 hover:text-fg">
+            Cancel
+          </button>
         </div>
       )}
     </section>

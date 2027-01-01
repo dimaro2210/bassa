@@ -209,7 +209,7 @@ function CreateSuperAdmin({
   }
 
   return (
-    <Sheet title="Create Super admin login" onClose={onClose}>
+    <Sheet cancel title="Create Super admin login" onClose={onClose}>
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           <label className="block">

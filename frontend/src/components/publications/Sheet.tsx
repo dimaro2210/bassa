@@ -15,12 +15,15 @@ export default function Sheet({
   children,
   className = '',
   side = false,
+  cancel = false,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   className?: string
   side?: boolean
+  /** For something being filled in: says Cancel, instead of a cross. */
+  cancel?: boolean
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   useDialog(panelRef, onClose)
@@ -44,12 +47,21 @@ export default function Sheet({
         } ${className}`}
       >
         <div className="flex items-center justify-between border-b border-line py-1.5 pl-4 pr-1.5">
-          <h2 className="text-base font-bold text-heading">{title}</h2>
+          {cancel && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="-ml-3 min-h-11 shrink-0 rounded-full px-3 font-semibold text-fg-muted hover:bg-fg/5 hover:text-fg"
+            >
+              Cancel
+            </button>
+          )}
+          <h2 className={`min-w-0 text-base font-bold text-heading ${cancel ? 'flex-1 truncate px-2 text-center' : ''}`}>{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-fg hover:bg-fg/5"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-fg/5"
           >
             <X size={ICON.md} aria-hidden />
           </button>

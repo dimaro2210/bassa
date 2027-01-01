@@ -29,7 +29,7 @@ export default function OfficeHistory() {
 
       <div className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
         <div className="mb-10 flex flex-wrap gap-3">
-          <Link to="/leadership/students" className="btn-outline">
+          <Link to="/leadership/students" className="max-md:hidden btn-outline">
             <ArrowLeft size={ICON.md} aria-hidden /> All Leaders
           </Link>
           {data && <ShareButton title={`${data.name} | Bassa`} />}

@@ -126,7 +126,7 @@ function Decide({ report, action, onClose, onDone }: { report: ReportRow; action
   const [problem, setProblem] = useState<string | null>(null)
   const suspend = action === 'suspend'
   return (
-    <Sheet title={`${suspend ? 'Suspend' : 'Warn'} ${report.person}`} onClose={onClose}>
+    <Sheet cancel title={`${suspend ? 'Suspend' : 'Warn'} ${report.person}`} onClose={onClose}>
       <form
         onSubmit={async (event) => {
           event.preventDefault()

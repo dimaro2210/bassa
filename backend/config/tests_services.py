@@ -26,10 +26,10 @@ class CloudinaryStorageTests(SimpleTestCase):
         storage = CloudinaryStorage()
         self.assertEqual(
             storage.url("publications/images/2027/01/a b.jpg"),
-            "https://res.cloudinary.com/bassa-test/image/upload/c_limit,f_auto,q_auto,w_1600/bassa/publications/images/2027/01/a%20b",
+            "https://res.cloudinary.com/bassa-test/image/upload/c_limit,f_auto,q_auto,w_1600/v2/bassa/publications/images/2027/01/a%20b",
         )
         self.assertIn("w_400/", storage.url("profiles/avatars/me.png"))
-        self.assertEqual(storage.url("v/a.mp4"), "https://res.cloudinary.com/bassa-test/video/upload/bassa/v/a.mp4")
+        self.assertEqual(storage.url("v/a.mp4"), "https://res.cloudinary.com/bassa-test/video/upload/v2/bassa/v/a.mp4")
 
     def test_documents_and_private_files_have_no_cloudinary_address(self):
         self.assertEqual(CloudinaryStorage().url("constitution/c.pdf"), "/media/constitution/c.pdf")

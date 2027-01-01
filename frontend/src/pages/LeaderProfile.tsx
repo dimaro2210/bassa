@@ -34,7 +34,7 @@ export default function LeaderProfile() {
 
       <div className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
         <div className="mb-8 flex flex-wrap gap-3">
-          <Link to="/executives" className="btn-outline">
+          <Link to="/executives" className="max-md:hidden btn-outline">
             <ArrowLeft size={ICON.md} aria-hidden /> Meet the Executives
           </Link>
           {data && <ShareButton title={`${data.full_name} | Bassa`} />}

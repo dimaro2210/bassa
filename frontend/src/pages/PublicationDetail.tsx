@@ -45,7 +45,7 @@ export default function PublicationDetail() {
       <div className="mx-auto max-w-[1100px] px-4 pb-10 pt-2 sm:px-6 sm:pt-6">
         <Link
           to="/publications"
-          className="mb-4 inline-flex min-h-11 items-center gap-2 font-semibold text-link hover:text-link-hover"
+          className="max-md:hidden mb-4 inline-flex min-h-11 items-center gap-2 font-semibold text-link hover:text-link-hover"
         >
           <ArrowLeft size={ICON.md} aria-hidden /> All posts
         </Link>

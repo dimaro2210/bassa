@@ -147,5 +147,8 @@ class ConstitutionSerializer(serializers.ModelSerializer):
     def get_file_url(self, obj):
         if not obj.file:
             return None
+        # The PDF that comes with the site is part of the site, so no disk or upload can lose it.
+        ours = obj.file.name.startswith("constitution/BASSA_Constitution")
+        link = "/docs/BASSA_Constitution.pdf" if ours else obj.file.url
         request = self.context.get("request")
-        return request.build_absolute_uri(obj.file.url) if request else obj.file.url
+        return request.build_absolute_uri(link) if request else link

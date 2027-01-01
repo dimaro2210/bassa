@@ -145,7 +145,7 @@ export default function Guide() {
 
       <div className="mx-auto max-w-3xl space-y-8 px-4 py-10 sm:py-14">
         <div className="flex flex-wrap gap-3">
-          <Link to="/tutorials" className="btn-outline">
+          <Link to="/tutorials" className="max-md:hidden btn-outline">
             <ArrowLeft size={ICON.md} aria-hidden /> All Guides
           </Link>
           {data && <ShareButton title={`${data.title} | Bassa`} />}

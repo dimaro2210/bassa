@@ -8,6 +8,7 @@ import Logo from '../brand/Logo'
 import { useAppTour } from '../ui/AppTour'
 import { WhatsAppIcon } from '../ui/SocialIcons'
 import NotificationBell from './NotificationBell'
+import BackButton from './BackButton'
 import WhatsAppSupport from './WhatsAppSupport'
 import { primaryNav, publicNav } from './navigation'
 
@@ -50,7 +51,10 @@ export default function Header({ onOpenMenu }: HeaderProps) {
           scrolled ? 'sm:h-14' : 'sm:h-16'
         }`}
       >
-        <Logo markOnly={me?.authenticated} />
+        <div className="flex min-w-0 items-center">
+          <BackButton />
+          <Logo markOnly={me?.authenticated} />
+        </div>
 
         <nav aria-label="Main" className="hidden xl:block">
           <ul className="flex items-center gap-4 text-sm 2xl:gap-7 2xl:text-base">

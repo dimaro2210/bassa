@@ -204,7 +204,7 @@ function Refuse({ member, onClose, onDone }: { member: MemberRow; onClose: () =>
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   return (
-    <Sheet title={`Refuse ${member.name}`} onClose={onClose}>
+    <Sheet cancel title={`Refuse ${member.name}`} onClose={onClose}>
       <form
         onSubmit={async (event) => {
           event.preventDefault()

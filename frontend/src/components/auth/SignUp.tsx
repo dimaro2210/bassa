@@ -15,6 +15,8 @@ import type { MembershipDetails } from './MembershipForm'
 type Step = 'email' | 'code' | 'password' | 'member' | 'matric' | 'exists'
 
 const ORDER: Step[] = ['email', 'code', 'password', 'member']
+/** Back from each step. A confirmed email stays confirmed for half an hour. */
+const BEFORE: Record<Step, Step> = { email: 'email', code: 'email', password: 'email', member: 'password', matric: 'member', exists: 'email' }
 const TITLES: Record<Step, string> = {
   email: 'What is your email?',
   code: 'Check your email',
@@ -98,10 +100,10 @@ export default function SignUp({ onDone, onLogin }: { onDone: () => void; onLogi
     <div className="card p-6 sm:p-8">
       {step !== 'exists' && (
         <div className="mb-6 flex items-center gap-3">
-          {(step === 'code' || step === 'matric') && (
+          {step !== 'email' && (
             <button
               type="button"
-              onClick={() => go(step === 'code' ? 'email' : 'member')}
+              onClick={() => go(BEFORE[step])}
               aria-label="Back"
               className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-fg/5"
             >

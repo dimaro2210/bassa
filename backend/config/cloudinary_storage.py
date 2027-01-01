@@ -100,6 +100,9 @@ class CloudinaryStorage(Storage):
             return f"{settings.MEDIA_URL}{quote(str(name))}"
         path = quote(self._address(name)["public_id"])
         base = f"https://res.cloudinary.com/{self.cloud}/{kind}/upload"
+        # Cloudinary remembers a "not found" for weeks. Raise this number to give every
+        # picture an address it has not been asked for before.
+        path = f"v2/{path}"
         if kind == "video":
             return f"{base}/{path}{PurePosixPath(name).suffix.lower()}"
         # The best format and quality for each phone. The page asks for a smaller

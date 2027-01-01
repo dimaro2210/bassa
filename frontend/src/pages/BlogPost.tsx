@@ -31,7 +31,7 @@ export default function BlogPost() {
 
       <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <div className="mb-8 flex flex-wrap gap-3">
-          <Link to="/blog" className="btn-outline">
+          <Link to="/blog" className="max-md:hidden btn-outline">
             <ArrowLeft size={ICON.md} aria-hidden /> All Posts
           </Link>
           {data && <ShareButton title={`${data.title} | Bassa`} />}

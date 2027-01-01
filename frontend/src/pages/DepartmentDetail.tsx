@@ -27,7 +27,7 @@ export default function DepartmentDetail() {
 
       <div className="mx-auto max-w-[1100px] px-4 py-12 sm:py-16">
         <div className="mb-8 flex flex-wrap gap-3">
-          <Link to="/departments" className="btn-outline">
+          <Link to="/departments" className="max-md:hidden btn-outline">
             <ArrowLeft size={ICON.md} aria-hidden /> All Departments
           </Link>
           {data && <ShareButton title={`${data.name} | Bassa`} />}

@@ -34,7 +34,7 @@ export default function ReportSheet({
   const [sent, setSent] = useState(false)
 
   return (
-    <Sheet title={sent ? 'Report sent' : 'Report account'} onClose={onClose}>
+    <Sheet cancel={!sent} title={sent ? 'Report sent' : 'Report account'} onClose={onClose}>
       {sent ? (
         <div className="space-y-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <p role="status" className="text-fg">

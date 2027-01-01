@@ -1,7 +1,7 @@
-import { Activity, ArrowLeft, ChevronRight, CircleUser, IdCard, KeyRound, LifeBuoy, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
+import { Activity, ChevronRight, CircleUser, IdCard, KeyRound, LifeBuoy, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import EditProfile from '../components/settings/EditProfile'
 import { MyActivity, MyVoice } from '../components/settings/History'
 import Password from '../components/settings/Password'
@@ -92,11 +92,6 @@ export default function Settings() {
         )}
         {section && (
           <section aria-labelledby="settings-section">
-            {!wide && (
-              <Link to="/settings" className="mb-2 inline-flex min-h-11 items-center gap-2 font-semibold text-link">
-                <ArrowLeft size={ICON.md} aria-hidden /> Settings
-              </Link>
-            )}
             <div className="rounded-card bg-card p-5 shadow-card sm:p-8">
               <h2 id="settings-section" className="mb-5 text-2xl font-bold text-heading">
                 {section.label}

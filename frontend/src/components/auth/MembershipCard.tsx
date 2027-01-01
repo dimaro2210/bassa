@@ -48,6 +48,9 @@ export default function MembershipCard({ membership }: { membership: Membership 
               await refreshMe()
             }}
           />
+          <button type="button" onClick={() => setAsking(false)} className="mt-2 min-h-11 w-full rounded-full font-semibold text-fg-muted hover:bg-fg/5 hover:text-fg">
+            Cancel
+          </button>
         </div>
       ) : (
         <button type="button" onClick={() => setAsking(true)} className="btn-outline mt-3">

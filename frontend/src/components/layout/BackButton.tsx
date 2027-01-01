@@ -11,18 +11,17 @@ function parentOf(path: string): string {
   return path.slice(0, path.lastIndexOf('/')) || '/'
 }
 
-/** Pages in the bottom bar have no Back: they are where you start. */
-export function useHasBack(): boolean {
+/**
+ * The phone's back arrow, just under the header. Pages in the bottom bar have
+ * none: they are where you start. On a profile it lies on the cover picture.
+ */
+export default function BackButton() {
   const { pathname, search } = useLocation()
+  const navigate = useNavigate()
   const { me } = useAuth()
   const tabs = me?.authenticated ? tabNav : publicTabNav
-  return !tabs.some((tab) => tab.to === pathname) || /[?&](tag|by)=/.test(search)
-}
-
-/** The phone's back arrow. */
-export default function BackButton() {
-  const { pathname } = useLocation()
-  const navigate = useNavigate()
+  if (tabs.some((tab) => tab.to === pathname) && !/[?&](tag|by)=/.test(search)) return null
+  const onPicture = pathname.startsWith('/people/')
 
   function back() {
     const before = (window.history.state as { idx?: number } | null)?.idx ?? 0
@@ -35,7 +34,9 @@ export default function BackButton() {
       type="button"
       onClick={back}
       aria-label="Back"
-      className="-ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-fg/5 active:bg-fg/10 md:hidden"
+      className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors md:hidden ${
+        onPicture ? 'absolute left-3 top-20 z-10 bg-black/50 text-white active:bg-black/70' : 'ml-2 text-fg hover:bg-fg/5 active:bg-fg/10'
+      }`}
     >
       <ArrowLeft size={ICON.lg} aria-hidden />
     </button>

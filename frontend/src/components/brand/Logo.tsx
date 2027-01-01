@@ -5,8 +5,6 @@ interface LogoProps {
   compact?: boolean
   /** Only the logo picture, for the signed-in phone header. */
   markOnly?: boolean
-  /** The same, but only on phones. */
-  markOnPhones?: boolean
 }
 
 /**
@@ -14,7 +12,7 @@ interface LogoProps {
  * a bold green wordmark and a red subtitle line. On dark backgrounds
  * (footer) the text turns white.
  */
-export default function Logo({ variant = 'light', compact = false, markOnly = false, markOnPhones = false }: LogoProps) {
+export default function Logo({ variant = 'light', compact = false, markOnly = false }: LogoProps) {
   const dark = variant === 'dark'
   return (
     <Link to="/" className="flex min-h-11 min-w-0 items-center gap-2.5" aria-label="Bassa home">
@@ -26,7 +24,7 @@ export default function Logo({ variant = 'light', compact = false, markOnly = fa
         className="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12"
       />
       {!markOnly && (
-        <span className={`flex flex-col leading-none ${markOnPhones ? 'max-md:hidden' : ''}`}>
+        <span className="flex flex-col leading-none">
           <span className={`text-2xl font-extrabold tracking-wide ${dark ? 'text-white' : 'text-wordmark'}`}>
             BASSA
           </span>

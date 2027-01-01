@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useDataSaver, useStoredState } from '../../lib/storage'
 import { useMediaQuery, usePageScroll } from '../../lib/usePageScroll'
 import { useAuth } from '../../lib/useAuth'
+import BackButton from './BackButton'
 import BottomTabBar from './BottomTabBar'
 import DesktopSidebar from './DesktopSidebar'
 import Footer from './Footer'
@@ -80,10 +81,11 @@ export default function Layout() {
       <div className={`transition-[padding-left] duration-300 ease-glide ${desktopOffsetClass}`}>
         <main
           id="main"
-          className={`min-h-[70vh] pt-20 sm:pt-24 ${
+          className={`relative min-h-[70vh] pt-20 sm:pt-24 ${
             hasDesktopSidebar ? 'md:pt-0' : ''
           } ${showFooter ? '' : 'pb-28 md:pb-10'}`}
         >
+          <BackButton />
           <Suspense
             fallback={
               <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-8">

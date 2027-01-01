@@ -50,7 +50,7 @@ RECORDS = {
     ),
     "departments": Records(
         "Departments", "Department", Department,
-        ("name", "short_description", "overview", "contact_email", "contact_phone", "office_location", "display_order"),
+        ("name", "short_description", "overview", "contact_email", "contact_phone", "office_location", "matric_code", "display_order"),
         ("name",), "office_location",
     ),
     "programmes": Records(

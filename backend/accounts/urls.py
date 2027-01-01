@@ -1,11 +1,14 @@
 from django.urls import path
 
-from . import follows, invitations, views
+from . import follows, invitations, signup, views
 
 urlpatterns = [
     path("me/", views.me, name="auth-me"),
     path("login/", views.login_view, name="auth-login"),
-    path("register-student/", views.register_student_view, name="auth-register-student"),
+    path("signup/start/", signup.start, name="auth-signup-start"),
+    path("signup/verify/", signup.verify, name="auth-signup-verify"),
+    path("signup/finish/", signup.finish, name="auth-signup-finish"),
+    path("membership/", signup.ask_membership, name="auth-membership"),
     path("verify-email/", views.verify_email_view, name="auth-verify-email"),
     path("resend-verification/", views.resend_verification_view, name="auth-resend-verification"),
     path("forgot-password/", views.forgot_password_view, name="auth-forgot-password"),

@@ -8,6 +8,7 @@ from . import (
     views_dashboards,
     views_electoral,
     views_invitations,
+    views_members,
     views_records,
     views_software,
     views_students,
@@ -55,6 +56,9 @@ urlpatterns = [
     path("electoral/elections/<int:pk>/", views_electoral.electoral_election_detail, name="control-electoral-detail"),
     path("electoral/positions/", views_electoral.electoral_create_position, name="control-electoral-position"),
     path("electoral/applications/<int:pk>/", views_electoral.electoral_application_detail, name="control-electoral-app"),
+    path("members/", views_members.members, name="control-members"),
+    path("members/approve-listed/", views_members.approve_everyone_listed, name="control-members-listed"),
+    path("members/<int:pk>/", views_members.decide_member, name="control-member-decide"),
     path("electoral/student-list/", views_electoral.electoral_student_list, name="control-electoral-student-list"),
     # Software Admin Exclusive
     path("software/publications/", views_software.software_publications, name="control-software-publications"),

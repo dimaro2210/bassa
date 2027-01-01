@@ -1,15 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Me } from './types'
 
-export interface StudentRegistrationPayload {
-  full_name: string
-  matric_number: string
-  email: string
-  department: string
-  level: string
-  password: string
-}
-
 export interface AdminSetupPayload {
   username?: string
   full_name?: string
@@ -19,7 +10,6 @@ export interface AdminSetupPayload {
 export interface AuthState {
   me: Me | null // null while the first check is loading
   login: (identifier: string, password: string) => Promise<Me | null>
-  registerStudent: (payload: StudentRegistrationPayload) => Promise<Me | null>
   verifyEmail: (code: string) => Promise<Me | null>
   resendVerification: () => Promise<string>
   forgotPassword: (identifier: string) => Promise<string>

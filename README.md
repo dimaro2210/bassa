@@ -345,6 +345,23 @@ otherwise each server process counts failed logins separately.
 - `python manage.py check_services` tests both. The production start-up runs it
   and writes the result in the log.
 
+## Sign-up and membership
+
+- Sign-up (`accounts/signup.py`): email, 6-digit code, name and password, then
+  "Are you a BASSA member?". No account exists until the last step, so **email
+  must work on the host**. Whether an address has an account is told only after
+  the right code.
+- Matric numbers look like `UAT26/03/04/0001`: year of entry, faculty, the
+  department's code, the student's number (`accounts/matric.py`). Department codes
+  are in Records > Departments.
+- The right shape proves nothing. `Membership` is `VERIFIED_BASSA_MEMBER` at once
+  only when the official student list has the number with the same confirmed
+  email. Otherwise it is `PENDING_REVIEW` until a Super admin or Electoral admin
+  decides in Electoral > Members. Refusing frees the number for its real owner.
+- `is_member(user)` is the check to use. Membership gives no admin power.
+- New tables: `accounts_membership`, `accounts_emailcode`, `accounts_notice`. The
+  database also refuses two accounts with one email.
+
 ## Student Voice
 
 - Tracking IDs look like `BASSA-7K3M-9QX2`. They are random (never

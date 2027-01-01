@@ -14,6 +14,7 @@ from audit.models import AuditLog
 from leadership.models import Alumnus, Leader, Office, Tenure
 
 from .models import AdminAccountMeta
+from .testing import member_client
 
 # The only addresses a visitor may use. Think before adding one.
 PUBLIC = {
@@ -25,7 +26,7 @@ PUBLIC = {
     "publications/", "publications/notifications/", "publications/posts/<slug:slug>/",
     "publications/posts/<slug:slug>/comments/", "publications/tags/",
     "elections/paystack/webhook/",  # checked by Paystack's signature instead
-    "auth/me/", "auth/login/", "auth/register-student/", "auth/forgot-password/", "auth/reset-password/",
+    "auth/me/", "auth/login/", "auth/signup/start/", "auth/signup/verify/", "auth/signup/finish/", "auth/forgot-password/", "auth/reset-password/",
     # Live updates carry public counts, plus the signed-in person's own.
     "publications/stream/", "realtime/stream/",
 }
@@ -86,9 +87,10 @@ class LeakTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("Ada Obi", page.content.decode())
         self.assertNotIn("80111", page.content.decode())
-        member = APIClient()
-        member.force_login(self.user)
-        self.assertIn("80111", member.get("/api/leadership/current/").content.decode())
+        unchecked = APIClient()
+        unchecked.force_login(self.user)
+        self.assertNotIn("80111", unchecked.get("/api/leadership/current/").content.decode())
+        self.assertIn("80111", member_client().get("/api/leadership/current/").content.decode())
 
     def test_a_temporary_password_opens_nothing_until_it_is_changed(self):
         self.user.groups.add(Group.objects.get_or_create(name="Super admin")[0])
@@ -120,7 +122,6 @@ class LeakTests(TestCase):
 
         from .handles import ensure_handle
         from .models import StudentProfile, UserProfile
-        from .testing import member_client
 
         self.user.first_name = "Ada"
         self.user.save()

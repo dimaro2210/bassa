@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from .access import SignedIn
-from .models import Follow, ProfileView, UserProfile
+from .models import Follow, Notice, ProfileView, UserProfile
 
 PEOPLE_LIMIT = 200
 # Opening the same profile again within a day is the same visit.
@@ -133,6 +133,7 @@ def unread_people(user) -> int:
         _new_followers(user).filter(is_read=False).count()
         + int(visits)
         + open_invitations(user).filter(is_read=False).count()
+        + Notice.objects.filter(user=user, is_read=False).count()
     )
 
 
@@ -141,10 +142,13 @@ def unread_people(user) -> int:
 def notices(request):
     """Admin invitations, who followed me, and how many people opened my profile this week. POST marks them as read."""
     from .invitations import describe, open_invitations
+    from .notices import SHOWN
+    from .notices import describe as notices_text
 
     user = request.user
     if request.method == "POST":
         open_invitations(user).update(is_read=True)
+        Notice.objects.filter(user=user, is_read=False).update(is_read=True)
         Follow.objects.filter(followed=user, is_read=False).update(is_read=True)
         ProfileView.objects.filter(person=user, is_read=False).update(is_read=True)
     visits = _recent_visits(user)
@@ -153,6 +157,7 @@ def notices(request):
     return Response(
         {
             "unread": unread_people(user),
+            "notices": [notices_text(n) for n in Notice.objects.filter(user=user)[:SHOWN]],
             "invitations": [describe(i) for i in open_invitations(user).select_related("invited_by")],
             "visits": latest
             and {

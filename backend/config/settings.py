@@ -299,6 +299,7 @@ REST_FRAMEWORK = {
         "anon": "120/minute",
         # Blueprint A1: 5 login attempts per minute per IP address.
         "login": "5/minute",
+        "signup": "30/minute",
         # Student Voice: new submissions per IP address.
         "feedback_submit": "5/hour",
         "guide_vote": "30/hour",

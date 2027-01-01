@@ -18,6 +18,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from accounts.matric import fill_department_codes
 from accounts.demo import DEMO_USERNAMES, demo_accounts, real_super_admin_exists
 from elections.models import CandidateApplication, Election
 from faculty.management.commands.seed import DEPARTMENTS as SEEDED_DEPARTMENTS
@@ -508,6 +509,7 @@ class Command(BaseCommand):
         chem = Department.objects.filter(slug="chemistry").first()
         if chem and Department.objects.filter(slug="industrial-chemistry").exists():
             chem.programmes.filter(name="Industrial Chemistry").delete()
+        fill_department_codes(Department)
 
     @transaction.atomic
     def _sync_executives(self):

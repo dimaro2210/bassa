@@ -23,6 +23,7 @@ KINDS = {
     "verify_email": ("Confirm your email for BASSA", "Your 6-digit code is inside."),
     "reset_password": ("Your BASSA password reset code", "Use it to choose a new password."),
     "welcome": ("Welcome to BASSA, {name}", "Your account is ready."),
+    "membership": ("About your BASSA membership", "An admin has checked your details."),
     "password_changed": ("Your BASSA password was changed", "If this was not you, act now."),
     "account_status": ("About your BASSA account", "The status of your account has changed."),
     "admin_login": ("Your BASSA {role} login", "Sign in and choose your own password."),

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { apiGet, apiPost } from './api'
 import type { Me } from './types'
-import type { AdminSetupPayload, StudentRegistrationPayload } from './useAuth'
+import type { AdminSetupPayload } from './useAuth'
 import { AuthContext } from './useAuth'
 
 /**
@@ -20,12 +20,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (identifier: string, password: string) => {
     const result = await apiPost<Me>('/auth/login/', { identifier, password })
-    if (result) setMe(result)
-    return result
-  }, [])
-
-  const registerStudent = useCallback(async (payload: StudentRegistrationPayload) => {
-    const result = await apiPost<Me>('/auth/register-student/', payload)
     if (result) setMe(result)
     return result
   }, [])
@@ -76,7 +70,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       me,
       login,
-      registerStudent,
       verifyEmail,
       resendVerification,
       forgotPassword,
@@ -88,7 +81,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       me,
       login,
-      registerStudent,
       verifyEmail,
       resendVerification,
       forgotPassword,

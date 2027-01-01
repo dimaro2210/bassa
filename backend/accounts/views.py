@@ -3,7 +3,7 @@ Session login and student registration for the React frontend (blueprint A1 + Vo
 
 * GET  /api/auth/me/                who is signed in; also sets the CSRF cookie
 * POST /api/auth/login/             matric number or email + password; 5 attempts/min per IP
-* POST /api/auth/register-student/  create a student account with matric number
+* Sign-up is in signup.py
 * POST /api/auth/logout/
 
 Errors never say whether an email or matric number exists on login.
@@ -15,7 +15,6 @@ import secrets
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
-from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
@@ -42,13 +41,13 @@ from mailer.alerts import remember_admin_device, too_many_failed_logins
 from mailer.service import notify, send
 from showcase.models import CreativeProfile, StudentProject
 
-from .models import AccountOTP, AdminAccountMeta, StudentProfile, StudentRecord, UserProfile
+from .models import AccountOTP, AdminAccountMeta, StudentProfile, UserProfile
 from .access import Public
 from .activity import mark_seen
 from .admin_codes import ask_for_code_if_new_device
 from .handles import ensure_handle, handle_problem
-from .roles import STUDENT, admin_branches_for, roles_for
-from .roster import NO_MATCH, find_record, normalise_matric
+from .roles import admin_branches_for, roles_for
+from .matric import problem_with, tidy
 from .sessions import revoke_user_sessions
 
 logger = logging.getLogger(__name__)
@@ -214,6 +213,9 @@ def me_payload(user, request=None) -> dict:
         profile = user.student_profile
     except StudentProfile.DoesNotExist:
         profile = None
+    from .membership import describe, membership_of
+
+    payload["membership"] = describe(membership_of(user))
     payload["email_verified"] = bool(profile.email_verified) if profile is not None else True
     if profile is not None:
         payload["student"] = {
@@ -295,93 +297,6 @@ def login_view(request):
     response = Response(me_payload(user, request))
     remember_admin_device(request, response, user)
     return response
-
-
-@api_view(["POST"])
-@permission_classes([Public])
-@throttle_classes([LoginRateThrottle])
-def register_student_view(request):
-    SessionAuthentication().enforce_csrf(request)
-
-    full_name = str(request.data.get("full_name", "")).strip()
-    matric_number = normalise_matric(request.data.get("matric_number", ""))
-    email = str(request.data.get("email", "")).strip().lower()
-    department_slug = str(request.data.get("department", "")).strip()
-    level = str(request.data.get("level", "100L")).strip() or "100L"
-    password = str(request.data.get("password", ""))
-
-    if not full_name or not matric_number or not email or not password:
-        return Response(
-            {"detail": "Full name, matric number, email, and password are required."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    if not 5 <= len(matric_number) <= 40:
-        return Response({"detail": "Enter a valid matriculation number."}, status=status.HTTP_400_BAD_REQUEST)
-
-    try:
-        validate_email(email)
-    except DjangoValidationError:
-        return Response({"detail": "Enter a valid email address."}, status=status.HTTP_400_BAD_REQUEST)
-
-    allowed_levels = {choice[0] for choice in StudentProfile.LEVEL_CHOICES}
-    if level not in allowed_levels:
-        return Response({"detail": "Choose a valid academic level."}, status=status.HTTP_400_BAD_REQUEST)
-
-    department = None
-    if department_slug:
-        department = Department.objects.filter(slug=department_slug).first()
-        if department is None:
-            return Response({"detail": "Selected department was not found."}, status=status.HTTP_400_BAD_REQUEST)
-
-    if StudentRecord.objects.exists() and find_record(matric_number, full_name, email) is None:
-        return Response({"detail": NO_MATCH}, status=status.HTTP_400_BAD_REQUEST)
-
-    User = get_user_model()
-    if User.objects.filter(email__iexact=email).exists():
-        return Response({"detail": "An account with this email already exists."}, status=status.HTTP_400_BAD_REQUEST)
-    if StudentProfile.objects.filter(matric_number__iexact=matric_number).exists():
-        return Response(
-            {"detail": "An account with this matric number already exists."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    try:
-        validate_password(password)
-    except DjangoValidationError as exc:
-        return Response({"detail": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
-
-    name_parts = full_name.split(None, 1)
-    first_name = name_parts[0]
-    last_name = name_parts[1] if len(name_parts) > 1 else ""
-    base_username = matric_number.lower().replace("/", "-")[:140]
-    username = base_username
-    suffix = 1
-    while User.objects.filter(username=username).exists():
-        username = f"{base_username}-{suffix}"
-        suffix += 1
-
-    with transaction.atomic():
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name,
-        )
-        student_group, _ = Group.objects.get_or_create(name=STUDENT)
-        user.groups.add(student_group)
-        StudentProfile.objects.create(
-            user=user,
-            matric_number=matric_number,
-            department=department,
-            level=level,
-            email_verified=False,
-        )
-
-    _issue_otp_email(user, "VERIFY_EMAIL")
-    login(request, user)
-    return Response(me_payload(user, request), status=status.HTTP_201_CREATED)
 
 
 @api_view(["POST"])
@@ -729,7 +644,11 @@ def profile_view(request):
             dept_slug = str(data.get("department", "")).strip()
             if dept_slug:
                 dept = Department.objects.filter(slug=dept_slug).first()
-                if dept:
+                if dept and dept != sprofile.department:
+                    # A department that contradicts the checked matric number is a mistake, or a try-on.
+                    problem = problem_with(tidy(sprofile.matric_number), dept)
+                    if problem:
+                        return Response({"detail": problem}, status=400)
                     sprofile.department = dept
         sprofile.save()
 

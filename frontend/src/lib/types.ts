@@ -33,6 +33,8 @@ export interface Programme {
 export interface DepartmentSummary {
   name: string
   slug: string
+  /** The department's two numbers in a matric number, when known. */
+  matric_code: string
   short_description: string
   hod: StaffSummary | null
   staff_count: number
@@ -278,6 +280,7 @@ export interface PeopleListResponse {
 /** GET /auth/notices/ : new followers, and how many people opened my profile (never who). */
 export interface PeopleNotices {
   unread: number
+  notices: { id: number; text: string; link: string; in_admin: boolean; is_read: boolean; created_at: string }[]
   invitations: AdminInvitation[]
   visits: { count: number; last_at: string; is_read: boolean } | null
   followers: { id: number; name: string; handle: string | null; is_read: boolean; created_at: string }[]
@@ -429,6 +432,7 @@ export type Me =
       can_open_admin: boolean
       can_open_control?: boolean
       admin_branches?: AdminBranch[]
+      membership?: Membership
       must_change_password?: boolean
       /** This device must give an emailed code before the admin page opens. */
       admin_code_needed?: boolean
@@ -507,6 +511,40 @@ export interface ProfileSummaryResponse {
     status_label: string
     created_at: string
   }[]
+}
+
+/** Whether an account belongs to a BASSA member. Separate from admin roles. */
+export interface Membership {
+  status: 'UNVERIFIED' | 'PENDING_REVIEW' | 'VERIFIED_BASSA_MEMBER' | 'REJECTED' | 'ALUMNI'
+  label: string
+  matric_number: string
+  reason: string
+  decided_at: string | null
+}
+
+export interface MemberRow {
+  id: number
+  name: string
+  email: string
+  matric_number: string
+  department: string
+  level: string
+  status: Membership['status']
+  status_label: string
+  method: string
+  reason: string
+  requested_at: string | null
+  decided_at: string | null
+  decided_by: string
+  /** While waiting: what the official student list says. */
+  list_says: string
+}
+
+export interface MembersResponse {
+  counts: Record<'waiting' | 'verified' | 'alumni' | 'refused' | 'guests', number>
+  list_size: number
+  results: MemberRow[]
+  has_more: boolean
 }
 
 /** An admin role offered to the signed-in person. */

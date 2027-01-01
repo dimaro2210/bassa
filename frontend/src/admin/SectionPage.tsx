@@ -3,6 +3,7 @@ import AdminsCard from '../components/control/AdminsCard'
 import AlertPanel from '../components/control/AlertPanel'
 import CreativePanel from '../components/control/CreativePanel'
 import ElectoralPanel from '../components/control/ElectoralPanel'
+import MembersCard from '../components/control/MembersCard'
 import RecordsCard from '../components/control/RecordsCard'
 import SiteDetailsCard from '../components/control/SiteDetailsCard'
 import SoftwarePanel from '../components/control/SoftwarePanel'
@@ -54,6 +55,8 @@ export default function SectionPage({ area, section, others }: { area: Area; sec
       return <AlertPanel tab="voice" />
     case 'alert/scams':
       return <AlertPanel tab="scams" />
+    case 'electoral/members':
+      return <MembersCard />
     case 'electoral/students':
       return <StudentListCard />
     default:

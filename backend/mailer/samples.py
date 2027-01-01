@@ -11,6 +11,7 @@ def samples() -> dict[str, dict]:
             {"title": "Say hello", "text": "Share your first post in Public Information.", "url": "https://example.com/publications"},
             {"title": "Speak up", "text": "Send an idea or complaint through Student Voice.", "url": "https://example.com/voice"},
             {"title": "Find help", "text": "Guides for registration, fees and results.", "url": "https://example.com/tutorials"}]},
+        "membership": {"name": "Ada", "good": False, "alumni": False, "reason": "This matric number is not on the faculty list."},
         "password_changed": {"when": now},
         "account_status": {"name": "Ada", "active": False, "when": now, "reason": "Posting links to a fake payment page."},
         "admin_login": {"role": "Electoral Admin", "name": "Ada Obi", "email": "ada@example.com", "password": "Sample-Only-000", "is_reset": False},

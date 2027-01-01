@@ -107,80 +107,21 @@ class LoginTests(TestCase):
         self.assertEqual(reset.status_code, 200)
         self.assertIsNone(reset.json().get("cover_url"))
 
-    def test_student_registration_email_verification_and_password_reset_flow(self):
+    def test_a_forgotten_password_is_reset_with_the_matric_number(self):
         from django.core import mail
 
-        me_res = self.client.get("/api/auth/me/")
-        csrf = me_res.cookies["csrftoken"].value
-        self.client.credentials(HTTP_X_CSRFTOKEN=csrf)
+        from .models import StudentProfile
 
-        reg = self.client.post(
-            "/api/auth/register-student/",
-            {
-                "full_name": "Tunde Adeyemi",
-                "matric_number": "UAT26/03/04/0099",
-                "email": "tunde@student.uat.edu.ng",
-                "level": "200L",
-                "password": "Strong!Student2026",
-            },
-            format="json",
-        )
-        self.assertEqual(reg.status_code, 201)
-        self.assertFalse(reg.json()["email_verified"])
-        self.assertEqual(len(mail.outbox), 1)
-        otp_line = [ln for ln in mail.outbox[0].body.splitlines() if re.fullmatch(r"\d{6}", ln)][0]
-        otp_code = otp_line
-
-        # Wrong OTP fails
-        bad_verify = self.client.post("/api/auth/verify-email/", {"code": "000000"}, format="json")
-        self.assertEqual(bad_verify.status_code, 400)
-
-        # Correct OTP verifies student email
-        ok_verify = self.client.post("/api/auth/verify-email/", {"code": otp_code}, format="json")
-        self.assertEqual(ok_verify.status_code, 200)
-        self.assertTrue(ok_verify.json()["email_verified"])
-
-        # Forgot + Reset password flow
-        self.client.post("/api/auth/logout/")
-        me_res2 = self.client.get("/api/auth/me/")
-        self.client.credentials(HTTP_X_CSRFTOKEN=me_res2.cookies["csrftoken"].value)
-        forgot = self.client.post(
-            "/api/auth/forgot-password/",
-            {"identifier": "UAT26/03/04/0099"},
-            format="json",
-        )
-        self.assertEqual(forgot.status_code, 200)
-        reset_line = [ln for ln in mail.outbox[-1].body.splitlines() if re.fullmatch(r"\d{6}", ln)][0]
-        reset_code = reset_line
-
-        reset_res = self.client.post(
-            "/api/auth/reset-password/",
-            {
-                "identifier": "UAT26/03/04/0099",
-                "code": reset_code,
-                "new_password": "BrandNew!Password2026",
-            },
-            format="json",
-        )
-        self.assertEqual(reset_res.status_code, 200)
-
-        # Old password rejected, new password succeeds
-        self.assertEqual(
-            self.client.post(
-                "/api/auth/login/",
-                {"identifier": "UAT26/03/04/0099", "password": "Strong!Student2026"},
-                format="json",
-            ).status_code,
-            400,
-        )
-        self.assertEqual(
-            self.client.post(
-                "/api/auth/login/",
-                {"identifier": "UAT26/03/04/0099", "password": "BrandNew!Password2026"},
-                format="json",
-            ).status_code,
-            200,
-        )
+        StudentProfile.objects.create(user=self.user, matric_number="UAT26/03/04/0099")
+        who = {"identifier": "UAT26/03/04/0099"}
+        self.assertEqual(self.client.post("/api/auth/forgot-password/", who, format="json").status_code, 200)
+        code = re.search(r"(?m)^(\d{6})$", mail.outbox[-1].body).group(1)
+        new = "BrandNew!Password2026"
+        res = self.client.post("/api/auth/reset-password/", {**who, "code": code, "new_password": new}, format="json")
+        self.assertEqual(res.status_code, 200)
+        for password, status in ((PASSWORD, 400), (new, 200)):
+            res = self.client.post("/api/auth/login/", {**who, "password": password}, format="json")
+            self.assertEqual(res.status_code, status)
 
 
 class AccountLimitTests(TestCase):
@@ -236,30 +177,3 @@ class AccountLimitTests(TestCase):
         for _ in range(5):
             self.assertEqual(self.post("reset-password", {**data, "code": wrong}).status_code, 400)
         self.assertEqual(self.post("reset-password", {**data, "code": code}).status_code, 400)
-
-
-class StudentListRegistrationTests(TestCase):
-    def setUp(self):
-        from .models import StudentRecord
-
-        cache.clear()
-        self.client = APIClient()
-        StudentRecord.objects.create(matric_number="UAT/CSC/1", full_name="Obi Ada", email="ada@uat.ng")
-        StudentRecord.objects.create(matric_number="UAT/CSC/2", full_name="Bello, Tari James")
-
-    def register(self, matric, name, email):
-        cache.clear()
-        return self.client.post(
-            "/api/auth/register-student/",
-            {"matric_number": matric, "full_name": name, "email": email, "password": "Strong!Student2026"},
-            format="json",
-        ).status_code
-
-    def test_registration_must_match_the_list(self):
-        self.assertEqual(self.register("ZZZZZ-FAKE", "No Body", "f@x.ng"), 400)
-        self.assertEqual(self.register("UAT/CSC/1", "Obi Ada", "thief@x.ng"), 400)
-        self.assertEqual(self.register("UAT/CSC/2", "James Other", "t@x.ng"), 400)
-        self.assertEqual(self.register("uat / csc / 1", "Ada Obi", "Ada@uat.ng"), 201)
-        self.assertEqual(self.register("UAT/CSC/2", "Tari Bello", "t@x.ng"), 201)
-        # Spacing does not make a second account for the same student.
-        self.assertEqual(self.register("UAT/ CSC/2", "Tari Bello", "t2@x.ng"), 400)

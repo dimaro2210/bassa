@@ -75,7 +75,7 @@ function formatNaira(amount: string | number): string {
 }
 
 export default function Voting() {
-  const { me, login, registerStudent, logout } = useAuth()
+  const { me, login, logout } = useAuth()
   const { data: hub, error: hubError, loading: hubLoading, retry: retryHub, refreshSilent: refreshHubSilent } = useApi<ElectionsHubResponse>('/elections/')
   const { data: departments } = useApi<DepartmentSummary[]>('/departments/')
   const { data: announcements, refreshSilent: refreshAnnouncementsSilent } = useApi<Announcement[]>('/announcements/?limit=3')
@@ -91,14 +91,8 @@ export default function Voting() {
 
   // Inline Login / Student Signup Modal
   const [authModalOpen, setAuthModalOpen] = useState(false)
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const [authIdentifier, setAuthIdentifier] = useState('')
   const [authPassword, setAuthPassword] = useState('')
-  const [regName, setRegName] = useState('')
-  const [regMatric, setRegMatric] = useState('')
-  const [regEmail, setRegEmail] = useState('')
-  const [regDept, setRegDept] = useState('')
-  const [regLevel, setRegLevel] = useState('100L')
   const [authError, setAuthError] = useState<string | null>(null)
   const [authSubmitting, setAuthSubmitting] = useState(false)
 
@@ -237,26 +231,11 @@ export default function Voting() {
     setAuthError(null)
     setAuthSubmitting(true)
     try {
-      if (authMode === 'login') {
-        if (!authIdentifier.trim() || !authPassword) {
-          setAuthError('Enter your matric number or email and password.')
-          return
-        }
-        await login(authIdentifier.trim(), authPassword)
-      } else {
-        if (!regName.trim() || !regMatric.trim() || !regEmail.trim() || !authPassword) {
-          setAuthError('Complete all required student registration fields.')
-          return
-        }
-        await registerStudent({
-          full_name: regName.trim(),
-          matric_number: regMatric.trim().toUpperCase(),
-          email: regEmail.trim(),
-          department: regDept,
-          level: regLevel,
-          password: authPassword,
-        })
+      if (!authIdentifier.trim() || !authPassword) {
+        setAuthError('Enter your matric number or email and password.')
+        return
       }
+      await login(authIdentifier.trim(), authPassword)
       setAuthModalOpen(false)
       setAuthPassword('')
     } catch (err) {
@@ -461,25 +440,15 @@ export default function Voting() {
             <>
               <button
                 type="button"
-                onClick={() => {
-                  setAuthMode('login')
-                  setAuthModalOpen(true)
-                }}
+                onClick={() => setAuthModalOpen(true)}
                 className="btn-maroon text-sm"
               >
                 <LogIn size={16} aria-hidden />
                 Student Login
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('register')
-                  setAuthModalOpen(true)
-                }}
-                className="btn-outline text-sm"
-              >
-                Register Matric No.
-              </button>
+              <Link to="/login?mode=register&next=%2Fvoting" className="btn-outline text-sm">
+                Sign Up
+              </Link>
             </>
           )}
         </div>
@@ -551,10 +520,7 @@ export default function Voting() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => {
-                setAuthMode('login')
-                setAuthModalOpen(true)
-              }}
+              onClick={() => setAuthModalOpen(true)}
               className="btn-maroon px-5 py-2 text-xs sm:text-sm"
             >
               <LogIn size={15} aria-hidden />
@@ -1126,7 +1092,7 @@ export default function Voting() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 id="voter-auth-title" className="text-xl font-bold text-heading">
-                  {authMode === 'login' ? 'Student & Executive Login' : 'Register Student Matric No.'}
+                  Log in to vote
                 </h3>
                 <p className="mt-1 text-xs text-fg-muted">
                   Sign in as a student to cast your single vote or contest an electoral office.
@@ -1142,33 +1108,6 @@ export default function Voting() {
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-canvas p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('login')
-                  setAuthError(null)
-                }}
-                className={`min-h-11 rounded-lg text-xs font-semibold ${
-                  authMode === 'login' ? 'bg-brand-strong text-white' : 'text-fg-muted'
-                }`}
-              >
-                Matric / Email Login
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('register')
-                  setAuthError(null)
-                }}
-                className={`min-h-11 rounded-lg text-xs font-semibold ${
-                  authMode === 'register' ? 'bg-brand-strong text-white' : 'text-fg-muted'
-                }`}
-              >
-                New Student Sign Up
-              </button>
-            </div>
-
             <form onSubmit={handleAuthSubmit} className="mt-4 space-y-3.5">
               {authError && (
                 <p role="alert" className="rounded-xl border border-signal p-2.5 text-xs font-semibold text-signal">
@@ -1176,7 +1115,6 @@ export default function Voting() {
                 </p>
               )}
 
-              {authMode === 'login' ? (
                 <div>
                   <label htmlFor="modal-identifier" className="mb-1 block text-xs font-semibold">
                     Matric Number or Email
@@ -1191,89 +1129,6 @@ export default function Voting() {
                     className={inputClass}
                   />
                 </div>
-              ) : (
-                <>
-                  <div>
-                    <label htmlFor="modal-reg-name" className="mb-1 block text-xs font-semibold">
-                      Full Name
-                    </label>
-                    <input
-                      id="modal-reg-name"
-                      type="text"
-                      required
-                      value={regName}
-                      onChange={(e) => setRegName(e.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label htmlFor="modal-reg-matric" className="mb-1 block text-xs font-semibold">
-                        Matric Number
-                      </label>
-                      <input
-                        id="modal-reg-matric"
-                        type="text"
-                        required
-                        placeholder="UAT26/03/04/0001"
-                        value={regMatric}
-                        onChange={(e) => setRegMatric(e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="modal-reg-level" className="mb-1 block text-xs font-semibold">
-                        Level
-                      </label>
-                      <select
-                        id="modal-reg-level"
-                        value={regLevel}
-                        onChange={(e) => setRegLevel(e.target.value)}
-                        className={inputClass}
-                      >
-                        {['100L', '200L', '300L', '400L', '500L'].map((lvl) => (
-                          <option key={lvl} value={lvl}>
-                            {lvl}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="modal-reg-dept" className="mb-1 block text-xs font-semibold">
-                      Department
-                    </label>
-                    <select
-                      id="modal-reg-dept"
-                      value={regDept}
-                      onChange={(e) => setRegDept(e.target.value)}
-                      className={inputClass}
-                    >
-                      <option value="">Select department</option>
-                      {departments?.map((d) => (
-                        <option key={d.slug} value={d.slug}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="modal-reg-email" className="mb-1 block text-xs font-semibold">
-                      Email
-                    </label>
-                    <input
-                      id="modal-reg-email"
-                      type="email"
-                      required
-                      placeholder="firstname.surname@student.uat.edu.ng"
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-                </>
-              )}
-
               <div>
                 <label htmlFor="modal-auth-password" className="mb-1 block text-xs font-semibold">
                   Password
@@ -1294,8 +1149,14 @@ export default function Voting() {
                 className="btn-maroon w-full text-sm disabled:opacity-60"
               >
                 <UserCheck size={16} aria-hidden />
-                {authSubmitting ? 'Please wait...' : authMode === 'login' ? 'Sign In & Continue' : 'Register & Sign In'}
+                {authSubmitting ? 'Please wait...' : 'Log in and continue'}
               </button>
+              <p className="text-center text-sm text-fg-muted">
+                No account?{' '}
+                <Link to="/login?mode=register&next=%2Fvoting" className="inline-flex min-h-11 items-center font-semibold text-link underline">
+                  Sign up
+                </Link>
+              </p>
             </form>
           </div>
         </div>

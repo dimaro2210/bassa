@@ -4,6 +4,8 @@ const PHRASES: Record<string, string> = {
   ADMIN_ACCOUNT_CREATED: 'created an admin account',
   ADMIN_ACCOUNT_UPDATED: 'changed an admin account',
   ADMIN_ACCOUNT_REVOKED: 'removed an admin',
+  MEMBERSHIP_DECIDED: 'decided on a BASSA membership',
+  MEMBERSHIP_VERIFIED: 'was verified by the student list',
   ADMIN_INVITED: 'invited someone to be an admin',
   ADMIN_INVITE_ACCEPTED: 'accepted an invitation and became an admin',
   ADMIN_INVITE_DECLINED: 'turned down an admin invitation',

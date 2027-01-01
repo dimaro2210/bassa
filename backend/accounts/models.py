@@ -64,6 +64,63 @@ class StudentRecord(models.Model):
         return self.matric_number
 
 
+class Membership(models.Model):
+    """Whether this account belongs to a BASSA member. Separate from roles: it grants no admin power."""
+
+    class Status(models.TextChoices):
+        UNVERIFIED = "UNVERIFIED", "Guest"
+        PENDING = "PENDING_REVIEW", "Waiting to be checked"
+        VERIFIED = "VERIFIED_BASSA_MEMBER", "Verified BASSA member"
+        REJECTED = "REJECTED", "Not verified"
+        ALUMNI = "ALUMNI", "Alumni"
+
+    class Method(models.TextChoices):
+        STUDENT_LIST = "STUDENT_LIST", "Official student list"
+        ADMIN = "ADMIN", "Checked by an admin"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="membership")
+    status = models.CharField(max_length=24, choices=Status.choices, default=Status.UNVERIFIED, db_index=True)
+    # What they said. The number an account really holds is unique, on StudentProfile.
+    claimed_matric = models.CharField(max_length=40, blank=True)
+    method = models.CharField(max_length=14, choices=Method.choices, blank=True)
+    reason = models.CharField(max_length=300, blank=True)
+    requested_at = models.DateTimeField(null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    def __str__(self) -> str:
+        return f"Membership({self.user_id}, {self.status})"
+
+
+class EmailCode(models.Model):
+    """A sign-up code for an address that has no account yet. Kept for a day."""
+
+    email = models.EmailField(db_index=True)
+    code_hash = models.CharField(max_length=64)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Notice(models.Model):
+    """One in-app notification."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notices")
+    kind = models.CharField(max_length=30)
+    text = models.CharField(max_length=200)
+    link = models.CharField(max_length=200)
+    in_admin = models.BooleanField(default=False, help_text="The link is a page of the admin panel.")
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [models.Index(fields=["user", "is_read"])]
+
+
 class AdminAccountMeta(models.Model):
     """Tracks temporary password onboarding and title for branch admin accounts."""
 

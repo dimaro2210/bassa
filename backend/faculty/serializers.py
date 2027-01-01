@@ -62,7 +62,7 @@ class DepartmentListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Department
-        fields = ["name", "slug", "short_description", "hod", "staff_count", "programme_count"]
+        fields = ["name", "slug", "matric_code", "short_description", "hod", "staff_count", "programme_count"]
 
     def get_hod(self, obj):
         hods = getattr(obj, "current_hods", None)

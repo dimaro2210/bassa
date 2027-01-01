@@ -2,7 +2,8 @@ import {
   BadgeCheck,
   Building2,
   Calendar,
-  Camera,
+  CircleUser,
+  Ellipsis,
   CheckCircle2,
   ExternalLink,
   GraduationCap,
@@ -24,9 +25,11 @@ import {
   Vote,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
+import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import MembershipCard from '../components/auth/MembershipCard'
 import Avatar from '../components/ui/Avatar'
+import Sheet from '../components/publications/Sheet'
 import { SkeletonCards, SkeletonText } from '../components/ui/States'
 import { adminUrl } from '../lib/adminSite'
 import { ApiError, apiPatchForm, apiPost, useApi } from '../lib/api'
@@ -47,6 +50,7 @@ export default function Account() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [tab, setTab] = useState<ProfileTab>(params.get('tab') === 'edit' ? 'edit' : 'overview')
+  const [menuOpen, setMenuOpen] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
 
   const summary = useApi<ProfileSummaryResponse>(me?.authenticated ? '/auth/profile/' : null)
@@ -257,10 +261,60 @@ export default function Account() {
   const s = summary.data?.summary
   const roleSubtitle =
     me.branch_title ||
-    (me.student ? `${me.student.level} · ${me.student.department_name || 'Faculty of Basic & Applied Sciences'}` : me.roles.join(' · ') || 'BASSA Member')
+    (me.student ? `${me.student.level} · ${me.student.department_name || 'Faculty of Basic & Applied Sciences'}` : me.roles.join(' · ') || me.membership?.label || 'Member')
 
   return (
     <div className="mx-auto max-w-[1260px] space-y-8 px-4 py-6 sm:px-8 sm:py-10">
+      {menuOpen && (
+        <Sheet title="Account" onClose={() => setMenuOpen(false)}>
+          <ul className="p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {(me.can_open_control || me.must_change_password) && (
+              <MenuItem icon={Settings2} href={adminUrl}>
+                {me.must_change_password ? 'Finish admin setup' : 'Switch to admin'}
+              </MenuItem>
+            )}
+            {me.handle && (
+              <MenuItem icon={CircleUser} to={`/people/${me.handle}`}>
+                My profile
+              </MenuItem>
+            )}
+            <MenuItem
+              icon={UserPen}
+              onClick={() => {
+                setTab('edit')
+                setMenuOpen(false)
+                window.setTimeout(() => document.getElementById('account-tabs')?.scrollIntoView({ block: 'start' }), 50)
+              }}
+            >
+              Edit profile and photo
+            </MenuItem>
+            <MenuItem
+              icon={ImagePlus}
+              onClick={() => {
+                quickCoverInputRef.current?.click()
+                setMenuOpen(false)
+              }}
+            >
+              Change cover
+            </MenuItem>
+            {me.cover_url && (
+              <MenuItem
+                icon={RotateCcw}
+                onClick={() => {
+                  void handleQuickCoverReset()
+                  setMenuOpen(false)
+                }}
+              >
+                Use the default cover
+              </MenuItem>
+            )}
+            <MenuItem icon={LogOut} onClick={() => void signOut()}>
+              Log out
+            </MenuItem>
+          </ul>
+        </Sheet>
+      )}
+
       {/* Top Profile Banner Card */}
         <section aria-label="Profile header" className="card overflow-hidden p-0">
           <div className="relative h-40 overflow-hidden bg-brand-strong sm:h-52">
@@ -270,6 +324,11 @@ export default function Account() {
               className="absolute inset-0 h-full w-full object-cover"
             />
             <div className="hero-overlay absolute inset-0 opacity-75" />
+            {uploadingCover && (
+              <p role="status" className="absolute inset-0 flex items-center justify-center font-semibold text-white">
+                Saving cover…
+              </p>
+            )}
 
             <input
               ref={quickCoverInputRef}
@@ -280,49 +339,19 @@ export default function Account() {
               aria-label="Upload background cover photo"
             />
 
-            <div className="relative z-10 flex h-full flex-col justify-between p-4">
-              <div className="flex flex-wrap justify-end gap-2">
-                {me.must_change_password && (
-                  <a href={adminUrl} className="btn-white px-4 py-2 text-xs sm:text-sm">
-                    <KeyRound size={15} aria-hidden />
-                    Finish admin setup
-                  </a>
-                )}
-                {me.can_open_control && !me.must_change_password && (
-                  <a href={adminUrl} className="btn-white px-4 py-2 text-xs sm:text-sm">
-                    <Settings2 size={15} aria-hidden />
-                    Open admin panel
-                  </a>
-                )}
-              </div>
-
-              <div className="flex flex-wrap justify-end gap-2">
-                {me.cover_url && (
-                  <button
-                    type="button"
-                    disabled={uploadingCover}
-                    onClick={handleQuickCoverReset}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/75 disabled:opacity-60"
-                  >
-                    <RotateCcw size={13} aria-hidden />
-                    Default Cover
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={uploadingCover}
-                  onClick={() => quickCoverInputRef.current?.click()}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-black/55 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/75 disabled:opacity-60"
-                >
-                  <ImagePlus size={14} aria-hidden />
-                  {uploadingCover ? 'Uploading…' : 'Change Cover'}
-                </button>
-              </div>
-            </div>
           </div>
 
           <div className="px-6 pb-6 sm:px-8 sm:pb-8">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                aria-haspopup="dialog"
+                aria-label="Account menu"
+                className="absolute -right-3 top-2 flex h-11 w-11 items-center justify-center rounded-full text-fg hover:bg-fg/5"
+              >
+                <Ellipsis size={ICON.lg} aria-hidden />
+              </button>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                 <div className="relative z-10 -mt-12 inline-block self-start rounded-full bg-card p-1.5 shadow-float sm:-mt-16">
                   <Avatar
@@ -332,21 +361,14 @@ export default function Account() {
                     zoomable
                     subtitle={roleSubtitle}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setTab('edit')}
-                    aria-label="Change profile photo"
-                    title="Edit profile & photo"
-                    className="absolute bottom-1 right-1 flex h-11 w-11 items-center justify-center rounded-full bg-brand-strong text-white shadow-md ring-2 ring-card transition-transform hover:scale-105"
-                  >
-                    <Camera size={16} aria-hidden />
-                  </button>
                 </div>
 
                 <div className="space-y-1.5 pt-1 sm:pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-2xl font-extrabold text-heading sm:text-3xl">{me.name}</h1>
-                    <BadgeCheck size={22} className="text-success" aria-label="Verified account" />
+                    {(me.membership?.status === 'VERIFIED_BASSA_MEMBER' || me.membership?.status === 'ALUMNI') && (
+                      <BadgeCheck size={22} className="text-success" aria-label={me.membership.label} />
+                    )}
                   </div>
                   <p className="text-sm font-medium text-fg-muted">
                     {me.handle ? `@${me.handle} · ` : ''}
@@ -370,29 +392,6 @@ export default function Account() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2.5 sm:pt-3">
-                {me.handle && (
-                  <Link to={`/people/${me.handle}`} className="btn-outline px-4 py-2 text-xs sm:text-sm">
-                    My profile
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setTab('edit')}
-                  className="btn-outline px-4 py-2 text-xs sm:text-sm"
-                >
-                  <UserPen size={15} aria-hidden />
-                  Edit Profile
-                </button>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="btn-maroon px-4 py-2 text-xs sm:text-sm"
-                >
-                  <LogOut size={15} aria-hidden />
-                  Log Out
-                </button>
-              </div>
             </div>
 
             {signOutError && (
@@ -400,6 +399,7 @@ export default function Account() {
                 {signOutError}
               </p>
             )}
+            {me.membership && !me.can_open_control && <MembershipCard membership={me.membership} />}
             {me.email_verified === false && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-signal bg-signal/5 p-4 text-sm">
                 <p className="font-semibold text-signal">
@@ -503,7 +503,7 @@ export default function Account() {
 
           {/* Right Column: Tabbed Workspace */}
           <div className="space-y-6">
-            <div role="tablist" aria-label="Profile sections" className="flex border-b border-line">
+            <div id="account-tabs" role="tablist" aria-label="Profile sections" className="flex border-b border-line">
               {(
                 [
                   ['overview', 'Overview'],
@@ -1089,5 +1089,45 @@ export default function Account() {
           </div>
         </div>
       </div>
+  )
+}
+
+/** One line of the account menu: a link, a page outside this app, or an action. */
+function MenuItem({
+  icon: Icon,
+  to,
+  href,
+  onClick,
+  children,
+}: {
+  icon: typeof LogOut
+  to?: string
+  href?: string
+  onClick?: () => void
+  children: ReactNode
+}) {
+  const look = 'flex min-h-12 w-full items-center gap-4 rounded-2xl px-4 text-left font-semibold text-fg hover:bg-canvas'
+  const inside = (
+    <>
+      <Icon size={ICON.md} className="shrink-0 text-fg-muted" aria-hidden />
+      {children}
+    </>
+  )
+  return (
+    <li>
+      {to ? (
+        <Link to={to} className={look}>
+          {inside}
+        </Link>
+      ) : href ? (
+        <a href={href} className={look}>
+          {inside}
+        </a>
+      ) : (
+        <button type="button" onClick={onClick} className={look}>
+          {inside}
+        </button>
+      )}
+    </li>
   )
 }

@@ -17,5 +17,13 @@ class SignedIn(IsAuthenticated):
 
 
 def can_see_contacts(user) -> bool:
-    """Personal phone and WhatsApp numbers of leaders, staff and alumni."""
-    return bool(user and user.is_authenticated and user.is_active)
+    """
+    Personal phone and WhatsApp numbers of leaders, staff and alumni: checked
+    BASSA members, alumni and admins. Not guests, nor anyone still waiting.
+    """
+    if not (user and user.is_authenticated and user.is_active):
+        return False
+    from .membership import is_member
+    from .roles import admin_branches_for
+
+    return is_member(user) or bool(admin_branches_for(user))

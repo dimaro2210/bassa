@@ -1,12 +1,12 @@
-import { CheckCircle2, Eye, EyeOff, KeyRound, LogIn, MailCheck, RefreshCw, UserPlus } from 'lucide-react'
+import { CheckCircle2, Eye, EyeOff, KeyRound, LogIn, MailCheck, RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import SignUp from '../components/auth/SignUp'
 import PageHero from '../components/ui/PageHero'
 import { adminUrl } from '../lib/adminSite'
-import { ApiError, useApi } from '../lib/api'
+import { ApiError } from '../lib/api'
 import { ICON } from '../lib/icons'
-import type { DepartmentSummary } from '../lib/types'
 import { useAuth } from '../lib/useAuth'
 
 /** Only allow redirects inside this site, never to another domain. */
@@ -17,26 +17,19 @@ function safeNext(next: string | null): string {
 const inputClass =
   'min-h-12 w-full rounded-xl border-2 border-line bg-card px-4 text-base text-fg outline-none transition-colors duration-150 placeholder:text-fg-muted focus:border-link'
 
-/** A1: sign in with Matric Number or Email, register with OTP verification, or reset a forgotten password. */
+/** A1: sign in with Matric Number or Email, sign up (SignUp.tsx), or reset a forgotten password. */
 export default function Login() {
-  const { me, login, registerStudent, verifyEmail, resendVerification, forgotPassword, resetPassword } = useAuth()
-  const { data: departments } = useApi<DepartmentSummary[]>('/departments/')
+  const { me, login, verifyEmail, resendVerification, forgotPassword, resetPassword } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
 
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset'>('login')
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset'>(
+    params.get('mode') === 'register' ? 'register' : 'login',
+  )
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-
-  // Registration fields
-  const [fullName, setFullName] = useState('')
-  const [matricNumber, setMatricNumber] = useState('')
-  const [email, setEmail] = useState('')
-  const [department, setDepartment] = useState('')
-  const [level, setLevel] = useState('100L')
-  const [acceptedTerms, setAcceptedTerms] = useState(false)
 
   // OTP Verification & Password Reset fields
   const [otpCode, setOtpCode] = useState('')
@@ -231,44 +224,12 @@ export default function Login() {
       } finally {
         setSubmitting(false)
       }
-      return
-    }
-
-    if (!fullName.trim() || !matricNumber.trim() || !email.trim() || !password) {
-      setError('Full name, matric number, email, and password are required.')
-      return
-    }
-    if (!acceptedTerms) {
-      setError('You must agree to the Terms & Conditions and Privacy Notice to register.')
-      return
-    }
-    setSubmitting(true)
-    try {
-      const created = await registerStudent({
-        full_name: fullName.trim(),
-        matric_number: matricNumber.trim().toUpperCase(),
-        email: email.trim(),
-        department,
-        level,
-        password,
-      })
-      if (created?.authenticated && created.email_verified !== false) {
-        navigate(next, { replace: true })
-      }
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message)
-      } else {
-        setError("Couldn't complete student registration. Refresh and try again.")
-      }
-    } finally {
-      setSubmitting(false)
     }
   }
 
   const pageTitle =
     mode === 'register'
-      ? 'Student Registration'
+      ? 'Sign Up'
       : mode === 'forgot' || mode === 'reset'
         ? 'Reset Password'
         : 'Log In'
@@ -280,7 +241,9 @@ export default function Login() {
         subtitle={
           next.startsWith('/voice')
             ? 'Please sign in with your Matric Number or Student Email to access Student Voice.'
-            : 'Students log in with Matric Number to vote or contest; executives & admins can use email.'
+            : mode === 'register'
+              ? 'Anyone can join. BASSA members are checked.'
+              : 'Use your matric number or your email.'
         }
         crumbs={[{ label: pageTitle }]}
       />
@@ -312,10 +275,21 @@ export default function Login() {
               mode === 'register' ? 'bg-brand-strong text-white' : 'text-fg-muted hover:text-fg'
             }`}
           >
-            New Student Sign Up
+            Sign Up
           </button>
         </div>
 
+        {mode === 'register' && (
+          <SignUp
+            onDone={() => navigate(next, { replace: true })}
+            onLogin={(email) => {
+              setIdentifier(email)
+              setMode('login')
+            }}
+          />
+        )}
+
+        {mode !== 'register' && (
         <form
           onSubmit={submit}
           noValidate
@@ -394,105 +368,12 @@ export default function Login() {
             </>
           )}
 
-          {mode === 'register' && (
-            <>
-              <div>
-                <label htmlFor="full-name" className="mb-1.5 block font-semibold">
-                  Full Name
-                </label>
-                <input
-                  id="full-name"
-                  type="text"
-                  required
-                  placeholder="Surname Firstname"
-                  value={fullName}
-                  onChange={(event) => setFullName(event.target.value)}
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="matric-number" className="mb-1.5 block font-semibold">
-                    Matric Number
-                  </label>
-                  <input
-                    id="matric-number"
-                    type="text"
-                    required
-                    placeholder="UAT26/03/04/0001"
-                    value={matricNumber}
-                    onChange={(event) => setMatricNumber(event.target.value)}
-                    className={inputClass}
-                  />
-                  <p className="mt-1 text-xs text-fg-muted">
-                    Format: UATYY/03/DEPT/0000 (01 BCH, 02 BIO, 03 CHM, 04 CSC, 05 MTH, 06 MCB, 07 PHY)
-                  </p>
-                </div>
-                <div>
-                  <label htmlFor="student-level" className="mb-1.5 block font-semibold">
-                    Level
-                  </label>
-                  <select
-                    id="student-level"
-                    value={level}
-                    onChange={(event) => setLevel(event.target.value)}
-                    className={inputClass}
-                  >
-                    {['100L', '200L', '300L', '400L', '500L'].map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {lvl}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="student-dept" className="mb-1.5 block font-semibold">
-                  Department
-                </label>
-                <select
-                  id="student-dept"
-                  value={department}
-                  onChange={(event) => setDepartment(event.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">Select department</option>
-                  {departments?.map((d) => (
-                    <option key={d.slug} value={d.slug}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="reg-email" className="mb-1.5 block font-semibold">
-                  Email Address
-                </label>
-                <input
-                  id="reg-email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder="firstname.surname@student.uat.edu.ng"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className={inputClass}
-                />
-              </div>
-            </>
-          )}
-
-          {(mode === 'login' || mode === 'register') && (
+          {mode === 'login' && (
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label htmlFor="password" className="font-semibold">
                   Password
                 </label>
-                {mode === 'login' && (
                   <button
                     type="button"
                     onClick={() => {
@@ -504,13 +385,12 @@ export default function Login() {
                   >
                     Forgot password?
                   </button>
-                )}
               </div>
               <div className="relative">
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -529,28 +409,6 @@ export default function Login() {
             </div>
           )}
 
-          {mode === 'register' && (
-            <label className="flex items-start gap-2.5 text-sm text-fg-muted">
-              <input
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(e) => setAcceptedTerms(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-line"
-              />
-              <span>
-                I agree to the{' '}
-                <Link to="/terms" className="font-semibold text-link hover:underline">
-                  Terms &amp; Conditions
-                </Link>{' '}
-                and{' '}
-                <Link to="/privacy" className="font-semibold text-link hover:underline">
-                  Privacy Notice (NDPA 2023)
-                </Link>
-                .
-              </span>
-            </label>
-          )}
-
           <button
             type="submit"
             disabled={submitting}
@@ -558,8 +416,6 @@ export default function Login() {
           >
             {mode === 'login' ? (
               <LogIn size={ICON.md} aria-hidden />
-            ) : mode === 'register' ? (
-              <UserPlus size={ICON.md} aria-hidden />
             ) : (
               <KeyRound size={ICON.md} aria-hidden />
             )}
@@ -567,11 +423,9 @@ export default function Login() {
               ? 'Please wait...'
               : mode === 'login'
                 ? 'Log In'
-                : mode === 'register'
-                  ? 'Register & Send Verification Code'
-                  : mode === 'forgot'
-                    ? 'Send 6-Digit Reset Code'
-                    : 'Reset Password'}
+                : mode === 'forgot'
+                  ? 'Send 6-Digit Reset Code'
+                  : 'Reset Password'}
           </button>
 
           {(mode === 'forgot' || mode === 'reset') && (
@@ -589,10 +443,8 @@ export default function Login() {
             </p>
           )}
 
-          <p className="text-sm text-fg-muted">
-            Students sign in with their verified Matric Number to cast a one-time vote or contest electoral offices.
-          </p>
         </form>
+        )}
       </section>
     </>
   )

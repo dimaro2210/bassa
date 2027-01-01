@@ -1,6 +1,7 @@
 import {
   Activity,
   AppWindow,
+  BadgeCheck,
   Banknote,
   BookOpen,
   Database,
@@ -111,6 +112,7 @@ export const AREAS: Area[] = [
       overview,
       { id: 'elections', label: 'Elections', icon: Vote, about: 'Create elections and open or close each stage.' },
       { id: 'candidates', label: 'Candidates', icon: UserCheck, about: 'Verify payments and approve who goes on the ballot.' },
+      { id: 'members', label: 'Members', icon: BadgeCheck, about: 'Check who is a BASSA member.' },
       { id: 'students', label: 'Voters', icon: ListChecks, about: 'The official student list. Only students on it can vote.' },
       { id: 'settings', label: 'Bank account', icon: Landmark, about: 'The bank account for candidate form payments.' },
     ],

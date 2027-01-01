@@ -75,10 +75,16 @@ class Department(models.Model):
     contact_email = models.EmailField(blank=True)
     contact_phone = models.CharField(max_length=40, blank=True)
     office_location = models.CharField(max_length=200, blank=True)
+    matric_code = models.CharField(
+        max_length=2, blank=True, help_text="The two numbers for this department in a matric number, for example 04."
+    )
     display_order = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ["display_order", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["matric_code"], condition=~models.Q(matric_code=""), name="one_department_per_matric_code")
+        ]
 
     def save(self, *args, **kwargs):
         if not self.slug:

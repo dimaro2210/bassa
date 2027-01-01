@@ -19,6 +19,7 @@ from mailer.alerts import admin_changed
 from .access import SignedIn
 from .admin_codes import PURPOSE, code_given, trust_this_device
 from .models import AdminAccountMeta, AdminInvitation, StudentProfile
+from .notices import tell
 from .roles import ADMIN_GROUPS, admin_branches_for
 from .sessions import revoke_user_sessions
 
@@ -116,6 +117,11 @@ def confirm_invitation(request, pk: int):
     # Devices signed in before now have not given a code.
     revoke_user_sessions(user.pk, keep=request.session.session_key)
     code_given(request, user)
+    if invitation.invited_by:
+        tell(
+            invitation.invited_by, "INVITE_ACCEPTED",
+            f"{user.get_full_name()} accepted and is now {invitation.get_role_display()}", "/super/admins", in_admin=True,
+        )
     admin_changed("A new admin joined", user, invitation.get_role_display(), invitation.invited_by or user)
     response = Response(me_payload(user, request))
     trust_this_device(request, response, user)

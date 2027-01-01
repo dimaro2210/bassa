@@ -1,8 +1,9 @@
 import { CircleUser, ExternalLink, LogOut, Moon, Sun } from 'lucide-react'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { siteUrl } from '../lib/adminSite'
+import GlassPill from '../components/ui/GlassPill'
 import { ICON } from '../lib/icons'
 import { useTheme } from '../lib/storage'
 import { firstName, useAuth } from '../lib/useAuth'
@@ -16,8 +17,8 @@ function greeting(): string {
 const railButton =
   'flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-xs font-semibold transition-colors'
 const rowButton = 'flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 font-semibold transition-colors'
-const active = 'bg-[var(--ink)] text-[var(--on-ink)]'
-const idle = 'text-fg-muted hover:bg-canvas hover:text-fg'
+const active = 'text-fg'
+const idle = 'text-fg-muted hover:bg-fg/5 hover:text-fg'
 
 /** The frame around every admin page: every page this admin can open, down the side. */
 export default function Shell({
@@ -68,13 +69,13 @@ export default function Shell({
       </a>
       <div className="mx-auto min-h-dvh max-w-[1500px] bg-canvas p-3 sm:p-5 lg:min-h-[calc(100dvh-2.5rem)] lg:rounded-[32px]">
         <header className="flex items-center justify-between gap-3">
-          <a href={siteUrl('/')} className="flex min-h-12 shrink-0 items-center gap-2.5 rounded-full bg-card py-1 pl-1.5 pr-1.5 sm:pr-4" title="Open the main site">
+          <a href={siteUrl('/')} className="glass flex min-h-12 shrink-0 items-center gap-2.5 rounded-full py-1 pl-1.5 pr-1.5 sm:pr-4" title="Open the main site">
             <img src="/images/bassa-logo.webp" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
             <span className="font-bold text-heading max-sm:sr-only">BASSA</span>
           </a>
 
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex rounded-full bg-card p-0.5 lg:hidden">
+            <div className="glass flex rounded-full p-0.5 lg:hidden">
               {themeButton}
               <button
                 type="button"
@@ -88,7 +89,7 @@ export default function Shell({
             <a
               href={siteUrl(me.handle ? `/people/${me.handle}` : '/settings')}
               title="Back to my profile"
-              className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-full bg-card p-1.5 transition-colors hover:bg-line sm:pr-4"
+              className="flex min-h-12 min-w-0 items-center gap-2.5 glass rounded-full p-1.5 sm:pr-4"
             >
               {me.avatar_url ? (
                 <img src={me.avatar_url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
@@ -109,11 +110,12 @@ export default function Shell({
         {/* Phones and tablets. */}
         <div className="mt-3 lg:hidden">
           {grouped ? (
+            <div className="glass rounded-full">
             <select
               aria-label="Page"
               value={`/${area.path}/${section.id}`}
               onChange={(e) => navigate(e.target.value)}
-              className="min-h-12 w-full rounded-full bg-card px-5 font-semibold text-fg"
+              className="min-h-12 w-full rounded-full bg-transparent px-5 font-semibold text-fg"
             >
               {menu.map((group) => (
                 <optgroup key={group.area.path} label={group.area.label}>
@@ -125,21 +127,26 @@ export default function Shell({
                 </optgroup>
               ))}
             </select>
+            </div>
           ) : (
             <nav aria-label="Pages" className="no-scrollbar -mx-3 overflow-x-auto px-3 sm:-mx-5 sm:px-5">
-              <ul className="flex w-max gap-1 rounded-full bg-card p-1">
+              <div className="glass w-max rounded-full p-1">
+                <GlassPill className="rounded-full" />
+                <ul className="flex gap-1">
                 {area.sections.map((s) => (
                   <li key={s.id}>
-                    <NavLink
+                    <Link
                       to={`/${area.path}/${s.id}`}
+                      aria-current={s.id === section.id ? 'page' : undefined}
                       className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ${s.id === section.id ? active : idle}`}
                     >
                       <s.icon size={ICON.sm} aria-hidden />
                       {s.label}
-                    </NavLink>
+                    </Link>
                   </li>
                 ))}
-              </ul>
+                </ul>
+              </div>
             </nav>
           )}
         </div>
@@ -148,27 +155,31 @@ export default function Shell({
           <aside
             className={`sticky top-5 hidden ${grouped ? 'w-56' : 'w-[88px]'} shrink-0 flex-col justify-between gap-5 self-start lg:flex lg:h-[calc(100dvh-8.5rem)]`}
           >
-            <nav aria-label="Pages" className="no-scrollbar min-h-0 overflow-y-auto rounded-[28px] bg-card p-1.5">
+            <div className="glass flex min-h-0 flex-col overflow-hidden rounded-[28px]">
+              <nav aria-label="Pages" className="no-scrollbar relative isolate min-h-0 overflow-y-auto p-1.5">
+                <GlassPill className="rounded-2xl" />
               {menu.map((group) => (
                 <div key={group.area.path} className={grouped ? 'pb-3' : ''}>
                   {grouped && <h2 className="px-4 pb-1 pt-3 text-sm font-semibold text-fg-muted">{group.area.label}</h2>}
                   <ul className="space-y-1">
                     {group.sections.map((s) => (
                       <li key={s.id}>
-                        <NavLink
+                        <Link
                           to={`/${group.area.path}/${s.id}`}
+                          aria-current={group.area === area && s.id === section.id ? 'page' : undefined}
                           className={`${grouped ? rowButton : railButton} ${group.area === area && s.id === section.id ? active : idle}`}
                         >
                           <s.icon size={ICON.md} className="shrink-0" aria-hidden />
                           {s.label}
-                        </NavLink>
+                        </Link>
                       </li>
                     ))}
                   </ul>
                 </div>
               ))}
-            </nav>
-            <div className={`flex shrink-0 items-center rounded-[28px] bg-card p-1.5 ${grouped ? 'justify-around' : 'flex-col'}`}>
+              </nav>
+            </div>
+            <div className={`flex shrink-0 items-center glass rounded-[28px] p-1.5 ${grouped ? 'justify-around' : 'flex-col'}`}>
               {themeButton}
               <a
                 href={siteUrl('/')}

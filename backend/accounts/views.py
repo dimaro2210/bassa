@@ -236,6 +236,17 @@ def me(request):
     return Response(me_payload(request.user, request))
 
 
+def finish_sign_in(request, user) -> Response:
+    """What follows a right password or passkey."""
+    login(request, user)
+    ask_for_code_if_new_device(request, user)
+    if admin_branches_for(user):
+        record(user, "ADMIN_SIGNED_IN", user)
+    response = Response(me_payload(user, request))
+    remember_admin_device(request, response, user)
+    return response
+
+
 @api_view(["POST"])
 @permission_classes([Public])
 @throttle_classes([LoginRateThrottle])
@@ -290,13 +301,7 @@ def login_view(request):
         return Response({"detail": GENERIC_ERROR}, status=status.HTTP_400_BAD_REQUEST)
 
     cache.delete(attempts_key)
-    login(request, user)
-    ask_for_code_if_new_device(request, user)
-    if admin_branches_for(user):
-        record(user, "ADMIN_SIGNED_IN", user)
-    response = Response(me_payload(user, request))
-    remember_admin_device(request, response, user)
-    return response
+    return finish_sign_in(request, user)
 
 
 @api_view(["POST"])
@@ -412,6 +417,7 @@ def reset_password_view(request):
 
     account.set_password(new_password)
     account.save(update_fields=["password"])
+    account.passkeys.all().delete()  # an intruder may have added one
     revoke_user_sessions(account.pk)
     cache.delete(_login_key(account, identifier))
     record(account, "PASSWORD_RESET_COMPLETED", account)

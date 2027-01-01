@@ -11,3 +11,4 @@ whitenoise>=6.8
 psycopg[binary]>=3.2
 redis>=5.2
 cloudinary>=1.41,<2
+webauthn>=2.5,<3

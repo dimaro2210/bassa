@@ -35,13 +35,13 @@ export default function Layout() {
   const hasDesktopSidebar = Boolean(me?.authenticated)
   const desktopOffsetClass = hasDesktopSidebar
     ? contentCollapsed
-      ? 'md:pl-[76px]'
-      : 'md:pl-[264px]'
+      ? 'md:pl-[88px]'
+      : 'md:pl-[276px]'
     : ''
   const floatingLeftClass = hasDesktopSidebar
     ? contentCollapsed
-      ? 'md:left-[92px]'
-      : 'md:left-[280px]'
+      ? 'md:left-[104px]'
+      : 'md:left-[292px]'
     : 'md:left-6'
 
   useEffect(() => {

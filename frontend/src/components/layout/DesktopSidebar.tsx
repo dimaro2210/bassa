@@ -173,7 +173,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
   return (
     <aside
       aria-label="Desktop workspace navigation"
-      className={`glass fixed inset-y-0 left-0 z-[1000] hidden flex-col transition-[width] duration-300 ease-glide md:flex ${
+      className={`glass glass-light fixed inset-y-3 left-3 z-[1000] hidden flex-col rounded-[28px] transition-[width] duration-300 ease-glide md:flex ${
         collapsed ? 'w-[76px]' : 'w-[264px]'
       }`}
     >
@@ -623,7 +623,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
         <div
           role="tooltip"
           style={{ top: hoveredTip.top }}
-          className="pointer-events-none fixed left-[86px] z-[1300] -translate-y-1/2 whitespace-nowrap rounded-lg bg-fg px-3 py-1.5 text-xs font-semibold text-card shadow-float"
+          className="pointer-events-none fixed left-[98px] z-[1300] -translate-y-1/2 whitespace-nowrap rounded-lg bg-fg px-3 py-1.5 text-xs font-semibold text-card shadow-float"
         >
           {hoveredTip.label}
         </div>
@@ -636,7 +636,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
           role="dialog"
           aria-label="Notifications"
           className={`fixed top-6 z-[1250] max-h-[calc(100dvh-3rem)] w-[min(400px,calc(100vw-6.5rem))] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-card shadow-float ${
-            collapsed ? 'left-[88px]' : 'left-[276px]'
+            collapsed ? 'left-[100px]' : 'left-[288px]'
           }`}
         >
           <NotificationList as="h2" onOpen={() => setNotifOpen(false)} />

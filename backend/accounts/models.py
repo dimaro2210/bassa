@@ -296,3 +296,24 @@ class AccountOTP(models.Model):
 
     def __str__(self) -> str:
         return f"OTP({self.purpose}, user={self.user_id})"
+
+
+class Passkey(models.Model):
+    """
+    Sign-in with the fingerprint, face or screen lock of one device. That check happens
+    on the device: what is kept here is a public key, which cannot be used to sign in.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="passkeys")
+    credential_id = models.CharField(max_length=1400, unique=True)
+    public_key = models.BinaryField()
+    sign_count = models.PositiveBigIntegerField(default=0)
+    device = models.CharField(max_length=60)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self) -> str:
+        return f"{self.device} (user={self.user_id})"

@@ -1,4 +1,4 @@
-import { Activity, ChevronRight, CircleUser, Download, IdCard, KeyRound, LifeBuoy, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
+import { Activity, ChevronRight, CircleUser, Download, Fingerprint, IdCard, KeyRound, LifeBuoy, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -6,7 +6,9 @@ import InstallApp from '../components/layout/InstallApp'
 import EditProfile from '../components/settings/EditProfile'
 import { MyActivity, MyVoice } from '../components/settings/History'
 import Password from '../components/settings/Password'
+import Passkeys from '../components/settings/Passkeys'
 import PersonalDetails from '../components/settings/PersonalDetails'
+import GlassPill from '../components/ui/GlassPill'
 import MenuItem from '../components/ui/MenuItem'
 import { adminRole } from '../lib/adminRole'
 import { adminUrl } from '../lib/adminSite'
@@ -19,6 +21,7 @@ const SECTIONS: { id: string; label: string; icon: typeof IdCard; show: (me: Sig
   { id: 'profile', label: 'Edit profile', icon: UserPen, show: (me) => <EditProfile me={me} /> },
   { id: 'details', label: 'Personal details', icon: IdCard, show: (me) => <PersonalDetails me={me} /> },
   { id: 'password', label: 'Password', icon: KeyRound, show: () => <Password /> },
+  { id: 'fingerprint', label: 'Fingerprint and face', icon: Fingerprint, show: () => <Passkeys /> },
   { id: 'voice', label: 'Voice and blog posts', icon: Megaphone, show: () => <MyVoice /> },
   { id: 'activity', label: 'Votes and entries', icon: Activity, show: () => <MyActivity /> },
 ]
@@ -52,7 +55,8 @@ export default function Settings() {
       {(wide || !section) && <h1 className="mb-4 px-4 text-3xl font-bold text-heading md:px-0">Settings</h1>}
       <div className="md:grid md:grid-cols-[260px_1fr] md:items-start md:gap-6">
         {(wide || !section) && (
-          <nav aria-label="Settings" className="rounded-card bg-card p-2 shadow-card">
+          <nav aria-label="Settings" className="relative isolate rounded-card bg-card p-2 shadow-card">
+            <GlassPill className="rounded-2xl" />
             <ul>
               {SECTIONS.map((s) => (
                 <MenuItem

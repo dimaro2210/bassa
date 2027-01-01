@@ -1,0 +1,8 @@
+{% extends "mailer/base.html" %}
+{% block bar %}#1c1c1a{% endblock %}
+{% block body %}<h1 style="margin:0 0 12px;font-size:26px;line-height:1.25;font-weight:700;">Fingerprint or face login is on</h1>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0;border-top:1px solid #d9ddd5;border-bottom:1px solid #d9ddd5;"><tr><td style="padding:14px 0;color:#5b5f58;">When</td><td align="right" style="padding:14px 0;font-weight:700;">{{ when|date:"j F Y, H:i" }}</td></tr><tr><td style="padding:0 0 14px;color:#5b5f58;">Device</td><td align="right" style="padding:0 0 14px;font-weight:700;">{{ device }}</td></tr></table>
+<p style="margin:16px 0 0;">You can now open your BASSA account on this device with your fingerprint, face or screen lock. Your fingerprint and face stay on the device. We never receive them.</p>
+<p style="margin:16px 0 0;"><strong>If you did not,</strong> someone else may be in your account. Reset your password now. That also removes every fingerprint and face login.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="background:#1c1c1a;border-radius:999px;"><a href="{{ site }}/login" style="display:inline-block;padding:13px 26px;color:#ffffff;font-weight:700;text-decoration:none;">Reset my password</a></td></tr></table>{% endblock %}
+{% block why %}You got this because a new way to sign in was added to your BASSA account.{% endblock %}

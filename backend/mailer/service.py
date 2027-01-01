@@ -26,6 +26,7 @@ KINDS = {
     "membership": ("About your BASSA membership", "An admin has checked your details."),
     "help_reply": ("A reply from BASSA support", "We have answered your message."),
     "password_changed": ("Your BASSA password was changed", "If this was not you, act now."),
+    "passkey_added": ("Fingerprint or face login is on", "If this was not you, act now."),
     "account_status": ("About your BASSA account", "The status of your account has changed."),
     "admin_login": ("Your BASSA {role} login", "Sign in and choose your own password."),
     "admin_invite": ("You are invited to be BASSA {role}", "Accept it with the account you already have."),

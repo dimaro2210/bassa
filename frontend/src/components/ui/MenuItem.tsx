@@ -22,7 +22,7 @@ export default function MenuItem({
   children: ReactNode
 }) {
   const look = `flex min-h-12 w-full items-center gap-4 rounded-2xl px-4 text-left font-semibold text-fg transition-colors ${
-    current ? 'bg-link/10' : 'hover:bg-fg/5'
+    current ? '' : 'hover:bg-fg/5'
   }`
   const inside = (
     <>

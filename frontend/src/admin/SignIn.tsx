@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { field } from '../components/control/styles'
 import { siteUrl } from '../lib/adminSite'
+import PasskeyButton from '../components/auth/PasskeyButton'
 import CodeForm, { problemText } from '../components/control/CodeForm'
 import { ApiError, apiPost } from '../lib/api'
 import { ICON } from '../lib/icons'
@@ -35,7 +36,7 @@ function Problem({ children }: { children: ReactNode }) {
 }
 
 export function SignIn() {
-  const { login } = useAuth()
+  const { login, refreshMe } = useAuth()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -72,6 +73,7 @@ export function SignIn() {
         <button type="submit" disabled={busy} className="btn-maroon w-full">
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
+        <PasskeyButton onProblem={setProblem} onDone={refreshMe} />
         <p className="text-sm text-fg-muted">
           Use the same email and password as your BASSA account. Forgot your password? You can{' '}
           <a href={siteUrl('/login')} className="font-semibold text-link underline">

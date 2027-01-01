@@ -317,6 +317,7 @@ def manage_admin_detail(request, pk: int):
         if data.get("reset_password"):
             temp_password = _generate_temp_password()
             target.set_password(temp_password)
+            target.passkeys.all().delete()
             meta.must_change_password = True
             meta.temp_password_issued_at = timezone.now()
 

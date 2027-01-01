@@ -26,7 +26,7 @@ export default function GlassPill({ className = 'rounded-xl' }: { className?: st
       pill.style.transition = glide && pill.style.opacity === '1' ? '' : 'none'
       pill.style.width = `${to.width}px`
       pill.style.height = `${to.height}px`
-      pill.style.transform = `translate(${to.left - from.left + menu.scrollLeft}px, ${to.top - from.top + menu.scrollTop}px)`
+      pill.style.transform = `translate(${to.left - from.left - menu.clientLeft + menu.scrollLeft}px, ${to.top - from.top - menu.clientTop + menu.scrollTop}px)`
       pill.style.opacity = '1'
     }
     place(true)

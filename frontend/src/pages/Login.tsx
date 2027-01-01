@@ -2,6 +2,7 @@ import { CheckCircle2, Eye, EyeOff, KeyRound, LogIn, MailCheck, RefreshCw } from
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import PasskeyButton from '../components/auth/PasskeyButton'
 import SignUp from '../components/auth/SignUp'
 import PageHero from '../components/ui/PageHero'
 import { adminUrl } from '../lib/adminSite'
@@ -19,7 +20,7 @@ const inputClass =
 
 /** A1: sign in with Matric Number or Email, sign up (SignUp.tsx), or reset a forgotten password. */
 export default function Login() {
-  const { me, login, verifyEmail, resendVerification, forgotPassword, resetPassword } = useAuth()
+  const { me, login, refreshMe, verifyEmail, resendVerification, forgotPassword, resetPassword } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
@@ -427,6 +428,17 @@ export default function Login() {
                   ? 'Send 6-Digit Reset Code'
                   : 'Reset Password'}
           </button>
+
+          {mode === 'login' && (
+            <PasskeyButton
+              onProblem={setError}
+              onDone={async (found) => {
+                if (found?.authenticated && found.must_change_password) window.location.assign(adminUrl)
+                // Once signed in, this page sends people on by itself.
+                else await refreshMe()
+              }}
+            />
+          )}
 
           {(mode === 'forgot' || mode === 'reset') && (
             <p className="text-center text-sm">

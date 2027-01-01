@@ -17,6 +17,10 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self._cloudinary()
         self._redis()
+        if settings.EMAIL_BACKEND == "config.no_email.EmailNotSetUp":
+            self.stdout.write(self.style.ERROR("Email: NOT set up, so nobody can sign up. Set EMAIL_HOST, EMAIL_HOST_USER and EMAIL_HOST_PASSWORD."))
+        else:
+            self.stdout.write("Email: settings are present.")
 
     def _cloudinary(self):
         if not settings.CLOUDINARY_URL:

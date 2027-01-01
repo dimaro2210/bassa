@@ -349,7 +349,8 @@ EMAIL_IN_BACKGROUND = "test" not in sys.argv[1:2]
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",
     "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST and EMAIL_HOST_PASSWORD
-    else "django.core.mail.backends.console.EmailBackend",
+    # Printed in the window while developing. A live site must say that it cannot send.
+    else "django.core.mail.backends.console.EmailBackend" if DEBUG else "config.no_email.EmailNotSetUp",
 )
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or (
     f"BASSA <{EMAIL_HOST_USER}>" if "@" in EMAIL_HOST_USER else "BASSA <no-reply@bassa.uat.com>"

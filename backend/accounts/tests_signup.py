@@ -117,6 +117,8 @@ class SignUpTests(Base):
     def test_the_reason_is_given_when_an_email_cannot_be_sent(self):
         with mock.patch("accounts.signup.send", side_effect=OSError("blocked")):
             self.assertEqual(self.post("signup/start", {"email": "ada@x.ng"}).status_code, 503)
+        with self.settings(EMAIL_BACKEND="config.no_email.EmailNotSetUp"):
+            self.assertEqual(self.post("signup/start", {"email": "ada@x.ng"}).status_code, 503)
         self.assertEqual(self.post("signup/start", {"email": "ada@x.ng"}).status_code, 200)
 
 

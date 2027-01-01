@@ -112,6 +112,36 @@ class UserProfile(models.Model):
         return f"Profile({self.user.email or self.user.username})"
 
 
+class Follow(models.Model):
+    """One person follows another."""
+
+    follower = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="follows")
+    followed = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="followed_by")
+    # Whether the followed person has seen the notification.
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["follower", "followed"], name="one_follow_each"),
+            models.CheckConstraint(condition=~models.Q(follower=models.F("followed")), name="no_self_follow"),
+        ]
+
+
+class ProfileView(models.Model):
+    """The last time someone opened a profile. Its owner sees only how many people, never who."""
+
+    person = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile_views")
+    visitor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    seen_at = models.DateTimeField()
+    is_read = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["person", "visitor"], name="one_profile_view_each")]
+        indexes = [models.Index(fields=["person", "seen_at"])]
+
+
 class AccountActivity(models.Model):
     """When someone last had the site open. Only the latest time is kept, never a history."""
 

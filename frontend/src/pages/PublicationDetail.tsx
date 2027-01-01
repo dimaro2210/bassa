@@ -1,18 +1,20 @@
-import { ArrowLeft, BadgeCheck, ExternalLink, Maximize2 } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, BadgeCheck, ExternalLink } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Comments from '../components/publications/Comments'
+import FollowButton from '../components/publications/FollowButton'
+import PhotoGrid from '../components/publications/PhotoGrid'
 import PostActions from '../components/publications/PostActions'
 import PostMenu from '../components/publications/PostMenu'
+import PostViewer from '../components/publications/PostViewer'
 import RichText from '../components/publications/RichText'
 import Avatar from '../components/ui/Avatar'
-import ImageLightbox from '../components/ui/ImageLightbox'
 import PublicationCard from '../components/ui/PublicationCard'
 import SectionHeading from '../components/ui/SectionHeading'
 import { ErrorState, SkeletonText } from '../components/ui/States'
 import { ApiError, useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { ICON } from '../lib/icons'
+import { usePostViewer } from '../lib/postViewer'
 import { useRealtimeRefresh } from '../lib/realtime'
 import type { PublicationDetailResponse } from '../lib/types'
 import NotFound from './NotFound'
@@ -25,7 +27,7 @@ export default function PublicationDetail() {
     `/publications/posts/${encodeURIComponent(slug)}/`,
   )
   useRealtimeRefresh('publication', refreshSilent)
-  const [zoomed, setZoomed] = useState(false)
+  const viewer = usePostViewer(data?.id ?? 0)
 
   if (error instanceof ApiError && error.status === 404) return <NotFound />
 
@@ -63,17 +65,18 @@ export default function PublicationDetail() {
                     preload="metadata"
                     className="w-full rounded-card bg-black shadow-card"
                   />
+                ) : data.images.length > 1 ? (
+                  <div className="overflow-hidden rounded-card shadow-card">
+                    <PhotoGrid images={data.images} grid={data.grid} onOpen={viewer.show} />
+                  </div>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setZoomed(true)}
-                    aria-label={`View full size: ${data.title}`}
-                    className="relative block w-full overflow-hidden rounded-card shadow-card"
+                    onClick={() => viewer.show()}
+                    aria-label={`Open full screen: ${data.title}`}
+                    className="block w-full overflow-hidden rounded-card shadow-card"
                   >
-                    <img src={data.image_url!} alt={`Poster: ${data.title}`} className="h-auto w-full" />
-                    <span className="glass-clear absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full text-white">
-                      <Maximize2 size={ICON.sm} aria-hidden />
-                    </span>
+                    <img src={data.image_url!} alt="" className="h-auto w-full" />
                   </button>
                 )}
               </div>
@@ -81,10 +84,22 @@ export default function PublicationDetail() {
 
             <div className="min-w-0 max-w-prose">
               <div className="flex items-center gap-3">
-                <Avatar name={data.publisher_name} photoUrl={data.author_avatar_url} size="sm" />
+                {data.author_handle ? (
+                  <Link to={`/people/${data.author_handle}`} tabIndex={-1} aria-hidden className="shrink-0">
+                    <Avatar name={data.publisher_name} photoUrl={data.author_avatar_url} size="sm" />
+                  </Link>
+                ) : (
+                  <Avatar name={data.publisher_name} photoUrl={data.author_avatar_url} size="sm" />
+                )}
                 <div className="min-w-0 flex-1 leading-tight">
                   <p className="flex items-center gap-1 font-bold text-fg">
-                    <span className="truncate">{data.publisher_name}</span>
+                    {data.author_handle ? (
+                      <Link to={`/people/${data.author_handle}`} className="truncate hover:underline">
+                        {data.publisher_name}
+                      </Link>
+                    ) : (
+                      <span className="truncate">{data.publisher_name}</span>
+                    )}
                     {data.is_official && (
                       <BadgeCheck size={ICON.sm} aria-label="Official" className="shrink-0 text-link" />
                     )}
@@ -93,6 +108,9 @@ export default function PublicationDetail() {
                     {formatDate(data.published_at)}
                   </time>
                 </div>
+                {data.author_handle && !data.is_mine && (
+                  <FollowButton handle={data.author_handle} name={data.publisher_name} following={data.author_followed} source={data} text />
+                )}
                 <PostMenu
                   pub={data}
                   canManage={data.can_manage}
@@ -148,14 +166,7 @@ export default function PublicationDetail() {
         </section>
       )}
 
-      {zoomed && data?.image_url && (
-        <ImageLightbox
-          src={data.image_url}
-          name={data.title}
-          subtitle={`${data.publisher_name} · ${data.publisher_type_label}`}
-          onClose={() => setZoomed(false)}
-        />
-      )}
+      {data && viewer.open && <PostViewer pub={data} photo={viewer.photo} onClose={viewer.close} />}
     </>
   )
 }

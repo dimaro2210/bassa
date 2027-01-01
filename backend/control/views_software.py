@@ -27,7 +27,7 @@ from .permissions import IsSuperAdmin
 @api_view(["GET"])
 @permission_classes([IsSuperAdmin])
 def software_publications(request):
-    items = PublicPublication.objects.select_related("uploaded_by__profile").order_by("-is_pinned", "-published_at")
+    items = PublicPublication.objects.select_related("uploaded_by__profile").prefetch_related("photos").order_by("-is_pinned", "-published_at")
     return Response({"results": PublicPublicationSerializer(items, many=True, context={"request": request}).data})
 
 

@@ -4,7 +4,7 @@ from django.db import transaction
 from audit.models import record
 
 from . import services
-from .models import PublicationComment, PublicPublication
+from .models import PublicationComment, PublicationPhoto, PublicPublication
 
 
 class SoftwareAdminOnly(admin.ModelAdmin):
@@ -29,8 +29,14 @@ class SoftwareAdminOnly(admin.ModelAdmin):
         return self._is_software_admin(request)
 
 
+class PhotoInline(admin.TabularInline):
+    model = PublicationPhoto
+    extra = 0
+
+
 @admin.register(PublicPublication)
 class PublicPublicationAdmin(SoftwareAdminOnly):
+    inlines = [PhotoInline]
 
     list_display = [
         "title",
@@ -50,7 +56,7 @@ class PublicPublicationAdmin(SoftwareAdminOnly):
             "Publication details",
             {"fields": ["title", "slug", "publisher_type", "publisher_name", "summary", "external_link"]},
         ),
-        ("Soft-copy media", {"fields": ["media_kind", "image", "video"]}),
+        ("Soft-copy media", {"fields": ["media_kind", "image", "grid", "video"]}),
         ("Visibility & audit", {"fields": ["is_pinned", "is_published", "is_sample", "published_at", "uploaded_by", "created_at"]}),
     ]
 

@@ -201,7 +201,12 @@ export interface PublicPublication {
   summary: string
   media_kind: PublicationMediaKind
   media_kind_label: string
+  /** The first photo. */
   image_url: string | null
+  /** Every photo. */
+  images: string[]
+  /** How many photos show in the feed: 2 to 6. */
+  grid: number
   video_url: string | null
   external_link: string
   is_pinned: boolean
@@ -213,6 +218,8 @@ export interface PublicPublication {
   author_avatar_url: string | null
   /** The poster's @name. Empty on official posts. */
   author_handle: string | null
+  /** Whether the reader follows the poster. */
+  author_followed: boolean
   /** The @names in the text that belong to someone. */
   mentions: string[]
   is_mine: boolean
@@ -250,13 +257,28 @@ export interface PersonProfile {
   handle: string
   name: string
   avatar_url: string | null
-  cover_url: string | null
   bio: string
   department: string
   level: string
   joined: string
   post_count: number
+  follower_count: number
+  following_count: number
+  is_following: boolean
+  follows_me: boolean
   is_me: boolean
+}
+
+/** GET /people/<handle>/followers/ and /following/ */
+export interface PeopleListResponse {
+  results: { handle: string; name: string; avatar_url: string | null; is_following: boolean; is_me: boolean }[]
+}
+
+/** GET /auth/notices/ : new followers, and how many people opened my profile (never who). */
+export interface PeopleNotices {
+  unread: number
+  visits: { count: number; last_at: string; is_read: boolean } | null
+  followers: { id: number; name: string; handle: string | null; is_read: boolean; created_at: string }[]
 }
 
 /** One line in the list that opens after # or @. */

@@ -582,7 +582,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
         {collapsed ? (
           <div data-tour="account-link" className="flex flex-col items-center gap-2">
             <Link
-              to="/account"
+              to={me.handle ? `/people/${me.handle}` : '/account'}
               onMouseEnter={(e) => showTip(`${me.name} · Profile`, e.currentTarget)}
               onMouseLeave={clearTip}
               aria-label={`Profile: ${me.name}`}
@@ -609,7 +609,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
         ) : (
           <div data-tour="account-link" className="flex items-center gap-2 rounded-xl px-1.5 py-1">
             <Link
-              to="/account"
+              to={me.handle ? `/people/${me.handle}` : '/account'}
               className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-canvas"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-canvas font-bold text-link">

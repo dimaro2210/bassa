@@ -74,7 +74,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
           </div>
           {me?.authenticated ? (
             // Phones only: from tablets up the sidebar replaces this header.
-            <Link to="/account" aria-label="Your account" className={iconButton}>
+            <Link to={me.handle ? `/people/${me.handle}` : '/account'} aria-label="Your profile" className={iconButton}>
               {me.avatar_url ? (
                 <img src={me.avatar_url} alt="" className="h-9 w-9 rounded-full object-cover" />
               ) : (

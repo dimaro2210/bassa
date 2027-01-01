@@ -10,8 +10,8 @@ const iconButton =
   'relative flex h-11 w-11 items-center justify-center rounded-full text-link transition-colors duration-150 hover:bg-link/10 active:bg-link/20'
 
 export default function NotificationBell() {
-  const { items, unreadCount, lastReadId, markAllRead, openPublication, unreadMentions } = usePublicationNotifications()
-  const totalUnread = unreadCount + unreadMentions
+  const { items, unreadCount, lastReadId, markAllRead, openPublication, unreadMentions, unreadPeople } = usePublicationNotifications()
+  const totalUnread = unreadCount + unreadMentions + unreadPeople
   const [open, setOpen] = useState(false)
   const [browserPerm, setBrowserPerm] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
@@ -70,7 +70,7 @@ export default function NotificationBell() {
       {open && (
         <div
           role="dialog"
-          aria-label="Public information notifications"
+          aria-label="Notifications"
           className="card absolute right-0 top-13 z-[1200] w-[360px] max-sm:!fixed max-sm:inset-x-2.5 max-sm:top-20 max-sm:w-auto overflow-hidden border border-line p-0 shadow-float"
         >
           <MentionNotices onOpen={() => setOpen(false)} />

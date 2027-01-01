@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from config.uploads import validate_uploaded_file
@@ -6,8 +7,24 @@ from .models import OFFICIAL_TYPES, MediaKind, PublicPublication, PublisherType
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_VIDEO_BYTES = 50 * 1024 * 1024  # 50 MB
+MAX_PHOTOS = 10
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 ALLOWED_VIDEO_EXTS = {".mp4", ".webm", ".mov", ".m4v"}
+
+
+class PhotosField(serializers.ListField):
+    """One or more photos sent under the same name, with a plain message when one is not a photo."""
+
+    child = serializers.ImageField()
+
+    def run_child_validation(self, data):
+        photos = []
+        for number, item in enumerate(data, 1):
+            try:
+                photos.append(self.child.run_validation(item))
+            except (serializers.ValidationError, DjangoValidationError) as error:
+                raise serializers.ValidationError([f"Photo {number}: {serializers.as_serializer_error(error)['non_field_errors'][0]}"])
+        return photos
 
 
 def handles_of(mentions) -> list[str]:
@@ -18,7 +35,9 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
     publisher_type_label = serializers.CharField(source="get_publisher_type_display", read_only=True)
     media_kind_label = serializers.CharField(source="get_media_kind_display", read_only=True)
     image_url = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()
     video_url = serializers.SerializerMethodField()
+    author_followed = serializers.SerializerMethodField()
     social = serializers.SerializerMethodField()
     author_avatar_url = serializers.SerializerMethodField()
     author_handle = serializers.SerializerMethodField()
@@ -38,6 +57,8 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
             "media_kind",
             "media_kind_label",
             "image_url",
+            "images",
+            "grid",
             "video_url",
             "external_link",
             "is_pinned",
@@ -47,6 +68,7 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
             "is_official",
             "author_avatar_url",
             "author_handle",
+            "author_followed",
             "mentions",
             "is_mine",
             "published_at",
@@ -56,6 +78,16 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
     def get_author_handle(self, obj: PublicPublication) -> str | None:
         profile = None if obj.is_official else getattr(obj.uploaded_by, "profile", None)
         return profile.handle if profile else None
+
+    def get_author_followed(self, obj: PublicPublication) -> bool:
+        """Whether the person reading follows the person who posted."""
+        if obj.is_official or not obj.uploaded_by_id:
+            return False
+        if "following" not in self.context:
+            from accounts.follows import followed_ids
+
+            self.context["following"] = followed_ids(getattr(self.context.get("request"), "user", None))
+        return obj.uploaded_by_id in self.context["following"]
 
     def get_mentions(self, obj: PublicPublication) -> list[str]:
         """The @names in the text that belong to someone, so the page knows which to link."""
@@ -89,6 +121,14 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         return request.build_absolute_uri(obj.image.url) if request else obj.image.url
 
+    def get_images(self, obj: PublicPublication) -> list[str]:
+        """Every photo, in the order they were chosen."""
+        if not obj.image:
+            return []
+        request = self.context.get("request")
+        urls = [obj.image.url, *(photo.image.url for photo in obj.photos.all())]
+        return [request.build_absolute_uri(url) for url in urls] if request else urls
+
     def get_video_url(self, obj: PublicPublication) -> str | None:
         if not obj.video:
             return None
@@ -103,7 +143,8 @@ class PublicationUploadSerializer(serializers.Serializer):
     publisher_type = serializers.ChoiceField(choices=PublisherType.choices, default=PublisherType.STUDENT)
     publisher_name = serializers.CharField(max_length=140, required=False, allow_blank=True, default="")
     summary = serializers.CharField(max_length=1500, required=False, allow_blank=True, default="")
-    image = serializers.ImageField(required=False, allow_null=True)
+    image = PhotosField(required=False, default=list)
+    grid = serializers.IntegerField(min_value=2, max_value=6, default=4)
     video = serializers.FileField(required=False, allow_null=True)
     external_link = serializers.URLField(required=False, allow_blank=True, default="")
     is_pinned = serializers.BooleanField(default=False)
@@ -114,11 +155,13 @@ class PublicationUploadSerializer(serializers.Serializer):
         return value
 
     def validate(self, data):
-        image, video = data.get("image"), data.get("video")
-        if image and video:
+        photos, video = data["image"], data.get("video")
+        if photos and video:
             raise serializers.ValidationError({"image": "Add a photo or a video, not both."})
+        if len(photos) > MAX_PHOTOS:
+            raise serializers.ValidationError({"image": f"Add up to {MAX_PHOTOS} photos."})
         for field, upload, extensions, limit in (
-            ("image", image, ALLOWED_IMAGE_EXTS, MAX_IMAGE_BYTES),
+            *(("image", photo, ALLOWED_IMAGE_EXTS, MAX_IMAGE_BYTES) for photo in photos),
             ("video", video, ALLOWED_VIDEO_EXTS, MAX_VIDEO_BYTES),
         ):
             error = upload and validate_uploaded_file(
@@ -126,14 +169,14 @@ class PublicationUploadSerializer(serializers.Serializer):
             )
             if error:
                 raise serializers.ValidationError({field: error})
-        data["media_kind"] = MediaKind.IMAGE if image else MediaKind.VIDEO if video else MediaKind.TEXT
+        data["media_kind"] = MediaKind.IMAGE if photos else MediaKind.VIDEO if video else MediaKind.TEXT
 
         if data["publisher_type"] in OFFICIAL_TYPES:
             if len(data["title"]) < 3:
                 raise serializers.ValidationError({"title": "Official information needs a title."})
             if len(data["publisher_name"]) < 2:
                 raise serializers.ValidationError({"publisher_name": "Say which office or body this comes from."})
-        elif not (data["title"] or data["summary"] or image or video):
+        elif not (data["title"] or data["summary"] or photos or video):
             raise serializers.ValidationError({"summary": "Write something, or add a photo or video."})
         return data
 

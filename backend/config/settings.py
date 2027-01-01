@@ -267,6 +267,7 @@ REST_FRAMEWORK = {
         "privacy_request": "3/hour",
         "election_action": "30/hour",
         "publication_reaction": "60/minute",
+        "follow": "60/minute",
         "publication_comment": "10/minute",
         "publication_post": "10/hour",
         "suggestions": "120/minute",

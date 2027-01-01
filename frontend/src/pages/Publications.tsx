@@ -12,10 +12,11 @@ import type { PublicationListResponse, PublicPublication } from '../lib/types'
 import { useAuth } from '../lib/useAuth'
 import { usePublicationNotifications } from '../lib/usePublicationNotifications'
 
-type Tab = 'all' | 'official' | 'business' | 'general' | 'mine' | 'saved' | 'hidden'
+type Tab = 'all' | 'following' | 'official' | 'business' | 'general' | 'mine' | 'saved' | 'hidden'
 
 const TAB_QUERY: Record<Tab, string> = {
   all: '',
+  following: 'view=following',
   official: 'type=OFFICIAL',
   business: 'type=BRAND',
   general: 'type=STUDENT',
@@ -26,6 +27,7 @@ const TAB_QUERY: Record<Tab, string> = {
 
 const EMPTY: Record<Tab, string> = {
   all: 'No posts yet. Be the first.',
+  following: 'Follow people to see their posts here.',
   official: 'No official information yet.',
   business: 'No business posts yet.',
   general: 'No general posts yet.',
@@ -112,6 +114,7 @@ export default function Publications() {
 
   const tabs: { value: Tab; label: string; icon?: typeof Bookmark }[] = [
     { value: 'all', label: 'All' },
+    ...(me?.authenticated ? [{ value: 'following' as const, label: 'Following' }] : []),
     { value: 'official', label: 'Official' },
     { value: 'business', label: 'Business' },
     { value: 'general', label: 'General' },

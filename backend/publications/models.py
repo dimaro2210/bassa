@@ -62,6 +62,8 @@ class PublicPublication(models.Model):
     )
     media_kind = models.CharField(max_length=10, choices=MediaKind.choices, default=MediaKind.IMAGE)
     image = models.ImageField(upload_to="publications/images/%Y/%m/", blank=True)
+    # How many photos show in the feed before "+3". The rest open full screen.
+    grid = models.PositiveSmallIntegerField(default=4, choices=[(n, str(n)) for n in range(2, 7)])
     video = models.FileField(
         upload_to="publications/videos/%Y/%m/",
         blank=True,
@@ -112,6 +114,16 @@ class PublicPublication(models.Model):
                 counter += 1
             self.slug = candidate
         super().save(*args, **kwargs)
+
+
+class PublicationPhoto(models.Model):
+    """The second photo onwards. The first is the post's own `image`."""
+
+    publication = models.ForeignKey(PublicPublication, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField(upload_to="publications/images/%Y/%m/")
+
+    class Meta:
+        ordering = ["id"]
 
 
 class PublicationReaction(models.Model):

@@ -1,13 +1,16 @@
-import { AtSign } from 'lucide-react'
+import { AtSign, Eye, UserPlus } from 'lucide-react'
 import { useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { timeAgo } from '../../lib/format'
 import { ICON } from '../../lib/icons'
+import { useAuth } from '../../lib/useAuth'
 import { usePublicationNotifications } from '../../lib/usePublicationNotifications'
 
-/** "Someone mentioned you", at the top of the notifications list. Seeing them marks them as read. */
+/** Visits, new followers and mentions, at the top of the notifications list. Seeing them marks them as read. */
 export default function MentionNotices({ onOpen }: { onOpen: () => void }) {
-  const { mentions, markMentionsRead } = usePublicationNotifications()
+  const { me } = useAuth()
+  const { mentions, people, markMentionsRead } = usePublicationNotifications()
 
   useEffect(() => {
     markMentionsRead()
@@ -15,29 +18,79 @@ export default function MentionNotices({ onOpen }: { onOpen: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (mentions.length === 0) return null
+  const visits = people?.visits
+  const followers = people?.followers.slice(0, 5) ?? []
+  const myPage = me?.authenticated && me.handle ? `/people/${me.handle}` : '/account'
+  if (mentions.length === 0 && followers.length === 0 && !visits) return null
   return (
-    <ul aria-label="Mentions" className="max-h-56 divide-y divide-line overflow-y-auto border-b border-line">
+    <ul aria-label="About you" className="max-h-72 divide-y divide-line overflow-y-auto border-b border-line">
+      {visits && (
+        <Notice to={myPage} onOpen={onOpen} isRead={visits.is_read} icon={Eye} at={visits.last_at}>
+          {visits.count === 1 ? 'Somebody viewed your profile' : `${visits.count} people viewed your profile this week`}
+        </Notice>
+      )}
+      {followers.map((follower) => (
+        <Notice
+          key={follower.id}
+          to={follower.handle ? `/people/${follower.handle}` : myPage}
+          onOpen={onOpen}
+          isRead={follower.is_read}
+          icon={UserPlus}
+          at={follower.created_at}
+        >
+          <strong>{follower.name}</strong> started following you
+        </Notice>
+      ))}
       {mentions.slice(0, 5).map((mention) => (
-        <li key={mention.id}>
-          <Link
-            to={`/publications/${encodeURIComponent(mention.slug)}`}
-            onClick={onOpen}
-            className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-canvas ${mention.is_read ? '' : 'bg-link/5'}`}
-          >
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-link/15 text-link">
-              <AtSign size={ICON.sm} aria-hidden />
-            </span>
-            <span className="min-w-0 flex-1 text-sm">
-              <span className="block text-fg">
-                <strong>{mention.by}</strong> mentioned you in a {mention.in_comment ? 'comment' : 'post'}
-              </span>
-              <span className="block truncate text-fg-muted">{mention.text}</span>
-              <span className="block text-xs text-fg-muted">{timeAgo(mention.created_at)}</span>
-            </span>
-          </Link>
-        </li>
+        <Notice
+          key={mention.id}
+          to={`/publications/${encodeURIComponent(mention.slug)}`}
+          onOpen={onOpen}
+          isRead={mention.is_read}
+          icon={AtSign}
+          at={mention.created_at}
+          detail={mention.text}
+        >
+          <strong>{mention.by}</strong> mentioned you in a {mention.in_comment ? 'comment' : 'post'}
+        </Notice>
       ))}
     </ul>
+  )
+}
+
+function Notice({
+  to,
+  onOpen,
+  isRead,
+  icon: Icon,
+  at,
+  detail,
+  children,
+}: {
+  to: string
+  onOpen: () => void
+  isRead: boolean
+  icon: typeof Eye
+  at: string
+  detail?: string
+  children: ReactNode
+}) {
+  return (
+    <li>
+      <Link
+        to={to}
+        onClick={onOpen}
+        className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-canvas ${isRead ? '' : 'bg-link/5'}`}
+      >
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-link/15 text-link">
+          <Icon size={ICON.sm} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1 text-sm">
+          <span className="block text-fg">{children}</span>
+          {detail && <span className="block truncate text-fg-muted">{detail}</span>}
+          <span className="block text-xs text-fg-muted">{timeAgo(at)}</span>
+        </span>
+      </Link>
+    </li>
   )
 }

@@ -1,9 +1,11 @@
 import { ImagePlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { ApiError, apiPostForm } from '../../lib/api'
 import { ICON } from '../../lib/icons'
+import { shrinkPhoto } from '../../lib/shrinkPhoto'
 import type { PublicPublication, PublisherType } from '../../lib/types'
+import PhotoGrid, { GRID_SIZES, GridIcon } from './PhotoGrid'
 import Sheet from './Sheet'
 import TagTextarea from './TagTextarea'
 
@@ -15,6 +17,8 @@ const SOURCES: { value: PublisherType; label: string }[] = [
   { value: 'ASSOCIATION', label: 'BASSA / Association' },
   { value: 'ORGANISATION', label: 'Student organisation' },
 ]
+
+const MAX_PHOTOS = 10
 
 type Kind = 'general' | 'business' | 'official'
 
@@ -30,8 +34,10 @@ export default function PostComposer({
 }) {
   const [kind, setKind] = useState<Kind>('general')
   const [text, setText] = useState('')
-  const [file, setFile] = useState<File | null>(null)
-  const [preview, setPreview] = useState<string | null>(null)
+  // Up to ten photos, or one video.
+  const [files, setFiles] = useState<File[]>([])
+  const [previews, setPreviews] = useState<string[]>([])
+  const [grid, setGrid] = useState(4)
   const [title, setTitle] = useState('')
   const [source, setSource] = useState<PublisherType>('ASSOCIATION')
   const [from, setFrom] = useState('')
@@ -41,21 +47,30 @@ export default function PostComposer({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!file) {
-      setPreview(null)
+    const urls = files.map((file) => URL.createObjectURL(file))
+    setPreviews(urls)
+    return () => urls.forEach((url) => URL.revokeObjectURL(url))
+  }, [files])
+
+  function addFiles(event: ChangeEvent<HTMLInputElement>) {
+    const next = [...files, ...(event.target.files ?? [])]
+    event.target.value = ''
+    setError(null)
+    if (next.length > 1 && next.some((file) => file.type.startsWith('video/'))) {
+      setError('Add photos, or one video, not both.')
       return
     }
-    const url = URL.createObjectURL(file)
-    setPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
+    if (next.length > MAX_PHOTOS) setError(`A post can have up to ${MAX_PHOTOS} photos. The first ${MAX_PHOTOS} were kept.`)
+    setFiles(next.slice(0, MAX_PHOTOS))
+  }
 
   const official = kind === 'official'
-  const isVideo = file?.type.startsWith('video/') ?? false
-  const ready = official ? title.trim().length >= 3 && from.trim().length >= 2 : Boolean(text.trim() || file)
+  const isVideo = files[0]?.type.startsWith('video/') ?? false
+  const shownInFeed = Math.min(grid, files.length)
+  const ready = official ? title.trim().length >= 3 && from.trim().length >= 2 : Boolean(text.trim() || files.length)
 
   function close() {
-    if ((text.trim() || file) && !window.confirm('Discard this post?')) return
+    if ((text.trim() || files.length > 0) && !window.confirm('Discard this post?')) return
     onClose()
   }
 
@@ -65,7 +80,6 @@ export default function PostComposer({
     const body = new FormData()
     body.append('publisher_type', official ? source : kind === 'business' ? 'BRAND' : 'STUDENT')
     body.append('summary', text.trim())
-    if (file) body.append(isVideo ? 'video' : 'image', file)
     if (link.trim()) body.append('external_link', link.trim())
     if (official) {
       body.append('title', title.trim())
@@ -75,6 +89,8 @@ export default function PostComposer({
     setSending(true)
     setError(null)
     try {
+      for (const file of files) body.append(isVideo ? 'video' : 'image', isVideo ? file : await shrinkPhoto(file))
+      if (files.length > 1) body.append('grid', String(shownInFeed))
       onPosted(await apiPostForm<PublicPublication>('/publications/upload/', body))
     } catch (err) {
       setError(
@@ -149,34 +165,76 @@ export default function PostComposer({
             className={`${field} field-sizing-content block min-h-32 resize-none py-3`}
           />
 
-          {preview ? (
-            <div className="relative overflow-hidden rounded-2xl bg-black">
-              {isVideo ? (
-                <video src={preview} controls playsInline className="max-h-72 w-full" />
-              ) : (
-                <img src={preview} alt="Your photo" className="max-h-72 w-full object-contain" />
-              )}
-              <button
-                type="button"
-                onClick={() => setFile(null)}
-                aria-label="Remove photo or video"
-                className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white"
-              >
-                <X size={ICON.md} aria-hidden />
-              </button>
-            </div>
-          ) : (
+          {previews.length > 0 &&
+            (isVideo ? (
+              <div className="relative overflow-hidden rounded-2xl bg-black">
+                <video src={previews[0]} controls playsInline className="max-h-72 w-full" />
+                <RemoveButton label="Remove video" onClick={() => setFiles([])} />
+              </div>
+            ) : (
+              <>
+                {previews.length > 1 && (
+                  <>
+                    <fieldset>
+                      <legend className="mb-2 font-semibold text-fg">Photos shown in the feed</legend>
+                      <div className="flex gap-2">
+                        {GRID_SIZES.map((size) => (
+                          <label
+                            key={size}
+                            className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-sm font-bold ring-inset has-focus-visible:ring-2 has-focus-visible:ring-link ${
+                              size > previews.length
+                                ? 'bg-canvas text-fg-muted opacity-40'
+                                : size === shownInFeed
+                                  ? 'cursor-pointer bg-link/15 text-link ring-2 ring-link'
+                                  : 'cursor-pointer bg-canvas text-fg-muted hover:text-fg'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="post-grid"
+                              className="sr-only"
+                              disabled={size > previews.length}
+                              checked={size === shownInFeed}
+                              onChange={() => setGrid(size)}
+                            />
+                            <GridIcon size={size} />
+                            {size}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <div className="mx-auto max-w-72 overflow-hidden rounded-2xl">
+                      <PhotoGrid images={previews} grid={shownInFeed} />
+                    </div>
+                  </>
+                )}
+                <ul className={previews.length > 1 ? 'grid grid-cols-4 gap-2' : ''}>
+                  {previews.map((src, index) => (
+                    <li key={src} className="relative overflow-hidden rounded-2xl bg-black">
+                      <img
+                        src={src}
+                        alt={`Photo ${index + 1}`}
+                        className={previews.length > 1 ? 'aspect-square w-full object-cover' : 'max-h-72 w-full object-contain'}
+                      />
+                      <RemoveButton
+                        label={`Remove photo ${index + 1}`}
+                        onClick={() => setFiles(files.filter((_, at) => at !== index))}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ))}
+          {!isVideo && files.length < MAX_PHOTOS && (
             <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line font-semibold text-fg-muted transition-colors hover:border-link hover:text-link has-focus-visible:border-link">
               <ImagePlus size={ICON.md} aria-hidden />
-              Add a photo or video
+              {files.length > 0 ? 'Add more photos' : 'Add photos or a video'}
               <input
                 type="file"
+                multiple
                 className="sr-only"
                 accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
-                onChange={(e) => {
-                  setFile(e.target.files?.[0] ?? null)
-                  e.target.value = ''
-                }}
+                onChange={addFiles}
               />
             </label>
           )}
@@ -209,5 +267,20 @@ export default function PostComposer({
         </div>
       </form>
     </Sheet>
+  )
+}
+
+function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center"
+    >
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
+        <X size={ICON.sm} aria-hidden />
+      </span>
+    </button>
   )
 }

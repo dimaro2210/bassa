@@ -72,7 +72,8 @@
 }
 
 /* ---------- 2b. Semantic tokens, dark (Black / Dark Grey / White / Blue) ---------- */
-html.dark {
+html.dark,
+.always-dark {
   color-scheme: dark;
   --canvas: #0b0f17;
   --card: #141923;

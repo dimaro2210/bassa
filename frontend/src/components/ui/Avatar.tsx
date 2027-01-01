@@ -4,7 +4,7 @@ import ImageLightbox from './ImageLightbox'
 interface AvatarProps {
   name: string
   photoUrl: string | null
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'profile'
   /** Allow clicking a portrait to magnify it in a full-screen lightbox (do not enable inside a button/Link). */
   zoomable?: boolean
   subtitle?: string
@@ -27,7 +27,7 @@ function initials(name: string): string {
  */
 export default function Avatar({ name, photoUrl, size = 'md', zoomable = false, subtitle }: AvatarProps) {
   const [open, setOpen] = useState(false)
-  const box = { sm: 'h-10 w-10 text-sm', md: 'h-16 w-16 text-xl', lg: 'h-28 w-28 text-3xl' }[size]
+  const box = { sm: 'h-10 w-10 text-sm', md: 'h-16 w-16 text-xl', lg: 'h-28 w-28 text-3xl', profile: 'h-20 w-20 text-2xl sm:h-36 sm:w-36 sm:text-4xl' }[size]
 
   if (photoUrl) {
     if (zoomable) {

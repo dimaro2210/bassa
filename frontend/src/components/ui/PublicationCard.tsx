@@ -3,11 +3,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { timeAgo } from '../../lib/format'
 import { ICON } from '../../lib/icons'
+import { usePostViewer } from '../../lib/postViewer'
 import { usePublicationSocial } from '../../lib/publicationSocial'
 import type { PublicPublication } from '../../lib/types'
 import CommentsSheet from '../publications/CommentsSheet'
+import FollowButton from '../publications/FollowButton'
+import PhotoGrid from '../publications/PhotoGrid'
 import PostActions from '../publications/PostActions'
 import PostMenu from '../publications/PostMenu'
+import PostViewer from '../publications/PostViewer'
 import RichText from '../publications/RichText'
 import Avatar from './Avatar'
 
@@ -49,7 +53,7 @@ function TextLink({
   )
 }
 
-/** One notice as a social post. The picture and the text open its page. */
+/** One notice as a social post. The picture opens full screen; the text opens its page. */
 export default function PublicationCard({
   pub,
   headingLevel = 'h2',
@@ -67,11 +71,19 @@ export default function PublicationCard({
   const { comment_count: commentCount } = usePublicationSocial(pub)
   const [ratio, setRatio] = useState(1)
   const [commentsOpen, setCommentsOpen] = useState(false)
+  const viewer = usePostViewer(pub.id)
+  const avatar = <Avatar name={pub.publisher_name} photoUrl={pub.author_avatar_url} size="sm" />
 
   return (
     <article className="overflow-hidden rounded-[inherit] bg-card shadow-card">
       <header className="flex items-center gap-3 px-4 py-3">
-        <Avatar name={pub.publisher_name} photoUrl={pub.author_avatar_url} size="sm" />
+        {pub.author_handle ? (
+          <Link to={`/people/${pub.author_handle}`} tabIndex={-1} aria-hidden className="shrink-0">
+            {avatar}
+          </Link>
+        ) : (
+          avatar
+        )}
         <div className="min-w-0 flex-1 leading-tight">
           <p className="flex items-center gap-1 font-bold text-fg">
             {pub.author_handle ? (
@@ -86,13 +98,23 @@ export default function PublicationCard({
           <p className="truncate text-sm text-fg-muted">
             {pub.publisher_type === 'BRAND' ? 'Business · ' : pub.is_official ? `${pub.publisher_type_label} · ` : ''}
             <time dateTime={pub.published_at}>{timeAgo(pub.published_at)}</time>
+            {pub.is_pinned && (
+              <span className="ml-2 inline-flex items-center gap-1 font-semibold">
+                <Pin size={14} aria-hidden />
+                Pinned
+              </span>
+            )}
           </p>
         </div>
-        {pub.is_pinned && (
-          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-fg-muted">
-            <Pin size={ICON.sm} aria-hidden />
-            Pinned
-          </span>
+        {pub.author_handle && !pub.is_mine && (
+          <FollowButton
+            handle={pub.author_handle}
+            name={pub.publisher_name}
+            following={pub.author_followed}
+            source={pub}
+            text
+            className="-mr-2"
+          />
         )}
         {onChanged && <PostMenu pub={pub} canManage={canManage} onChanged={onChanged} />}
       </header>
@@ -106,8 +128,16 @@ export default function PublicationCard({
           aria-label={pub.title}
           className="max-h-[80dvh] w-full bg-black"
         />
+      ) : pub.images.length > 1 ? (
+        <PhotoGrid images={pub.images} grid={pub.grid} onOpen={viewer.show} />
       ) : pub.image_url ? (
-        <Link to={page} tabIndex={-1} aria-hidden className="block bg-canvas" style={{ aspectRatio: ratio }}>
+        <button
+          type="button"
+          onClick={() => viewer.show()}
+          aria-label={`Open full screen: ${pub.title}`}
+          className="block w-full bg-canvas"
+          style={{ aspectRatio: ratio }}
+        >
           <img
             src={pub.image_url}
             alt=""
@@ -115,7 +145,7 @@ export default function PublicationCard({
             onLoad={(e) => setRatio(clampRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight))}
             className="h-full w-full object-cover"
           />
-        </Link>
+        </button>
       ) : (
         <TextLink pub={pub} page={page} Heading={Heading} />
       )}
@@ -136,6 +166,7 @@ export default function PublicationCard({
         </button>
       </div>
 
+      {viewer.open && <PostViewer pub={pub} photo={viewer.photo} onClose={viewer.close} />}
       {commentsOpen && <CommentsSheet pub={pub} onClose={() => setCommentsOpen(false)} />}
     </article>
   )

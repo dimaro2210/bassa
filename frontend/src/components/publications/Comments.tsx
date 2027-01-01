@@ -118,7 +118,13 @@ export default function Comments({ pub, inputId, fill = false }: { pub: PublicPu
         <ul className="space-y-5">
           {comments?.map((comment) => (
             <li key={comment.id} className="flex gap-3">
-              <Avatar name={comment.author_name} photoUrl={comment.author_avatar_url} size="sm" />
+              {comment.author_handle ? (
+                <Link to={`/people/${comment.author_handle}`} tabIndex={-1} aria-hidden className="h-fit shrink-0">
+                  <Avatar name={comment.author_name} photoUrl={comment.author_avatar_url} size="sm" />
+                </Link>
+              ) : (
+                <Avatar name={comment.author_name} photoUrl={comment.author_avatar_url} size="sm" />
+              )}
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
                   {comment.author_handle ? (

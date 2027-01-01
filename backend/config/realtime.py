@@ -22,6 +22,8 @@ from django.http import StreamingHttpResponse
 from django.views.decorators.http import require_GET
 
 from accounts.activity import mark_seen
+from accounts.follows import unread_people
+from accounts.models import Follow
 from blog.models import BlogPost
 from content.workflow import ContentStatus
 from elections.models import CandidateApplication, Election, ElectoralPosition, Vote
@@ -101,6 +103,7 @@ def ensure_realtime_signals() -> None:
         PublicPublication,
         PublicationLike,
         PublicationComment,
+        Follow,
         BlogPost,
         FeedbackSubmission,
         SafetyReport,
@@ -253,10 +256,14 @@ async def realtime_stream(request):
             social = await sync_to_async(live_counts_at)(last_seq)
             yield _social_event(list(social.values()))
 
-            # Only this person's own count, on their own connection.
-            my_unread = sync_to_async(lambda: unread_mentions(getattr(request, "user", None)))
+            # Only this person's own counts, on their own connection.
+            def count_unread() -> dict:
+                user = getattr(request, "user", None)
+                return {"unread": unread_mentions(user), "people": unread_people(user)}
+
+            my_unread = sync_to_async(count_unread)
             unread = await my_unread()
-            yield f"event: mentions\ndata: {json.dumps({'unread': unread})}\n\n"
+            yield f"event: mentions\ndata: {json.dumps(unread)}\n\n"
 
             if not once and redis_url:
                 try:
@@ -297,7 +304,7 @@ async def realtime_stream(request):
                     latest_unread = await my_unread()
                     if latest_unread != unread:
                         unread = latest_unread
-                        yield f"event: mentions\ndata: {json.dumps({'unread': unread})}\n\n"
+                        yield f"event: mentions\ndata: {json.dumps(unread)}\n\n"
 
                 if once or now >= deadline:
                     break

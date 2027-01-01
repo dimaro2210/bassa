@@ -20,7 +20,7 @@ from accounts.access import Public
 from audit.models import record
 
 from . import services
-from .models import PublicPublication
+from .models import OFFICIAL_TYPES, PublicPublication
 from .serializers import PublicationManageSerializer, PublicationUploadSerializer, PublicPublicationSerializer
 from .social import social_context
 from .tagging import posts_by
@@ -37,7 +37,7 @@ def list_publications(request):
     The feed, newest first with pinned posts on top.
 
     ?type= a publisher type or OFFICIAL, ?q= search, ?limit= how many so far,
-    ?view=saved or mine (signed in), ?view=hidden (content managers),
+    ?view=saved, mine or following (signed in), ?view=hidden (content managers),
     ?tag= a hashtag, ?by= an @name.
     """
     params = request.query_params
@@ -46,7 +46,7 @@ def list_publications(request):
     items = services.published_publications(
         publisher_type=params.get("type", "").strip().upper(), query=params.get("q", "")
     )
-    if view in ("saved", "mine", "hidden") and not user.is_authenticated:
+    if view in ("saved", "mine", "following", "hidden") and not user.is_authenticated:
         items = items.none()
     elif view == "saved":
         items = items.filter(saves__user=user)
@@ -56,10 +56,12 @@ def list_publications(request):
         items = (
             PublicPublication.objects.filter(is_published=False)
             .select_related("uploaded_by__profile")
-            .prefetch_related(services.post_mentions())
+            .prefetch_related(services.post_mentions(), "photos")
             if services.is_content_manager(user)
             else items.none()
         )
+    elif view == "following":
+        items = items.filter(uploaded_by__followed_by__follower=user).exclude(publisher_type__in=OFFICIAL_TYPES)
     if params.get("tag"):
         items = items.filter(tags__name=params["tag"].lower())
     if params.get("by"):
@@ -242,7 +244,8 @@ def upload_publication(request):
         publisher_name=name,
         summary=data["summary"],
         media_kind=data["media_kind"],
-        image=data.get("image"),
+        photos=data["image"],
+        grid=data["grid"],
         video=data.get("video"),
         external_link=data["external_link"],
         is_pinned=manager and data["is_pinned"],

@@ -1,0 +1,46 @@
+import { useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+
+/**
+ * What every full-screen layer needs: the page behind stays still, Tab stays
+ * inside, Escape closes, and focus returns to where it was. Pass active=false
+ * while another layer is open on top.
+ */
+export function useDialog(panelRef: RefObject<HTMLElement | null>, onClose: () => void, active = true): void {
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  const activeRef = useRef(active)
+  activeRef.current = active
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    panelRef.current?.focus()
+
+    function onKey(event: KeyboardEvent) {
+      if (!activeRef.current) return
+      if (event.key === 'Escape') closeRef.current()
+      if (event.key !== 'Tab' || !panelRef.current) return
+      const stops = panelRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), textarea, input:not(:disabled), select',
+      )
+      const first = stops[0]
+      const last = stops[stops.length - 1]
+      const focused = document.activeElement
+      if (event.shiftKey && (focused === first || focused === panelRef.current)) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && focused === last) {
+        event.preventDefault()
+        first?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+      opener?.focus({ preventScroll: true })
+    }
+  }, [panelRef])
+}

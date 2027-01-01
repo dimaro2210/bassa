@@ -1,8 +1,9 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ICON } from '../../lib/icons'
+import { useDialog } from '../../lib/useDialog'
 
 /** A panel over the feed: a bottom sheet on phones, centred on wider screens. */
 export default function Sheet({
@@ -17,39 +18,7 @@ export default function Sheet({
   className?: string
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    panelRef.current?.focus()
-
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') closeRef.current()
-      if (event.key !== 'Tab' || !panelRef.current) return
-      const stops = panelRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not(:disabled), textarea, input:not(:disabled), select',
-      )
-      const first = stops[0]
-      const last = stops[stops.length - 1]
-      const active = document.activeElement
-      if (event.shiftKey && (active === first || active === panelRef.current)) {
-        event.preventDefault()
-        last?.focus()
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault()
-        first?.focus()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previousOverflow
-      opener?.focus()
-    }
-  }, [])
+  useDialog(panelRef, onClose)
 
   return createPortal(
     <div

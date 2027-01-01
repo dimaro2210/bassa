@@ -12,7 +12,7 @@ from PIL import Image, ImageOps
 from accounts.roles import admin_branches_for, admin_ready
 from audit.models import record
 
-from .models import OFFICIAL_TYPES, MediaKind, Mention, PublicPublication
+from .models import OFFICIAL_TYPES, MediaKind, Mention, PublicationPhoto, PublicPublication
 from .tagging import save_mentions, save_tags
 
 MAX_IMAGE_SIDE = 1600
@@ -65,8 +65,8 @@ def clean_image(upload):
 
 
 def delete_publication(publication: PublicPublication, actor) -> None:
-    """Remove a post with its photo or video. Removing someone else's is audited."""
-    files = [f for f in (publication.image, publication.video) if f]
+    """Remove a post with its photos or video. Removing someone else's is audited."""
+    files = [f for f in (publication.image, publication.video, *(p.image for p in publication.photos.all())) if f]
     with transaction.atomic():
         if publication.uploaded_by_id != actor.pk:
             record(actor, "PUBLICATION_DELETED", publication, before={"title": publication.title})
@@ -90,7 +90,7 @@ def post_mentions():
 
 def published_publications(publisher_type: str = "", query: str = "") -> QuerySet[PublicPublication]:
     qs = PublicPublication.objects.filter(is_published=True).select_related("uploaded_by__profile").prefetch_related(
-        post_mentions()
+        post_mentions(), "photos"
     )
     if publisher_type == "OFFICIAL":
         qs = qs.filter(publisher_type__in=OFFICIAL_TYPES)
@@ -123,7 +123,8 @@ def create_publication(
     media_kind: str,
     uploaded_by,
     summary: str = "",
-    image=None,
+    photos=(),
+    grid: int = 4,
     video=None,
     external_link: str = "",
     is_pinned: bool = False,
@@ -136,7 +137,8 @@ def create_publication(
         publisher_name=publisher_name.strip(),
         summary=summary.strip(),
         media_kind=media_kind,
-        image=clean_image(image) if media_kind == MediaKind.IMAGE and image is not None else "",
+        image=clean_image(photos[0]) if photos else "",
+        grid=grid,
         video=video if media_kind == MediaKind.VIDEO and video is not None else "",
         external_link=external_link.strip(),
         is_pinned=is_pinned,
@@ -144,6 +146,8 @@ def create_publication(
         uploaded_by=uploaded_by,
         published_at=timezone.now(),
     )
+    for photo in photos[1:]:
+        PublicationPhoto.objects.create(publication=publication, image=clean_image(photo))
     save_tags(publication)
     save_mentions(f"{publication.title}\n{publication.summary}", uploaded_by, publication)
     record(

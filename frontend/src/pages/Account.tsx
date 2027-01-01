@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar'
 import { SkeletonCards, SkeletonText } from '../components/ui/States'
 import { adminUrl } from '../lib/adminSite'
@@ -45,7 +45,8 @@ const inputClass =
 export default function Account() {
   const { me, refreshMe, logout } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<ProfileTab>('overview')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<ProfileTab>(params.get('tab') === 'edit' ? 'edit' : 'overview')
   const [signOutError, setSignOutError] = useState<string | null>(null)
 
   const summary = useApi<ProfileSummaryResponse>(me?.authenticated ? '/auth/profile/' : null)
@@ -348,7 +349,7 @@ export default function Account() {
                     <BadgeCheck size={22} className="text-success" aria-label="Verified account" />
                   </div>
                   <p className="text-sm font-medium text-fg-muted">
-                    {me.username ? `@${me.username} · ` : ''}
+                    {me.handle ? `@${me.handle} · ` : ''}
                     {roleSubtitle}
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -372,7 +373,7 @@ export default function Account() {
               <div className="flex flex-wrap gap-2.5 sm:pt-3">
                 {me.handle && (
                   <Link to={`/people/${me.handle}`} className="btn-outline px-4 py-2 text-xs sm:text-sm">
-                    View public profile
+                    My profile
                   </Link>
                 )}
                 <button

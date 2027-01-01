@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiGet, apiPost } from './api'
 import { useRealtimePublication, useRealtimeRefresh } from './realtime'
-import type { MentionsResponse, PublicationNotificationsResponse, PublicPublication } from './types'
+import type { MentionsResponse, PeopleNotices, PublicationNotificationsResponse, PublicPublication } from './types'
 import { useAuth } from './useAuth'
 import { NotificationsContext } from './usePublicationNotifications'
 import type { NotificationsContextValue } from './usePublicationNotifications'
@@ -105,12 +105,16 @@ export function PublicationNotificationsProvider({ children }: { children: React
     }
   }, [])
 
-  // Mentions belong to the signed-in person, so they go when they sign out.
+  // Mentions, followers and visits belong to the signed-in person, so they go when they sign out.
   const { me } = useAuth()
   const myId = me?.authenticated ? me.id : undefined
   const [mine, setMine] = useState<MentionsResponse & { owner?: number }>({ unread: 0, results: [] })
+  const [peopleState, setPeople] = useState<(PeopleNotices & { owner: number }) | null>(null)
   const loadMentions = useCallback(() => {
     if (myId === undefined) return
+    apiGet<PeopleNotices>('/auth/notices/')
+      .then((res) => setPeople({ ...res, owner: myId }))
+      .catch(() => undefined)
     apiGet<MentionsResponse>('/publications/mentions/')
       .then((res) => setMine({ ...res, owner: myId }))
       .catch(() => undefined)
@@ -120,12 +124,18 @@ export function PublicationNotificationsProvider({ children }: { children: React
   const ownMentions = mine.owner === myId && myId !== undefined ? mine : null
   const mentions = useMemo(() => ownMentions?.results ?? [], [ownMentions])
   const unreadMentions = ownMentions?.unread ?? 0
+  const people = peopleState && peopleState.owner === myId ? peopleState : null
+  const unreadPeople = people?.unread ?? 0
   const markMentionsRead = useCallback(() => {
+    if (unreadPeople > 0) {
+      setPeople((prev) => prev && { ...prev, unread: 0 })
+      apiPost('/auth/notices/').catch(loadMentions)
+    }
     if (unreadMentions === 0) return
     // The new ones stay highlighted until the list is next loaded.
     setMine((prev) => ({ ...prev, unread: 0 }))
     apiPost('/publications/mentions/').catch(loadMentions)
-  }, [unreadMentions, loadMentions])
+  }, [unreadMentions, unreadPeople, loadMentions])
 
   const unreadCount = useMemo(
     () => items.filter((item) => item.id > lastReadId).length,
@@ -180,9 +190,11 @@ export function PublicationNotificationsProvider({ children }: { children: React
       prependPublication,
       mentions,
       unreadMentions,
+      people,
+      unreadPeople,
       markMentionsRead,
     }),
-    [items, unreadCount, lastReadId, liveToast, dismissToast, markAllRead, openPublication, prependPublication, mentions, unreadMentions, markMentionsRead],
+    [items, unreadCount, lastReadId, liveToast, dismissToast, markAllRead, openPublication, prependPublication, mentions, unreadMentions, people, unreadPeople, markMentionsRead],
   )
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>

@@ -85,6 +85,32 @@ class PublicationsApiTests(TestCase):
                 self.assertEqual(image.size, (1600, 800))
                 self.assertFalse(image.getexif())
 
+    def test_a_post_holds_several_photos_and_removes_them_all(self):
+        photos = [SimpleUploadedFile(f"{n}.png", PNG_1X1, content_type="image/png") for n in range(6)]
+        made = self.post(self.student, image=photos, grid=5).json()
+        self.assertEqual((len(made["images"]), made["grid"], made["images"][0]), (6, 5, made["image_url"]))
+        listed = self.client.get("/api/publications/").json()["results"][0]
+        self.assertEqual(listed["images"], made["images"])
+        post = PublicPublication.objects.get()
+        files = [Path(self.tmp_media) / f.name for f in (post.image, *(p.image for p in post.photos.all()))]
+        self.assertEqual([f.exists() for f in files], [True] * 6)
+        client = APIClient()
+        client.force_login(self.student)
+        with override_settings(MEDIA_ROOT=self.tmp_media), self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(client.delete(f"/api/publications/posts/{made['slug']}/").status_code, 204)
+        self.assertEqual([f.exists() for f in files], [False] * 6)
+
+    def test_bad_photo_sets_are_refused_with_a_plain_reason(self):
+        def photos(n):
+            return [SimpleUploadedFile(f"{i}.png", PNG_1X1, content_type="image/png") for i in range(n)]
+
+        self.assertEqual(self.post(self.student, image=photos(11)).json()["image"], ["Add up to 10 photos."])
+        fake = SimpleUploadedFile("x.png", b"<html>", content_type="image/png")
+        self.assertTrue(self.post(self.student, image=[*photos(1), fake]).json()["image"][0].startswith("Photo 2:"))
+        for grid in (1, 7):
+            self.assertEqual(self.post(self.student, image=photos(2), grid=grid).status_code, 400)
+        self.assertEqual(PublicPublication.objects.count(), 0)
+
     def test_upload_accepts_video_and_rejects_fakes(self):
         video = SimpleUploadedFile("promo.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4")
         good = self.post(self.student, video=video)
@@ -123,7 +149,7 @@ class PublicationsApiTests(TestCase):
             PublicPublication.objects.create(title=f"Post {n}", publisher_name="A", publisher_type="STUDENT")
         first = self.client.get("/api/publications/").json()
         self.assertEqual((len(first["results"]), first["has_more"]), (15, True))
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             both = self.client.get("/api/publications/?limit=30").json()
         self.assertEqual((len(both["results"]), both["has_more"]), (20, False))
         self.post(self.student, summary="Mine")

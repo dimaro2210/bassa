@@ -5,6 +5,13 @@ databases:
     user: bassa
 
 services:
+  # The shared cache. Kept in memory only, which is fine: nothing in it is the only copy.
+  - type: keyvalue
+    name: bassa-cache
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
+
   - type: web
     name: bassa-hub
     runtime: docker
@@ -31,6 +38,11 @@ services:
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
       - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: bassa-cache
+          property: connectionString
+      - key: CLOUDINARY_URL
         sync: false
       - key: AWS_STORAGE_BUCKET_NAME
         sync: false

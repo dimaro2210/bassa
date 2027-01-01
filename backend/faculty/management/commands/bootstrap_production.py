@@ -417,7 +417,16 @@ class Command(BaseCommand):
             call_command("remove_sample_data", confirm=True)
         self._ensure_env_superuser()
         self._remove_demo_accounts()
+        self._connect_services()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
+
+    def _connect_services(self):
+        """Bundled photos go to Cloudinary too, and the log says what is connected. Never stops the site."""
+        try:
+            call_command("move_media_to_cloud", stdout=self.stdout)
+            call_command("check_services", stdout=self.stdout)
+        except Exception as error:  # noqa: BLE001
+            self.stderr.write(f"Photo storage is not ready: {type(error).__name__}")
 
     @transaction.atomic
     def _load_initial_content(self):

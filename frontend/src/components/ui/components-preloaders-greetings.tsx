@@ -36,7 +36,7 @@ export default function GreetingPreloader() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
-            className="h-24 w-24 rounded-2xl bg-white object-contain p-1.5 shadow-card sm:h-28 sm:w-28"
+            className="h-24 w-24 object-contain sm:h-28 sm:w-28"
           />
           <motion.p
             initial={{ opacity: 0, y: 8 }}

@@ -1,5 +1,6 @@
 import { Images, Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { photoSize } from '../../lib/photoSize'
 import { usePostViewer } from '../../lib/postViewer'
 import type { PublicPublication } from '../../lib/types'
 import PostViewer from './PostViewer'
@@ -22,7 +23,7 @@ export default function PostTile({ pub }: { pub: PublicPublication }) {
         {pub.video_url ? (
           <video src={`${pub.video_url}#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} className="h-full w-full bg-black object-cover" />
         ) : (
-          <img src={pub.image_url!} alt="" loading="lazy" className="h-full w-full object-cover" />
+          <img src={photoSize(pub.image_url!, 400)} alt="" loading="lazy" className="h-full w-full object-cover" />
         )}
         {Mark && <Mark size={20} aria-hidden className="absolute right-2 top-2 text-white drop-shadow-[0_1px_3px_rgb(0_0_0/0.7)]" />}
       </button>

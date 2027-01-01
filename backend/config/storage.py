@@ -5,9 +5,9 @@ from django.core.files.storage import default_storage, storages
 
 def get_private_media_storage():
     """
-    Use S3/R2 private signed URLs when object storage is enabled in production,
-    falling back to Django's default storage (local MEDIA_ROOT) in dev/tests.
+    The closed side of Cloudinary or S3/R2 when one is set up, otherwise
+    Django's default storage (local MEDIA_ROOT) in development and tests.
     """
-    if getattr(settings, "S3_MEDIA_ENABLED", False):
+    if settings.CLOUDINARY_URL or settings.S3_MEDIA_ENABLED:
         return storages["private_media"]
     return default_storage

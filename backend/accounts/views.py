@@ -674,6 +674,9 @@ def profile_view(request):
         uprofile.phone = str(data.get("phone", "")).strip()[:30]
     if "whatsapp" in data:
         uprofile.whatsapp = str(data.get("whatsapp", "")).strip()[:30]
+    # Makes photos small and drops the place they were taken.
+    from publications.services import clean_image
+
     if "avatar" in request.FILES:
         avatar_file = request.FILES["avatar"]
         err = validate_uploaded_file(
@@ -684,7 +687,10 @@ def profile_view(request):
         )
         if err:
             return Response({"detail": err}, status=400)
-        uprofile.avatar = avatar_file
+        try:
+            uprofile.avatar = clean_image(avatar_file)
+        except (OSError, ValueError):
+            return Response({"detail": "That file is not a photo we can open. Try another."}, status=400)
     elif data.get("remove_avatar") in (True, "true", "1"):
         uprofile.avatar = ""
     if "cover_image" in request.FILES:
@@ -697,7 +703,10 @@ def profile_view(request):
         )
         if err:
             return Response({"detail": err}, status=400)
-        uprofile.cover_image = cover_file
+        try:
+            uprofile.cover_image = clean_image(cover_file)
+        except (OSError, ValueError):
+            return Response({"detail": "That file is not a photo we can open. Try another."}, status=400)
     elif data.get("remove_cover") in (True, "true", "1"):
         uprofile.cover_image = ""
     uprofile.save()

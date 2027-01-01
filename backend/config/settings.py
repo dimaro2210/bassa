@@ -162,7 +162,21 @@ WHITENOISE_MAX_AGE = 0 if DEBUG else 60 * 60 * 24
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
 
-# Durable object storage (Cloudflare R2 / AWS S3 / compatible) when configured.
+TESTING = "test" in sys.argv[1:2]
+
+
+def env_address(name: str) -> str:
+    """An address copied from a provider's page, even with its NAME= or quotes still on it."""
+    value = os.environ.pop(name, "").strip().strip("\"'")
+    return value.removeprefix(f"{name}=").removeprefix("CLOUDINARY_URL=").strip("\"'")
+
+
+# Photos, videos and documents on Cloudinary: one address, cloudinary://key:secret@name.
+# LIVE_ is for checking the online one from a laptop; the laptop's site stays on its own disk.
+LIVE_CLOUDINARY_URL = env_address("LIVE_CLOUDINARY_URL")
+CLOUDINARY_URL = "" if TESTING else env_address("CLOUDINARY_URL")
+
+# Or durable object storage (Cloudflare R2 / AWS S3 / compatible) when configured.
 AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME", "").strip()
 AWS_PRIVATE_BUCKET_NAME = os.environ.get("AWS_PRIVATE_BUCKET_NAME", "").strip() or AWS_STORAGE_BUCKET_NAME
 AWS_S3_ENDPOINT_URL = os.environ.get("AWS_S3_ENDPOINT_URL", "").strip() or None
@@ -172,7 +186,13 @@ AWS_SECRET_ACCESS_KEY = os.environ.get("AWS_SECRET_ACCESS_KEY", "").strip() or N
 AWS_S3_CUSTOM_DOMAIN = os.environ.get("AWS_S3_CUSTOM_DOMAIN", "").strip() or None
 S3_MEDIA_ENABLED = bool(AWS_STORAGE_BUCKET_NAME and AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY)
 
-if S3_MEDIA_ENABLED:
+if CLOUDINARY_URL:
+    STORAGES = {
+        "default": {"BACKEND": "config.cloudinary_storage.CloudinaryStorage"},
+        "private_media": {"BACKEND": "config.cloudinary_storage.CloudinaryStorage", "OPTIONS": {"private": True}},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+elif S3_MEDIA_ENABLED:
     _s3_common = {
         "access_key": AWS_ACCESS_KEY_ID,
         "secret_key": AWS_SECRET_ACCESS_KEY,
@@ -212,13 +232,24 @@ else:
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     }
 
-# Shared Redis cache for multi-worker rate limiting & real-time pub/sub coordination.
-REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+# One cache shared by every server process: login limits, live updates and ready-made answers.
+# Tests empty the cache, so they must never be given a real one.
+REDIS_URL = "" if TESTING else env_address("REDIS_URL")
 if REDIS_URL:
     CACHES = {
         "default": {
-            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "BACKEND": "config.cache.SafeRedisCache",
             "LOCATION": REDIS_URL,
+            # A few shared connections, since free plans allow few. Short waits, so a
+            # Redis that stops answering slows one request and not all of them.
+            "OPTIONS": {
+                "pool_class": "redis.BlockingConnectionPool",
+                "max_connections": 10,
+                "timeout": 2,
+                "socket_connect_timeout": 2,
+                "socket_timeout": 2,
+                "health_check_interval": 30,
+            },
         }
     }
 else:
@@ -228,6 +259,12 @@ else:
             "LOCATION": "bassa-local-cache",
         }
     }
+
+# How long to keep ready-made answers (config/cache.py). A change clears them at once,
+# but without Redis only in the server process that made the change.
+ANSWER_CACHE_SECONDS = 0 if TESTING else 300 if REDIS_URL else 15
+# A new version of the site must not use answers made by the old one.
+BUILD_ID = os.environ.get("RENDER_GIT_COMMIT", "")
 
 # Optional: give the admin panel its own address, for example admin.bassa.ng.
 # Point the address at this app and also add it to DJANGO_ALLOWED_HOSTS and

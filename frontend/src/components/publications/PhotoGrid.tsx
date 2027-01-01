@@ -1,3 +1,5 @@
+import { photoSize } from '../../lib/photoSize'
+
 /** How many photos share the square, and how each one is placed. */
 const LAYOUTS: Record<number, { box: string; tile: (index: number) => string }> = {
   2: { box: 'grid-cols-2', tile: () => '' },
@@ -29,7 +31,7 @@ export default function PhotoGrid({
         const more = hidden > 0 && index === shown - 1
         const inside = (
           <>
-            <img src={src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={photoSize(src, 800)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             {more && (
               <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-3xl font-bold text-white">
                 +{hidden}

@@ -257,6 +257,7 @@ export interface PersonProfile {
   handle: string
   name: string
   avatar_url: string | null
+  cover_url: string | null
   bio: string
   department: string
   level: string

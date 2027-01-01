@@ -26,6 +26,7 @@ def person(request, handle: str):
             "handle": profile.handle,
             "name": name_of(user),
             "avatar_url": request.build_absolute_uri(profile.avatar.url) if profile.avatar else None,
+            "cover_url": request.build_absolute_uri(profile.cover_image.url) if profile.cover_image else None,
             "bio": profile.bio,
             "department": student.department.name if student and student.department else "",
             "level": student.level if student else "",

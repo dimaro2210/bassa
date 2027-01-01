@@ -172,7 +172,7 @@ export default function HeroSection() {
               alt="BASSA seal"
               width={72}
               height={72}
-              className="h-16 w-16 rounded-2xl bg-white object-contain p-1 shadow-float sm:h-20 sm:w-20"
+              className="h-16 w-16 object-contain sm:h-20 sm:w-20"
             />
             <span className="text-3xl font-extrabold tracking-wide drop-shadow sm:text-4xl">
               BASSA

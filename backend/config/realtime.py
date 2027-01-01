@@ -1,18 +1,18 @@
 """
 Unified Server-Sent Events (SSE) real-time hub for the BASSA portal.
 
-Runs as a non-blocking async ASGI stream backed by cache sequence keys and
-optional Redis Pub/Sub so multiple Gunicorn/Uvicorn workers stay synchronized
-without blocking worker threads or polling the database every second per tab.
+Every change bumps one number in the shared cache. Each server process looks at
+that number about once a second, however many pages are open, and goes to the
+database only when it has moved.
 """
 import asyncio
+import hashlib
 import json
 import logging
 import threading
 import time
 
 from asgiref.sync import sync_to_async
-from django.conf import settings
 from django.core.cache import cache
 from django.core.handlers.wsgi import WSGIRequest
 from django.db import close_old_connections, transaction
@@ -40,36 +40,28 @@ from showcase.models import CreativeProfile, ProjectRecommendation, StudentProje
 logger = logging.getLogger(__name__)
 
 REALTIME_SEQ_KEY = "bassa:rt:seq"
-REALTIME_CHANNEL = "bassa:rt:events"
+SEQ_LOOK_EVERY = 1.0
 
 _realtime_condition = threading.Condition()
 _signals_connected = False
-_redis_pub_client = None
-_redis_pub_url = ""
-_redis_lock = threading.Lock()
-
-
-def _get_sync_redis():
-    global _redis_pub_client, _redis_pub_url
-    url = getattr(settings, "REDIS_URL", "")
-    if not url:
-        return None
-    with _redis_lock:
-        if _redis_pub_client is None or _redis_pub_url != url:
-            import redis
-
-            _redis_pub_client = redis.Redis.from_url(url, socket_connect_timeout=2, socket_timeout=2)
-            _redis_pub_url = url
-        return _redis_pub_client
+_seen_seq = (0, float("-inf"))
 
 
 def get_realtime_seq() -> int:
-    val = cache.get(REALTIME_SEQ_KEY)
-    return int(val) if isinstance(val, int) else 0
+    """The latest change number, asked for once a second for all open pages together."""
+    global _seen_seq
+    seq, seen_at = _seen_seq
+    now = time.monotonic()
+    if now - seen_at >= SEQ_LOOK_EVERY:
+        val = cache.get(REALTIME_SEQ_KEY)
+        seq = val if isinstance(val, int) else 0
+        _seen_seq = (seq, now)
+    return seq
 
 
 def notify_realtime() -> None:
-    """Bump shared cache sequence token and notify Redis + local SSE listeners."""
+    """Say that something changed, to every server process."""
+    global _seen_seq
     try:
         cache.incr(REALTIME_SEQ_KEY)
     except ValueError:
@@ -77,13 +69,7 @@ def notify_realtime() -> None:
     except Exception:
         logger.debug("Could not increment realtime cache sequence", exc_info=True)
 
-    client = _get_sync_redis()
-    if client is not None:
-        try:
-            client.publish(REALTIME_CHANNEL, "1")
-        except Exception:
-            logger.debug("Redis realtime publish failed", exc_info=True)
-
+    _seen_seq = (0, float("-inf"))
     with _realtime_condition:
         _realtime_condition.notify_all()
 
@@ -121,6 +107,11 @@ def ensure_realtime_signals() -> None:
         post_delete.connect(_on_model_change, sender=model, weak=False)
 
 
+def _mark(rows) -> str:
+    """A short mark for these rows. Python's own hash() differs between server processes."""
+    return hashlib.sha256(repr(rows).encode()).hexdigest()[:16]
+
+
 def _ts(val) -> str:
     return val.isoformat() if val is not None else ""
 
@@ -152,13 +143,13 @@ def _snapshot() -> dict:
     cand_rows = tuple(
         CandidateApplication.objects.order_by("id").values_list("id", "payment_status", "screening_status")
     )
-    election_fp = f"{Vote.objects.count()}:{len(cand_rows)}:{hash(cand_rows)}:{hash(elec_rows)}"
+    election_fp = f"{Vote.objects.count()}:{len(cand_rows)}:{_mark(cand_rows)}:{_mark(elec_rows)}"
 
     proj_agg = StudentProject.objects.aggregate(m=Max("updated_at"))
     cre_rows = tuple(CreativeProfile.objects.order_by("id").values_list("id", "status"))
     showcase_fp = (
         f"{StudentProject.objects.count()}:{_ts(proj_agg['m'])}:"
-        f"{ProjectRecommendation.objects.count()}:{len(cre_rows)}:{hash(cre_rows)}"
+        f"{ProjectRecommendation.objects.count()}:{len(cre_rows)}:{_mark(cre_rows)}"
     )
 
     return {
@@ -171,6 +162,17 @@ def _snapshot() -> dict:
         "election": election_fp,
         "showcase": showcase_fp,
     }
+
+
+def _snapshot_at(seq: int) -> dict:
+    """_snapshot, worked out once per change instead of once per open page."""
+    key = f"bassa:rt:snapshot:{seq}"
+    snapshot = cache.get(key)
+    if snapshot is None:
+        snapshot = _snapshot()
+        # Short, so a server that missed the change signal still catches up.
+        cache.set(key, snapshot, 5)
+    return snapshot
 
 
 def _fetch_newer_publications(request, since_pub_id: int) -> list[tuple[int, str]]:
@@ -221,7 +223,6 @@ async def realtime_stream(request):
     except ValueError:
         since_pub_id = 0
     once = request.GET.get("once") == "1"
-    redis_url = getattr(settings, "REDIS_URL", "")
 
     if once:
         chunks = [b"retry: 2500\n\n"]
@@ -241,13 +242,11 @@ async def realtime_stream(request):
 
     async def event_stream():
         nonlocal since_pub_id
-        async_redis = None
-        pubsub = None
         try:
             await sync_to_async(lambda: mark_seen(getattr(request, "user", None)))()
             yield "retry: 2500\n\n"
             last_seq = await sync_to_async(get_realtime_seq)()
-            baseline = await sync_to_async(_snapshot)()
+            baseline = dict(await sync_to_async(_snapshot_at)(last_seq))
             if since_pub_id == 0 and not once:
                 since_pub_id = baseline["publication_id"]
             yield f"event: ready\ndata: {json.dumps({'latest_pub_id': baseline['publication_id']})}\n\n"
@@ -265,31 +264,24 @@ async def realtime_stream(request):
             unread = await my_unread()
             yield f"event: mentions\ndata: {json.dumps(unread)}\n\n"
 
-            if not once and redis_url:
-                try:
-                    import redis.asyncio as aioredis
-
-                    async_redis = aioredis.from_url(redis_url, socket_connect_timeout=2, socket_timeout=2)
-                    pubsub = async_redis.pubsub()
-                    await pubsub.subscribe(REALTIME_CHANNEL)
-                except Exception:
-                    logger.debug("Async Redis subscribe failed, falling back to cache checks", exc_info=True)
-                    pubsub = None
-
             deadline = time.monotonic() + 25.0
             next_fallback = time.monotonic() + 10.0
+            due = True
             while True:
-                newer_pubs = await sync_to_async(_fetch_newer_publications)(request, since_pub_id)
+                # Read before the data, so a change made in between is caught next time round.
+                current_seq = await sync_to_async(get_realtime_seq)()
+                now = time.monotonic()
+                due = due or current_seq != last_seq or now >= next_fallback
+                newer_pubs = await sync_to_async(_fetch_newer_publications)(request, since_pub_id) if due else []
                 for pub_id, serialized in newer_pubs:
                     since_pub_id = pub_id
                     yield f"id: pub-{pub_id}\nevent: publication\ndata: {serialized}\n\n"
 
-                current_seq = await sync_to_async(get_realtime_seq)()
-                now = time.monotonic()
-                if current_seq != last_seq or now >= next_fallback or newer_pubs:
+                if due:
+                    due = False
                     last_seq = current_seq
                     next_fallback = now + 10.0
-                    current = await sync_to_async(_snapshot)()
+                    current = await sync_to_async(_snapshot_at)(current_seq)
                     for topic in ("publication", "blog", "voice", "safety", "announcement", "election", "showcase"):
                         if current[topic] != baseline[topic]:
                             baseline[topic] = current[topic]
@@ -309,25 +301,8 @@ async def realtime_stream(request):
                 if once or now >= deadline:
                     break
 
-                if pubsub is not None:
-                    try:
-                        await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.5)
-                    except Exception:
-                        await asyncio.sleep(1.5)
-                else:
-                    await asyncio.sleep(1.2)
+                await asyncio.sleep(1.2)
         finally:
-            if pubsub is not None:
-                try:
-                    await pubsub.unsubscribe(REALTIME_CHANNEL)
-                    await pubsub.aclose()
-                except Exception:
-                    pass
-            if async_redis is not None:
-                try:
-                    await async_redis.aclose()
-                except Exception:
-                    pass
             await sync_to_async(close_old_connections)()
 
     events = event_stream()

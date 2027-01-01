@@ -132,7 +132,7 @@ class LeakTests(TestCase):
         res = member_client().get(f"/api/people/{handle}/")
         self.assertEqual(
             set(res.json()),
-            {"handle", "name", "avatar_url", "bio", "department", "level", "joined", "post_count", "follower_count",
+            {"handle", "name", "avatar_url", "cover_url", "bio", "department", "level", "joined", "post_count", "follower_count",
              "following_count", "is_following", "follows_me", "is_me"},
         )
         self.assertEqual((res.json()["bio"], res.json()["level"], res.json()["post_count"]), ("I love physics", "200L", 1))

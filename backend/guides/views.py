@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
 from accounts.access import Public
+from config.cache import remembered
 
 from . import services
 from .models import GuideCategory
@@ -30,6 +31,7 @@ class VoteThrottle(SimpleRateThrottle):
 
 @api_view(["GET"])
 @permission_classes([Public])
+@remembered
 def guide_list(request):
     category = request.query_params.get("category", "")
     if category and category not in GuideCategory.values:

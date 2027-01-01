@@ -327,6 +327,20 @@ of proxies in front of the app. Check what your host sends first: too low a
 number makes all visitors share one limit. Set `REDIS_URL` in production,
 otherwise each server process counts failed logins separately.
 
+## Photos and caching
+
+- `CLOUDINARY_URL` (`cloudinary://key:secret@name`) keeps uploads on Cloudinary.
+  Without it, or the `AWS_` settings, they stay on the server's disk, which hosts
+  such as Render wipe on every update. Election papers and safety evidence are
+  stored closed and only open through `/media/`, which checks who is asking.
+- `REDIS_URL` is the shared cache: login limits, live updates and ready-made
+  answers. If Redis stops, each server process uses its own memory until it is back.
+- `@remembered` (`config/cache.py`) keeps the answers of departments, staff,
+  leaders, alumni and guides. Saving anything in those apps clears them. Changes
+  made with `.update()` do not, so they show after at most five minutes.
+- `python manage.py check_services` tests both. The production start-up runs it
+  and writes the result in the log.
+
 ## Student Voice
 
 - Tracking IDs look like `BASSA-7K3M-9QX2`. They are random (never

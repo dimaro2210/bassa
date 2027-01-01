@@ -70,11 +70,23 @@ def serve_media(request, path):
     if is_private and not _can_access_private_media(request.user, clean_path):
         return HttpResponseForbidden("Authentication and authorization required to access this document.")
 
-    if getattr(settings, "S3_MEDIA_ENABLED", False):
+    if settings.CLOUDINARY_URL:
+        backend = storages["private_media"] if is_private else storages["default"]
+        if not is_private and not backend.url(clean_path).startswith(settings.MEDIA_URL):
+            return redirect(backend.url(clean_path))
+        try:
+            response = FileResponse(backend.open(clean_path))
+        except FileNotFoundError as error:
+            raise Http404("File not found.") from error
+        return _media_headers(response, clean_path, is_private)
+    if settings.S3_MEDIA_ENABLED:
         backend = storages["private_media"] if is_private else storages["default"]
         return redirect(backend.url(clean_path))
 
-    response = serve(request, clean_path, document_root=settings.MEDIA_ROOT)
+    return _media_headers(serve(request, clean_path, document_root=settings.MEDIA_ROOT), clean_path, is_private)
+
+
+def _media_headers(response, clean_path: str, is_private: bool):
     if Path(clean_path).suffix.lower() not in INLINE_MEDIA_EXTENSIONS:
         response["Content-Type"] = "application/octet-stream"
         response["Content-Disposition"] = f'attachment; filename="{Path(clean_path).name}"'

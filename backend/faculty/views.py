@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from leadership.models import Tenure
 
 from accounts.access import Public
+from config.cache import remembered
 
 from . import services
 from .models import SiteContact
@@ -31,6 +32,7 @@ def ctx(request):
 
 @api_view(["GET"])
 @permission_classes([Public])
+@remembered
 def faculty_profile(request):
     profile = services.get_profile()
     if profile is None:
@@ -45,12 +47,14 @@ def faculty_profile(request):
 
 @api_view(["GET"])
 @permission_classes([Public])
+@remembered
 def department_list(request):
     data = DepartmentListSerializer(services.list_departments(), many=True, context=ctx(request))
     return Response(data.data)
 
 
 @api_view(["GET"])
+@remembered
 def department_detail(request, slug: str):
     department = services.get_department(slug)
     if department is None:
@@ -60,6 +64,7 @@ def department_detail(request, slug: str):
 
 @api_view(["GET"])
 @permission_classes([Public])
+@remembered
 def site_contact(request):
     """Official links, plus whoever holds the welfare office now."""
     contact = SiteContact.get_solo()
@@ -76,6 +81,7 @@ def site_contact(request):
 
 
 @api_view(["GET"])
+@remembered
 def staff_list(request):
     staff = services.search_staff(
         query=request.query_params.get("q", "")[:100],
@@ -85,6 +91,7 @@ def staff_list(request):
 
 
 @api_view(["GET"])
+@remembered
 def staff_detail(request, pk: int):
     member = services.published_staff().filter(pk=pk).first()
     if member is None:
@@ -94,6 +101,7 @@ def staff_detail(request, pk: int):
 
 @api_view(["GET"])
 @permission_classes([Public])
+@remembered
 def announcement_list(request):
     try:
         limit = max(1, min(int(request.query_params.get("limit", 3)), 20))
@@ -104,6 +112,7 @@ def announcement_list(request):
 
 
 @api_view(["GET"])
+@remembered
 def constitution(request):
     version = services.current_constitution()
     if version is None:
@@ -113,6 +122,7 @@ def constitution(request):
 
 @api_view(["GET"])
 @permission_classes([Public])
+@remembered
 def stats(request):
     return Response(services.hub_stats())
 

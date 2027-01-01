@@ -1,20 +1,24 @@
-import { Bookmark, Grid3x3, Settings } from 'lucide-react'
+import { Bookmark, Camera, Grid3x3, Settings } from 'lucide-react'
 import { useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import FollowButton from '../components/publications/FollowButton'
 import PeopleSheet from '../components/publications/PeopleSheet'
 import PostTile from '../components/publications/PostTile'
 import Avatar from '../components/ui/Avatar'
 import { ErrorState, SkeletonText } from '../components/ui/States'
-import { ApiError, useApi } from '../lib/api'
+import { ApiError, apiPatchForm, useApi } from '../lib/api'
 import { formatCount } from '../lib/format'
 import { ICON } from '../lib/icons'
 import { useRealtimeRefresh } from '../lib/realtime'
+import { shrinkPhoto } from '../lib/shrinkPhoto'
 import { shareLink } from '../lib/share'
 import type { PersonProfile as Person, PublicationListResponse } from '../lib/types'
+import { useAuth } from '../lib/useAuth'
 import NotFound from './NotFound'
 
 const PAGE = 30
+const DEFAULT_COVER = '/images/campus.webp'
 const quiet =
   'inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-fg/10 px-4 font-bold text-fg transition-colors hover:bg-fg/15 sm:flex-none'
 
@@ -25,6 +29,8 @@ export default function PersonProfile() {
   const [saved, setSaved] = useState(false)
   const [list, setList] = useState<'followers' | 'following' | null>(null)
   const [copied, setCopied] = useState(false)
+  const { refreshMe } = useAuth()
+  const [cover, setCover] = useState<'saving' | string | null>(null)
   const person = useApi<Person>(`/people/${encodeURIComponent(handle)}/`)
   const query = saved ? 'view=saved' : `by=${encodeURIComponent(handle)}`
   const posts = useApi<PublicationListResponse>(`/publications/?${query}&limit=${limit}`)
@@ -43,6 +49,23 @@ export default function PersonProfile() {
         <SkeletonText lines={5} />
       </div>
     )
+
+  async function changeCover(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setCover('saving')
+    try {
+      const form = new FormData()
+      form.append('cover_image', await shrinkPhoto(file))
+      await apiPatchForm('/auth/profile/', form)
+      person.refreshSilent()
+      void refreshMe()
+      setCover(null)
+    } catch (error) {
+      setCover(error instanceof ApiError ? error.message : 'The cover was not saved. Check your connection.')
+    }
+  }
 
   async function share() {
     if (!(await shareLink(data!.name, `${window.location.origin}/people/${data!.handle}`))) return
@@ -63,10 +86,51 @@ export default function PersonProfile() {
   ]
 
   return (
-    <div className="mx-auto max-w-[935px] sm:pt-6">
-      <header className="px-4 pb-5 pt-2">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="min-w-0 truncate text-xl font-bold text-heading">{data.handle}</h1>
+    // The cover reaches the top of the screen, behind the floating phone header.
+    <div className="mx-auto -mt-20 max-w-[935px] sm:-mt-24 md:mt-0">
+      <div className="relative h-60 bg-brand-strong sm:h-72">
+        <img src={data.cover_url ?? DEFAULT_COVER} alt="" className="h-full w-full object-cover" />
+        <div aria-hidden className="absolute inset-0 bg-linear-to-b from-black/35 via-transparent to-black/25" />
+        {data.is_me && (
+          <label className="absolute bottom-10 right-4 flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-black/60 px-4 text-sm font-semibold text-white hover:bg-black/75 has-focus-visible:ring-2 has-focus-visible:ring-white">
+            <Camera size={ICON.sm} aria-hidden />
+            {cover === 'saving' ? 'Saving…' : 'Change cover'}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={cover === 'saving'}
+              onChange={changeCover}
+              className="sr-only"
+            />
+          </label>
+        )}
+      </div>
+      <header className="relative -mt-6 rounded-t-3xl bg-canvas px-4 pb-5">
+        <div className="flex items-end justify-between gap-3">
+          <div className="-mt-10 shrink-0 rounded-full bg-canvas p-1 sm:-mt-16">
+            <Avatar name={data.name} photoUrl={data.avatar_url} size="profile" zoomable />
+          </div>
+          <div className="grid max-w-sm flex-1 grid-cols-3 pt-3 text-center">
+            <p className="flex min-h-11 flex-col justify-center">{number(data.post_count, data.post_count === 1 ? 'post' : 'posts')}</p>
+            <button type="button" onClick={() => setList('followers')} className="min-h-11 rounded-xl hover:bg-fg/5">
+              {number(data.follower_count, data.follower_count === 1 ? 'follower' : 'followers')}
+            </button>
+            <button type="button" onClick={() => setList('following')} className="min-h-11 rounded-xl hover:bg-fg/5">
+              {number(data.following_count, 'following')}
+            </button>
+          </div>
+        </div>
+        {cover && cover !== 'saving' && (
+          <p role="alert" className="mt-2 text-sm font-semibold text-signal">
+            {cover}
+          </p>
+        )}
+
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-heading [overflow-wrap:anywhere]">{data.name}</h1>
+            <p className="truncate text-fg-muted">@{data.handle}</p>
+          </div>
           {data.is_me && (
             <Link
               to="/account"
@@ -78,21 +142,7 @@ export default function PersonProfile() {
           )}
         </div>
 
-        <div className="mt-2 flex items-center gap-4 sm:gap-10">
-          <Avatar name={data.name} photoUrl={data.avatar_url} size="profile" zoomable />
-          <div className="grid flex-1 grid-cols-3 text-center sm:max-w-sm">
-            <p className="flex min-h-11 flex-col justify-center">{number(data.post_count, data.post_count === 1 ? 'post' : 'posts')}</p>
-            <button type="button" onClick={() => setList('followers')} className="min-h-11 rounded-xl hover:bg-fg/5">
-              {number(data.follower_count, data.follower_count === 1 ? 'follower' : 'followers')}
-            </button>
-            <button type="button" onClick={() => setList('following')} className="min-h-11 rounded-xl hover:bg-fg/5">
-              {number(data.following_count, 'following')}
-            </button>
-          </div>
-        </div>
-
-        <p className="mt-3 font-bold text-fg [overflow-wrap:anywhere]">{data.name}</p>
-        {about && <p className="text-fg-muted">{about}</p>}
+        {about && <p className="mt-2 text-fg">{about}</p>}
         {data.bio && <p className="mt-1 max-w-prose whitespace-pre-line text-fg [overflow-wrap:anywhere]">{data.bio}</p>}
 
         <div className="mt-4 flex gap-2">

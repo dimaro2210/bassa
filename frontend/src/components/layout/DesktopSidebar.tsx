@@ -222,7 +222,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
             alt=""
             width={40}
             height={40}
-            className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow-sm ring-1 ring-line"
+            className="h-10 w-10 shrink-0 object-contain"
           />
           {!collapsed && (
             <span className="flex min-w-0 flex-col leading-none">

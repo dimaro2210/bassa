@@ -88,7 +88,8 @@ class TaggingTests(TestCase):
 
     def test_official_posts_do_not_reveal_who_typed_them(self):
         made = self.post(self.boss, publisher_type="ASSOCIATION", title="Notice", publisher_name="BASSA", summary="@ben_eze")
-        self.assertIsNone(made["author_handle"])
+        self.assertEqual(made["author_handle"], "bassa")
+        self.assertNotIn("boss", str(made).lower())
         self.assertEqual(self.as_user(self.ben).get("/api/publications/mentions/").json()["results"][0]["by"], "BASSA")
         self.assertEqual(self.as_user().get("/api/publications/?by=boss_lady").json()["results"], [])
         self.assertEqual(len(self.as_user().get("/api/publications/?by=bassa").json()["results"]), 1)

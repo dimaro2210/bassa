@@ -1,4 +1,4 @@
-import { Bookmark, Ellipsis, Grid3x3, ImagePlus, LogOut, RotateCcw, Settings, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, Bookmark, Ellipsis, Grid3x3, ImagePlus, LogOut, RotateCcw, Settings, ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -16,6 +16,7 @@ import { useRealtimeRefresh } from '../lib/realtime'
 import { shrinkPhoto } from '../lib/shrinkPhoto'
 import { shareLink } from '../lib/share'
 import type { PersonProfile as Person, PublicationListResponse } from '../lib/types'
+import { adminRole } from '../lib/adminRole'
 import { adminUrl } from '../lib/adminSite'
 import { useAuth } from '../lib/useAuth'
 import NotFound from './NotFound'
@@ -140,7 +141,10 @@ export default function PersonProfile() {
 
         <div className="mt-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-heading [overflow-wrap:anywhere]">{data.name}</h1>
+            <h1 className="flex items-center gap-1.5 text-xl font-bold text-heading [overflow-wrap:anywhere]">
+              {data.name}
+              {data.is_official && <BadgeCheck size={ICON.md} aria-label="Official" className="shrink-0 text-link" />}
+            </h1>
             <p className="truncate text-fg-muted">@{data.handle}</p>
           </div>
           {data.is_me && (
@@ -231,7 +235,7 @@ export default function PersonProfile() {
           <ul className="flex-1 overflow-y-auto p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {me?.authenticated && me.can_open_control && (
               <MenuItem icon={ShieldCheck} href={adminUrl}>
-                Switch to admin
+                Switch to {adminRole(me)}
               </MenuItem>
             )}
             <MenuItem icon={Settings} to="/settings">

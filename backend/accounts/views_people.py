@@ -6,6 +6,7 @@ from publications.services import published_publications
 from publications.tagging import posts_by
 
 from .access import SignedIn
+from .handles import ASSOCIATION, avatar_link
 from .follows import counts_for, find_person, name_of, record_visit
 from .models import Follow
 
@@ -25,7 +26,7 @@ def person(request, handle: str):
         {
             "handle": profile.handle,
             "name": name_of(user),
-            "avatar_url": request.build_absolute_uri(profile.avatar.url) if profile.avatar else None,
+            "avatar_url": avatar_link(request, profile),
             "cover_url": request.build_absolute_uri(profile.cover_image.url) if profile.cover_image else None,
             "bio": profile.bio,
             "department": student.department.name if student and student.department else "",
@@ -35,6 +36,7 @@ def person(request, handle: str):
             **counts_for(user),
             "is_following": Follow.objects.filter(follower=request.user, followed=user).exists(),
             "follows_me": Follow.objects.filter(follower=user, followed=request.user).exists(),
+            "is_official": profile.handle == ASSOCIATION,
             "is_me": user.pk == request.user.pk,
         }
     )

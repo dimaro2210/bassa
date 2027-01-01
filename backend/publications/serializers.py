@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from accounts.handles import ASSOCIATION, ASSOCIATION_LOGO
 from config.uploads import validate_uploaded_file
 
 from .models import OFFICIAL_TYPES, MediaKind, PublicPublication, PublisherType
@@ -76,17 +77,22 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
         ]
 
     def get_author_handle(self, obj: PublicPublication) -> str | None:
-        profile = None if obj.is_official else getattr(obj.uploaded_by, "profile", None)
+        # Official posts speak for BASSA, and never say which admin typed them.
+        if obj.is_official:
+            return ASSOCIATION
+        profile = getattr(obj.uploaded_by, "profile", None)
         return profile.handle if profile else None
 
     def get_author_followed(self, obj: PublicPublication) -> bool:
         """Whether the person reading follows the person who posted."""
-        if obj.is_official or not obj.uploaded_by_id:
-            return False
         if "following" not in self.context:
-            from accounts.follows import followed_ids
+            from accounts.follows import followed_ids, follows_association
 
-            self.context["following"] = followed_ids(getattr(self.context.get("request"), "user", None))
+            user = getattr(self.context.get("request"), "user", None)
+            self.context["following"] = followed_ids(user)
+            self.context["follows_bassa"] = follows_association(user)
+        if obj.is_official:
+            return self.context["follows_bassa"]
         return obj.uploaded_by_id in self.context["following"]
 
     def get_mentions(self, obj: PublicPublication) -> list[str]:
@@ -97,11 +103,13 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
         return handles_of(named)
 
     def get_author_avatar_url(self, obj: PublicPublication) -> str | None:
-        """The poster's own photo. Official posts speak for a body, not a person."""
+        """The poster's own photo. BASSA's own posts have the logo; another office's have none."""
+        request = self.context.get("request")
+        if obj.publisher_type == PublisherType.ASSOCIATION:
+            return request.build_absolute_uri(ASSOCIATION_LOGO) if request else ASSOCIATION_LOGO
         profile = None if obj.is_official else getattr(obj.uploaded_by, "profile", None)
         if profile is None or not profile.avatar:
             return None
-        request = self.context.get("request")
         return request.build_absolute_uri(profile.avatar.url) if request else profile.avatar.url
 
     def get_is_mine(self, obj: PublicPublication) -> bool:

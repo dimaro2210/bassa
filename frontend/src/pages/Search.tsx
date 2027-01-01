@@ -7,7 +7,7 @@ import PageHero from '../components/ui/PageHero'
 import { EmptyState, ErrorState, SkeletonText } from '../components/ui/States'
 import { useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
-import type { SearchResponse } from '../lib/types'
+import type { SearchResponse, TagSuggestion } from '../lib/types'
 import { ICON } from '../lib/icons'
 
 export default function Search() {
@@ -18,18 +18,23 @@ export default function Search() {
     q ? `/search/?q=${encodeURIComponent(q)}` : null,
   )
 
+  const people = useApi<{ results: TagSuggestion[] }>(
+    q.length >= 2 ? `/publications/people/?q=${encodeURIComponent(q.replace(/^@/, ''))}` : null,
+  )
+  const found = people.data?.results ?? []
+
   function submit(event: FormEvent) {
     event.preventDefault()
     setParams(input.trim() ? { q: input.trim() } : {})
   }
 
   const total = data
-    ? data.guides.length + data.leaders.length + data.posts.length + data.departments.length + data.staff.length + data.announcements.length
+    ? data.guides.length + data.leaders.length + data.posts.length + data.departments.length + data.staff.length + data.announcements.length + found.length
     : 0
 
   return (
     <>
-      <PageHero title="Search" subtitle="Find guides, leaders, posts, departments, staff and announcements." crumbs={[{ label: 'Search' }]} />
+      <PageHero title="Search" subtitle="Find people, guides, leaders, posts, departments, staff and announcements." crumbs={[{ label: 'Search' }]} />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <form
           role="search"
@@ -70,6 +75,26 @@ export default function Search() {
 
         {data && total > 0 && (
           <div className="space-y-10">
+            {found.length > 0 && (
+              <section aria-labelledby="results-people">
+                <h2 id="results-people" className="mb-4 text-2xl font-bold text-heading">
+                  People
+                </h2>
+                <ul className="space-y-3">
+                  {found.map((person) => (
+                    <li key={person.value}>
+                      <Link to={`/people/${person.value}`} className="card flex items-center gap-4 p-4 hover:ring-2 hover:ring-link/30">
+                        <Avatar name={person.label} photoUrl={person.avatar_url} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-bold text-fg">{person.label}</span>
+                          <span className="block truncate text-sm text-fg-muted">@{person.value}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {data.guides.length > 0 && (
               <section aria-labelledby="results-guides">
                 <h2 id="results-guides" className="mb-4 text-2xl font-bold text-heading">

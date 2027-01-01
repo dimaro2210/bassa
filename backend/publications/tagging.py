@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from accounts.access import Public
-from accounts.handles import ASSOCIATION
+from accounts.handles import ASSOCIATION, ASSOCIATION_LOGO
 from accounts.models import UserProfile
 
 from .models import OFFICIAL_TYPES, Hashtag, Mention, PublicPublication
@@ -68,10 +68,12 @@ def suggest_people(request):
     query = request.query_params.get("q", "").strip().lower()
     if len(query) < 2:
         return Response({"results": []})
-    match = Q(handle__startswith=query) | Q(user__first_name__istartswith=query) | Q(user__last_name__istartswith=query)
+    match = Q()
+    for word in query.split():
+        match &= Q(handle__startswith=word) | Q(user__first_name__istartswith=word) | Q(user__last_name__istartswith=word)
     rows = (
         UserProfile.objects.filter(match, user__is_active=True, handle__isnull=False)
-        .exclude(user=request.user)
+        .exclude(Q(user=request.user) | Q(handle=ASSOCIATION))
         .select_related("user")
         .order_by("handle")[:6]
     )
@@ -84,7 +86,7 @@ def suggest_people(request):
         for row in rows
     ]
     if ASSOCIATION.startswith(query):
-        results.insert(0, {"value": ASSOCIATION, "label": "BASSA", "avatar_url": None})
+        results.insert(0, {"value": ASSOCIATION, "label": "BASSA", "avatar_url": request.build_absolute_uri(ASSOCIATION_LOGO)})
     return Response({"results": results[:6]})
 
 

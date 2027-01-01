@@ -91,3 +91,18 @@ class FollowTests(TestCase):
         self.assertNotIn("Ben", body)
         self.assertNotIn("ben_eze", body)
         self.assertEqual(Follow.objects.count(), 0)
+
+    def test_bassa_has_a_profile_people_can_open_and_follow(self):
+        PublicPublication.objects.create(title="Notice", publisher_type=PublisherType.ASSOCIATION, publisher_name="BASSA", uploaded_by=self.ada)
+        post = self.as_ben.get("/api/publications/").json()["results"][0]
+        self.assertEqual((post["author_handle"], post["author_followed"]), ("bassa", False))
+        self.assertTrue(post["author_avatar_url"].endswith("/images/bassa-logo.webp"))
+        page = self.as_ben.get("/api/people/bassa/").json()
+        self.assertEqual((page["name"], page["post_count"], page["is_official"]), ("BASSA", 1, True))
+        self.assertEqual(self.follow(self.as_ben, "bassa").json()["follower_count"], 1)
+        mine = self.as_ben.get("/api/publications/?view=following").json()["results"]
+        self.assertEqual([(p["title"], p["author_followed"]) for p in mine], [("Notice", True)])
+        self.assertEqual(self.as_ada.get("/api/publications/?view=following").json()["results"], [])
+        # Nobody can sign in to it.
+        account = get_user_model().objects.get(username="bassa-official")
+        self.assertFalse(account.has_usable_password() or account.email or account.is_staff or account.groups.exists())

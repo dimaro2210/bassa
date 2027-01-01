@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from .access import SignedIn
+from .handles import ASSOCIATION, ASSOCIATION_USERNAME, association_account, avatar_link
 from .models import Follow, Notice, ProfileView, UserProfile
 
 PEOPLE_LIMIT = 200
@@ -27,6 +28,8 @@ def name_of(user) -> str:
 
 
 def find_person(handle: str):
+    if handle.lower() == ASSOCIATION:
+        association_account()
     return get_object_or_404(
         UserProfile.objects.select_related("user__student_profile__department"),
         handle=handle.lower(),
@@ -38,6 +41,12 @@ def followed_ids(user) -> set[int]:
     if user is None or not user.is_authenticated:
         return set()
     return set(Follow.objects.filter(follower=user).values_list("followed_id", flat=True))
+
+
+def follows_association(user) -> bool:
+    return bool(user and user.is_authenticated) and Follow.objects.filter(
+        follower=user, followed__username=ASSOCIATION_USERNAME
+    ).exists()
 
 
 def counts_for(user) -> dict:
@@ -80,7 +89,7 @@ def _people(request, user_ids) -> Response:
                 {
                     "handle": p.handle,
                     "name": name_of(p.user),
-                    "avatar_url": request.build_absolute_uri(p.avatar.url) if p.avatar else None,
+                    "avatar_url": avatar_link(request, p),
                     "is_following": p.user_id in mine,
                     "is_me": p.user_id == request.user.pk,
                 }

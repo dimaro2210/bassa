@@ -4,6 +4,7 @@ import { apiPatchForm } from '../../lib/api'
 import { shrinkPhoto } from '../../lib/shrinkPhoto'
 import type { SignedInMe } from '../../lib/types'
 import { useAuth } from '../../lib/useAuth'
+import UsernameField from '../auth/UsernameField'
 import { problemText } from '../control/CodeForm'
 import { field } from '../control/styles'
 import Avatar from '../ui/Avatar'
@@ -29,7 +30,7 @@ function usePicture(): [File | null, string | null, (file: File | null) => void]
   return [file, preview, setFile]
 }
 
-/** What other members see: pictures, name, @name and bio. */
+/** What other members see: pictures, name, username and bio. */
 export default function EditProfile({ me }: { me: SignedInMe }) {
   const { refreshMe } = useAuth()
   const [name, setName] = useState(me.name)
@@ -110,22 +111,7 @@ export default function EditProfile({ me }: { me: SignedInMe }) {
         <span className="mb-1 block font-semibold text-fg">Name</span>
         <input required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
       </label>
-      <label className="block">
-        <span className="mb-1 block font-semibold text-fg">@name</span>
-        <input
-          required
-          maxLength={31}
-          autoCapitalize="none"
-          autoComplete="off"
-          spellCheck={false}
-          value={handle}
-          onChange={(e) => setHandle(e.target.value)}
-          className={field}
-        />
-        <span className="mt-1 block text-sm text-fg-muted">
-          People type @{handle.replace(/^@/, '') || 'name'} to mention you. Letters, numbers and underscores.
-        </span>
-      </label>
+      <UsernameField value={handle} onChange={setHandle} />
       <label className="block">
         <span className="mb-1 block font-semibold text-fg">Bio</span>
         <textarea rows={4} maxLength={500} value={bio} onChange={(e) => setBio(e.target.value)} className={`${field} py-3`} />

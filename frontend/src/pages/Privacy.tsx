@@ -15,7 +15,7 @@ const DATA_MAP = [
     what: 'Student accounts & profiles',
     collected: 'Full name, matriculation number, email address, department, level, when you last had the site open, who you follow, whose profiles you open, and optional avatar, cover photo, bio, phone, and WhatsApp.',
     why: 'To authenticate members, verify voter eligibility, and personalize campus profiles.',
-    who: 'Core account records are restricted to Super Admins; signed-in members see only your name, @name, photo, cover picture, bio, department, level, join month, posts, followers and who you follow. When you open a profile its owner is told that somebody viewed it, never that it was you. Your email, phone, WhatsApp and matric number stay private.',
+    who: 'Core account records are restricted to Super Admins; signed-in members see only your name, username, photo, cover picture, bio, department, level, join month, posts, followers and who you follow. When you open a profile its owner is told that somebody viewed it, never that it was you. Your email, phone, WhatsApp and matric number stay private.',
     howLong: 'Retained while your student account is active, then deleted or anonymized within 12 months of graduation or deletion request.',
   },
   {
@@ -48,7 +48,7 @@ const DATA_MAP = [
   },
   {
     what: 'Public posts, likes, comments & saves',
-    collected: 'The posts you publish (words, photo or video), your public @name and who mentions you, the comments you write, and which posts you like or save. Location data hidden in photos is removed.',
+    collected: 'The posts you publish (words, photo or video), your public username and who mentions you, the comments you write, and which posts you like or save. Location data hidden in photos is removed.',
     why: 'To run the faculty feed and keep your saved list.',
     who: 'Posts and comments appear publicly with your name and profile photo. Others see only the number of likes, not who liked. Saved posts are shown only to you.',
     howLong: 'Until you delete them, unlike or unsave. Content managers can hide or remove any post or comment.',

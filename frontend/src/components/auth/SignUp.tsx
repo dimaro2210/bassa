@@ -8,6 +8,7 @@ import type { Me } from '../../lib/types'
 import { useAuth } from '../../lib/useAuth'
 import CodeForm, { problemText } from '../control/CodeForm'
 import { field } from '../control/styles'
+import UsernameField, { usernameFrom } from './UsernameField'
 import MembershipForm from './MembershipForm'
 import type { MembershipDetails } from './MembershipForm'
 
@@ -17,7 +18,7 @@ const ORDER: Step[] = ['email', 'code', 'password', 'member']
 const TITLES: Record<Step, string> = {
   email: 'What is your email?',
   code: 'Check your email',
-  password: 'Your name and password',
+  password: 'About you',
   member: 'Are you a member of BASSA?',
   matric: 'Your student details',
   exists: 'You already have an account',
@@ -40,6 +41,8 @@ export default function SignUp({ onDone, onLogin }: { onDone: () => void; onLogi
   const [step, setStep] = useState<Step>('email')
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
+  const [username, setUsername] = useState('')
+  const [ownUsername, setOwnUsername] = useState(false)
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
   const [show, setShow] = useState(false)
@@ -73,6 +76,7 @@ export default function SignUp({ onDone, onLogin }: { onDone: () => void; onLogi
     try {
       await apiPost<Me>('/auth/signup/finish/', {
         full_name: name.trim(),
+        username,
         password,
         accept_terms: agreed,
         is_member: details !== null,
@@ -182,8 +186,26 @@ export default function SignUp({ onDone, onLogin }: { onDone: () => void; onLogi
         >
           <label className="block">
             <span className="mb-1 block font-semibold text-fg">First name and surname</span>
-            <input required autoFocus autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+            <input
+              required
+              autoFocus
+              autoComplete="name"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value)
+                // Suggested from the name until they type their own.
+                if (!ownUsername) setUsername(usernameFrom(e.target.value))
+              }}
+              className={field}
+            />
           </label>
+          <UsernameField
+            value={username}
+            onChange={(next) => {
+              setOwnUsername(true)
+              setUsername(next)
+            }}
+          />
           <div>
             <label htmlFor="new-password" className="mb-1 block font-semibold text-fg">
               Password

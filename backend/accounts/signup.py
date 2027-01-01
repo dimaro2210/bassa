@@ -27,7 +27,8 @@ from mailer.service import notify, send
 
 from .access import Public, SignedIn
 from .membership import ClaimError, claim, membership_of
-from .models import EmailCode
+from .handles import handle_problem, tidy_handle
+from .models import EmailCode, UserProfile
 from .roles import STUDENT
 from .views import OTP_MAX_ATTEMPTS, OTP_TTL_MINUTES, LoginRateThrottle, _hash_otp, logger, me_payload
 
@@ -41,6 +42,12 @@ class SignUpThrottle(LoginRateThrottle):
     """Looser than sign-in, since a whole campus can share one address. Codes have their own limits."""
 
     scope = "signup"
+
+
+class UsernameThrottle(LoginRateThrottle):
+    """Asked while typing."""
+
+    scope = "suggestions"
 
 
 BAD_CODE = "That code is wrong or has expired. Check it, or ask for another."
@@ -136,24 +143,48 @@ def _claim_from(request, user) -> None:
     claim(user, matric=request.data.get("matric_number"), department=department, level=str(request.data.get("level", "")))
 
 
+def _proved_email(request) -> str | None:
+    proof = request.session.get(SESSION_KEY) or {}
+    return proof["email"] if proof.get("until", 0) >= timezone.now().timestamp() else None
+
+
+class SignedInOrSigningUp(SignedIn):
+    """Members, and people part way through sign-up who have confirmed an email."""
+
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) or _proved_email(request) is not None
+
+
+@api_view(["GET"])
+@permission_classes([SignedInOrSigningUp])
+@throttle_classes([UsernameThrottle])
+def username(request):
+    """Whether a username is free."""
+    wanted = tidy_handle(request.query_params.get("u"))
+    user = request.user if request.user.is_authenticated else None
+    return Response({"username": wanted, "problem": handle_problem(wanted, user)})
+
+
 @api_view(["POST"])
 @permission_classes([Public])
 @throttle_classes([SignUpThrottle])
 def finish(request):
     """Make the account, as a BASSA member waiting for a check or as a guest."""
     SessionAuthentication().enforce_csrf(request)
-    proof = request.session.get(SESSION_KEY) or {}
-    if proof.get("until", 0) < timezone.now().timestamp():
+    email = _proved_email(request)
+    if email is None:
         return Response(
             {"detail": "Your email needs confirming again. Start from the first step.", "step": ["email"]},
             status=status.HTTP_400_BAD_REQUEST,
         )
-    email = proof["email"]
     name = " ".join(str(request.data.get("full_name", "")).split())[:120]
     password = str(request.data.get("password", ""))
     member = request.data.get("is_member")
     if len(name.split()) < 2:
         return Response({"detail": "Enter your first name and surname.", "step": ["password"]}, status=status.HTTP_400_BAD_REQUEST)
+    handle = tidy_handle(request.data.get("username"))
+    if problem := handle_problem(handle):
+        return Response({"detail": problem, "step": ["password"]}, status=status.HTTP_400_BAD_REQUEST)
     if request.data.get("accept_terms") is not True:
         return Response({"detail": "Agree to the terms to continue.", "step": ["password"]}, status=status.HTTP_400_BAD_REQUEST)
     first, last = name.split(None, 1)
@@ -169,6 +200,7 @@ def finish(request):
                 # Never made from the matric number or email, because usernames can be seen by admins.
                 username=f"member-{secrets.token_hex(6)}", email=email, password=password, first_name=first, last_name=last,
             )
+            UserProfile.objects.create(user=user, handle=handle)
             if member:
                 user.groups.add(Group.objects.get_or_create(name=STUDENT)[0])
                 _claim_from(request, user)
@@ -177,7 +209,12 @@ def finish(request):
     except ClaimError as error:
         return Response({"detail": str(error), "step": ["membership"]}, status=status.HTTP_400_BAD_REQUEST)
     except IntegrityError:
-        return Response({"detail": "An account with this email already exists. Log in instead."}, status=status.HTTP_409_CONFLICT)
+        # Someone took the username, or the email, while this was being filled in.
+        taken = handle_problem(handle)
+        return Response(
+            {"detail": taken or "An account with this email already exists. Log in instead.", "step": ["password"]},
+            status=status.HTTP_409_CONFLICT,
+        )
     request.session.pop(SESSION_KEY, None)
     login(request, user)
     site = settings.SITE_URL

@@ -218,7 +218,7 @@ export interface PublicPublication {
   auto_title: boolean
   is_official: boolean
   author_avatar_url: string | null
-  /** The poster's @name. Empty on official posts. */
+  /** The poster's username. BASSA's own on official posts. */
   author_handle: string | null
   /** Whether the reader follows the poster. */
   author_followed: boolean
@@ -269,6 +269,8 @@ export interface PersonProfile {
   following_count: number
   is_following: boolean
   follows_me: boolean
+  /** BASSA's own profile. */
+  is_official: boolean
   is_me: boolean
 }
 
@@ -897,6 +899,7 @@ export interface PostSummary {
   author: string
   author_avatar_url?: string | null
   author_subtitle?: string
+  author_handle?: string | null
   is_mine?: boolean
   is_student_post?: boolean
   published_at: string | null

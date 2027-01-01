@@ -96,7 +96,12 @@ export default function PublicationCard({
             {pub.is_official && <BadgeCheck size={ICON.sm} aria-label="Official" className="shrink-0 text-link" />}
           </p>
           <p className="truncate text-sm text-fg-muted">
-            {pub.publisher_type === 'BRAND' ? 'Business · ' : pub.is_official ? `${pub.publisher_type_label} · ` : ''}
+            {[
+              pub.author_handle && `@${pub.author_handle}`,
+              pub.publisher_type === 'BRAND' ? 'Business' : pub.is_official && pub.publisher_type !== 'ASSOCIATION' ? pub.publisher_type_label : '',
+            ]
+              .filter(Boolean)
+              .map((part) => `${part} · `)}
             <time dateTime={pub.published_at}>{timeAgo(pub.published_at)}</time>
             {pub.is_pinned && (
               <span className="ml-2 inline-flex items-center gap-1 font-semibold">

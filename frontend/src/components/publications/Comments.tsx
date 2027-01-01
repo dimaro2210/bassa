@@ -134,6 +134,7 @@ export default function Comments({ pub, inputId, fill = false }: { pub: PublicPu
                   ) : (
                     <span className="font-bold text-fg">{comment.author_name}</span>
                   )}{' '}
+                  <span className="text-fg-muted">{comment.author_handle && `@${comment.author_handle} · `}</span>
                   <time dateTime={comment.created_at} className="text-fg-muted">
                     {timeAgo(comment.created_at)}
                   </time>

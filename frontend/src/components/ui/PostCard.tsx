@@ -31,7 +31,8 @@ export default function PostCard({ post, headingLevel = 'h2' }: { post: PostSumm
   const imageSrc = post.cover_url ?? fallbackCover(post.slug)
 
   return (
-    <Link to={`/blog/${post.slug}`} className="card card-interactive group flex h-full flex-col overflow-hidden p-0">
+    // The whole card opens the post; the author's name opens their profile.
+    <article className="card card-interactive group relative flex h-full flex-col overflow-hidden p-0">
       {/* Social author bar */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 pb-3 pt-4">
         <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-2.5">
@@ -48,7 +49,13 @@ export default function PostCard({ post, headingLevel = 'h2' }: { post: PostSumm
           )}
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-bold text-fg">
-              <span className="min-w-0">{post.author}</span>
+              {post.author_handle ? (
+                <Link to={`/people/${post.author_handle}`} className="relative z-10 min-w-0 hover:underline">
+                  {post.author}
+                </Link>
+              ) : (
+                <span className="min-w-0">{post.author}</span>
+              )}
               {post.is_mine && (
                 <span className="shrink-0 rounded-full bg-uat-blue/15 px-2 py-0.5 text-xs font-bold text-link">
                   You
@@ -86,7 +93,9 @@ export default function PostCard({ post, headingLevel = 'h2' }: { post: PostSumm
       {/* Body / Caption */}
       <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
         <Heading className="text-lg font-bold leading-snug text-success group-hover:underline">
-          {post.title}
+          <Link to={`/blog/${post.slug}`} className="after:absolute after:inset-0 after:content-['']">
+            {post.title}
+          </Link>
         </Heading>
         <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-fg-muted">
           {post.excerpt}
@@ -95,6 +104,6 @@ export default function PostCard({ post, headingLevel = 'h2' }: { post: PostSumm
           Read full post <ArrowUpRight size={14} aria-hidden />
         </span>
       </div>
-    </Link>
+    </article>
   )
 }

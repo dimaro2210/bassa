@@ -15,6 +15,7 @@ class PostSummarySerializer(serializers.ModelSerializer):
     cover_url = serializers.SerializerMethodField()
     author_avatar_url = serializers.SerializerMethodField()
     author_subtitle = serializers.SerializerMethodField()
+    author_handle = serializers.SerializerMethodField()
     is_mine = serializers.SerializerMethodField()
     is_student_post = serializers.SerializerMethodField()
 
@@ -28,6 +29,7 @@ class PostSummarySerializer(serializers.ModelSerializer):
             "author",
             "author_avatar_url",
             "author_subtitle",
+            "author_handle",
             "is_mine",
             "is_student_post",
             "published_at",
@@ -60,6 +62,12 @@ class PostSummarySerializer(serializers.ModelSerializer):
         if obj.category_id and obj.category.slug == "campus-voices":
             return "Student Voice"
         return "BASSA Editorial"
+
+    def get_author_handle(self, obj):
+        """Only when the byline is the person's own name: a post signed for a team stays the team's."""
+        if not obj.author_id or obj.author_display:
+            return None
+        return getattr(getattr(obj.author, "profile", None), "handle", None)
 
     def get_is_mine(self, obj):
         request = self.context.get("request")

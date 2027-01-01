@@ -104,9 +104,10 @@ export default function PublicationDetail() {
                       <BadgeCheck size={ICON.sm} aria-label="Official" className="shrink-0 text-link" />
                     )}
                   </p>
-                  <time dateTime={data.published_at} className="text-sm text-fg-muted">
-                    {formatDate(data.published_at)}
-                  </time>
+                  <p className="truncate text-sm text-fg-muted">
+                    {data.author_handle && `@${data.author_handle} · `}
+                    <time dateTime={data.published_at}>{formatDate(data.published_at)}</time>
+                  </p>
                 </div>
                 {data.author_handle && !data.is_mine && (
                   <FollowButton handle={data.author_handle} name={data.publisher_name} following={data.author_followed} source={data} text />

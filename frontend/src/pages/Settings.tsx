@@ -7,6 +7,7 @@ import { MyActivity, MyVoice } from '../components/settings/History'
 import Password from '../components/settings/Password'
 import PersonalDetails from '../components/settings/PersonalDetails'
 import MenuItem from '../components/ui/MenuItem'
+import { adminRole } from '../lib/adminRole'
 import { adminUrl } from '../lib/adminSite'
 import { ICON } from '../lib/icons'
 import { useMediaQuery } from '../lib/usePageScroll'
@@ -67,7 +68,7 @@ export default function Settings() {
             <ul className="mt-2 border-t border-line pt-2">
               {me.can_open_control && (
                 <MenuItem icon={ShieldCheck} href={adminUrl}>
-                  Switch to admin
+                  Switch to {adminRole(me)}
                 </MenuItem>
               )}
               {me.handle && (

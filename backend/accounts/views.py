@@ -45,7 +45,7 @@ from .models import AccountOTP, AdminAccountMeta, StudentProfile, UserProfile
 from .access import Public
 from .activity import mark_seen
 from .admin_codes import ask_for_code_if_new_device
-from .handles import ensure_handle, handle_problem
+from .handles import ensure_handle, handle_problem, tidy_handle
 from .roles import admin_branches_for, roles_for
 from .matric import problem_with, tidy
 from .sessions import revoke_user_sessions
@@ -572,7 +572,7 @@ def profile_view(request):
 
     SessionAuthentication().enforce_csrf(request)
     data = request.data
-    handle = str(data.get("handle", "")).strip().lstrip("@").lower()
+    handle = tidy_handle(data.get("handle"))
     if handle:
         problem = handle_problem(handle, user)
         if problem:

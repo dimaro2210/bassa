@@ -19,7 +19,7 @@ from .models import EmailCode, Membership, StudentProfile, StudentRecord
 from .roles import ELECTORAL_ADMIN
 
 PASSWORD = "Str0ng!Pass2026"
-GOOD = {"full_name": "Ada Obi", "password": PASSWORD, "accept_terms": True}
+GOOD = {"full_name": "Ada Obi", "username": "ada_writes", "password": PASSWORD, "accept_terms": True}
 MEMBER = {**GOOD, "is_member": True, "matric_number": "UAT26/03/04/0001", "department": "computer-science", "level": "100L"}
 
 
@@ -47,7 +47,8 @@ class Base(TestCase):
     def sign_up(self, email="ada@x.ng", **data):
         client = APIClient()
         self.confirm(email, client)
-        return client, self.post("signup/finish", {**MEMBER, **data}, client)
+        username = email.split("@")[0] + "_writes"
+        return client, self.post("signup/finish", {**MEMBER, "username": username, **data}, client)
 
     def admin(self, name="commission"):
         user = get_user_model().objects.create_user(name, f"{name}@x.ng", PASSWORD, first_name=name.title())
@@ -102,10 +103,23 @@ class SignUpTests(Base):
     def test_weak_passwords_and_missing_answers_are_refused(self):
         self.confirm("ada@x.ng")
         for bad in ({"password": "short1"}, {"password": "password123"}, {"password": "onlyletters"}, {"password": "ada@x.ng1"},
-                    {"full_name": "Ada"}, {"accept_terms": False}, {"is_member": None}):
+                    {"full_name": "Ada"}, {"accept_terms": False}, {"is_member": None},
+                    {"username": ""}, {"username": "ab"}, {"username": "has space"}, {"username": "bassa_news"}):
             self.assertEqual(self.post("signup/finish", {**MEMBER, **bad}).status_code, 400, bad)
         self.assertEqual(get_user_model().objects.count(), 0)
         self.assertEqual(self.post("signup/finish", MEMBER).status_code, 201)
+
+    def test_people_choose_a_username_nobody_else_has(self):
+        self.assertEqual(self.client.get("/api/auth/username/?u=ada_writes").status_code, 403)
+        ada, res = self.sign_up(username="@Ada_Writes")
+        self.assertEqual(res.json()["handle"], "ada_writes")
+        ben = APIClient()
+        self.confirm("ben@x.ng", ben)
+        self.assertIn("taken", ben.get("/api/auth/username/?u=ADA_writes").json()["problem"])
+        self.assertIsNone(ben.get("/api/auth/username/?u=ben_writes").json()["problem"])
+        self.assertEqual(self.post("signup/finish", {**MEMBER, "matric_number": "UAT26/03/04/0002"}, ben).status_code, 400)
+        self.assertIsNone(ada.get("/api/auth/username/?u=ada_writes").json()["problem"])  # her own
+        self.assertEqual(ada.get("/api/people/ada_writes/").json()["name"], "Ada Obi")
 
     def test_a_guest_has_an_account_but_no_membership(self):
         client, res = self.sign_up(is_member=False)

@@ -4,6 +4,7 @@ import time
 
 from asgiref.sync import sync_to_async
 from django.db import close_old_connections
+from django.db.models import Q
 from django.http import Http404, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.text import Truncator
@@ -17,6 +18,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from accounts.access import Public
+from accounts.follows import follows_association
+from accounts.models import Follow
 from audit.models import record
 
 from . import services
@@ -61,7 +64,8 @@ def list_publications(request):
             else items.none()
         )
     elif view == "following":
-        items = items.filter(uploaded_by__followed_by__follower=user).exclude(publisher_type__in=OFFICIAL_TYPES)
+        mine = Q(uploaded_by__in=Follow.objects.filter(follower=user).values("followed")) & ~Q(publisher_type__in=OFFICIAL_TYPES)
+        items = items.filter(mine | Q(publisher_type__in=OFFICIAL_TYPES) if follows_association(user) else mine)
     if params.get("tag"):
         items = items.filter(tags__name=params["tag"].lower())
     if params.get("by"):

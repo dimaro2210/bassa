@@ -57,7 +57,13 @@ export default function BlogPost() {
                 )}
                 <div>
                   <p className="flex items-center gap-2 font-bold text-fg">
-                    <span>{data.author}</span>
+                    {data.author_handle ? (
+                      <Link to={`/people/${data.author_handle}`} className="hover:underline">
+                        {data.author}
+                      </Link>
+                    ) : (
+                      <span>{data.author}</span>
+                    )}
                     {data.is_mine && (
                       <span className="rounded-full bg-uat-blue/15 px-2.5 py-0.5 text-xs font-bold text-link">
                         Your Post
@@ -65,6 +71,7 @@ export default function BlogPost() {
                     )}
                   </p>
                   <p className="text-xs text-fg-muted">
+                    {data.author_handle && `@${data.author_handle} · `}
                     {data.author_subtitle || 'BASSA'}
                     {data.published_at && (
                       <>

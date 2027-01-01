@@ -8,6 +8,7 @@ urlpatterns = [
     path("signup/start/", signup.start, name="auth-signup-start"),
     path("signup/verify/", signup.verify, name="auth-signup-verify"),
     path("signup/finish/", signup.finish, name="auth-signup-finish"),
+    path("username/", signup.username, name="auth-username"),
     path("membership/", signup.ask_membership, name="auth-membership"),
     path("verify-email/", views.verify_email_view, name="auth-verify-email"),
     path("resend-verification/", views.resend_verification_view, name="auth-resend-verification"),

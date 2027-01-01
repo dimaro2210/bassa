@@ -15,7 +15,7 @@ export default function PublicationToast({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed left-3 right-3 top-20 z-[1500] mx-auto max-w-md animate-slide-up transition-[left] duration-200 md:bottom-24 md:right-auto md:top-auto ${desktopLeftClass}`}
+      className={`fixed left-3 right-3 top-20 z-[1500] mx-auto max-w-md animate-slide-up transition-[left] duration-200 md:bottom-6 md:right-auto md:top-auto ${desktopLeftClass}`}
     >
       <div className="card flex items-start gap-3 border-2 border-brand-strong p-3.5 shadow-float">
         {liveToast.image_url ? (

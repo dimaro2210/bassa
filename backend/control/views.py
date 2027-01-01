@@ -1,9 +1,8 @@
 """Overview endpoint for the BASSA Control Center."""
-from django.contrib.auth import get_user_model
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from accounts.roles import admin_branches_for
+from accounts.roles import admin_accounts, admin_branches_for
 from audit.models import AuditLog
 from blog.models import BlogPost
 from elections.models import CandidateApplication, Election
@@ -53,9 +52,8 @@ def control_overview(request):
         }
 
     if "software" in branches:
-        User = get_user_model()
         metrics["software"] = {
-            "admin_accounts": User.objects.filter(is_staff=True).count(),
+            "admin_accounts": admin_accounts().count(),
             "publications": PublicPublication.objects.count(),
             "open_privacy_requests": RemovalRequest.objects.filter(
                 status__in=(RequestStatus.RECEIVED, RequestStatus.IN_PROGRESS)

@@ -1,0 +1,118 @@
+import {
+  Activity,
+  AppWindow,
+  Banknote,
+  BookOpen,
+  Database,
+  FileText,
+  Globe,
+  GraduationCap,
+  Landmark,
+  LayoutDashboard,
+  ListChecks,
+  Megaphone,
+  MessageSquare,
+  Newspaper,
+  PenLine,
+  ShieldAlert,
+  ShieldCheck,
+  UserCheck,
+  Users,
+  Vote,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import type { AdminBranch } from '../lib/types'
+
+export interface Section {
+  id: string
+  label: string
+  icon: LucideIcon
+  about: string
+}
+
+export interface Area {
+  branch: AdminBranch
+  /** The word in the address: /admin/super/students. */
+  path: string
+  label: string
+  about: string
+  /** The two buttons on the dashboard's first card. */
+  actions: [{ label: string; section: string; create?: boolean }, { label: string; section: string; create?: boolean }]
+  sections: Section[]
+}
+
+const overview: Section = { id: 'overview', label: 'Overview', icon: LayoutDashboard, about: '' }
+
+export const AREAS: Area[] = [
+  {
+    branch: 'software',
+    path: 'super',
+    label: 'Super admin',
+    about: 'Everything happening on the site, in one place.',
+    actions: [
+      { label: 'Create admin', section: 'admins', create: true },
+      { label: 'View students', section: 'students' },
+    ],
+    sections: [
+      overview,
+      { id: 'students', label: 'Students', icon: GraduationCap, about: 'Find an account, see what it posted, and suspend it if needed.' },
+      { id: 'admins', label: 'Admins', icon: ShieldCheck, about: 'Create and manage the other admins.' },
+      { id: 'records', label: 'Records', icon: Database, about: 'Departments, staff, leaders, alumni and more.' },
+      { id: 'details', label: 'Details', icon: Globe, about: 'Contact links and the About page.' },
+      { id: 'handover', label: 'Handover', icon: Users, about: 'Change who holds each office.' },
+      { id: 'privacy', label: 'Privacy', icon: FileText, about: 'Requests to remove or correct personal data.' },
+      { id: 'activity', label: 'Activity', icon: Activity, about: 'What every admin did.' },
+    ],
+  },
+  {
+    branch: 'creative',
+    path: 'creative',
+    label: 'Creative',
+    about: 'The feed, blog, announcements, guides and showcase.',
+    actions: [
+      { label: 'New post', section: 'feed', create: true },
+      { label: 'Write a blog', section: 'blog' },
+    ],
+    sections: [
+      overview,
+      { id: 'feed', label: 'Feed', icon: Newspaper, about: 'Every post in Public Information. Pin, hide or delete any of them.' },
+      { id: 'blog', label: 'Blog', icon: PenLine, about: 'Write and publish articles.' },
+      { id: 'announcements', label: 'Notices', icon: Megaphone, about: 'Announcements on the home page.' },
+      { id: 'guides', label: 'Guides', icon: BookOpen, about: 'Step by step help for students.' },
+      { id: 'showcase', label: 'Showcase', icon: AppWindow, about: 'Approve student apps and creative profiles.' },
+    ],
+  },
+  {
+    branch: 'alert',
+    path: 'alert',
+    label: 'Alert',
+    about: 'Safety reports, Student Voice and scam warnings.',
+    actions: [
+      { label: 'Open reports', section: 'reports' },
+      { label: 'Student Voice', section: 'voice' },
+    ],
+    sections: [
+      overview,
+      { id: 'reports', label: 'Reports', icon: ShieldAlert, about: 'Bullying, threats, harassment and misconduct.' },
+      { id: 'voice', label: 'Voice', icon: MessageSquare, about: 'Ideas, suggestions and complaints from students.' },
+      { id: 'scams', label: 'Scams', icon: Banknote, about: 'Warning signs, official fees and payment channels.' },
+    ],
+  },
+  {
+    branch: 'electoral',
+    path: 'electoral',
+    label: 'Electoral',
+    about: 'Elections, candidates and the list of students who can vote.',
+    actions: [
+      { label: 'Manage elections', section: 'elections' },
+      { label: 'Candidates', section: 'candidates' },
+    ],
+    sections: [
+      overview,
+      { id: 'elections', label: 'Elections', icon: Vote, about: 'Create elections and open or close each stage.' },
+      { id: 'candidates', label: 'Candidates', icon: UserCheck, about: 'Verify payments and approve who goes on the ballot.' },
+      { id: 'students', label: 'Voters', icon: ListChecks, about: 'The official student list. Only students on it can vote.' },
+      { id: 'settings', label: 'Account', icon: Landmark, about: 'The bank account for candidate form payments.' },
+    ],
+  },
+]

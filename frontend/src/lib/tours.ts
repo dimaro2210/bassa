@@ -28,7 +28,6 @@ export function tourKeyForPath(pathname: string): string | null {
   if (clean === '/tutorials' || clean.startsWith('/tutorials/')) return 'tutorials'
   if (clean === '/blog' || clean.startsWith('/blog/')) return 'blog'
   if (clean === '/account') return 'account'
-  if (clean === '/control') return 'control'
   if (clean === '/alumni') return 'alumni'
   if (clean === '/leadership/staff' || clean.startsWith('/leadership/staff/')) return 'staff'
   if (clean === '/leadership/students' || clean.startsWith('/leadership/students/')) return 'leaders'
@@ -103,8 +102,8 @@ export function getWelcomeTour(authenticated: boolean): PageTourDefinition {
         selector: '[data-tour="whatsapp-support"]',
         title: 'Quick Welfare & Group Help',
         description:
-          'Need help fast? Tap WhatsApp Support anytime to join the official Faculty group or message the Director of Welfare.',
-        placement: 'top',
+          'Need help fast? Tap the WhatsApp icon up here anytime to join the official Faculty group or message the Director of Welfare.',
+        placement: 'bottom',
       },
     ],
   }
@@ -390,29 +389,6 @@ export const PAGE_TOURS: Record<string, PageTourDefinition> = {
         title: 'Manage Posts, Details & Security',
         description:
           'Open "My Posts & Voice" to see every suggestion and blog post you created, or switch tabs to edit your bio and password.',
-        placement: 'bottom',
-      },
-    ],
-  },
-
-  control: {
-    key: 'control',
-    label: 'Control Center Tour',
-    steps: [
-      {
-        id: 'ctrl-branches',
-        selector: '[aria-label="Admin branches"]',
-        title: 'Role-Based Admin Branches',
-        description:
-          'Switch between your authorized admin workspaces (Creative, Alert, Electoral, or Software Super Admin).',
-        placement: 'bottom',
-      },
-      {
-        id: 'ctrl-metrics',
-        selector: '[aria-label="Branch live counts"]',
-        title: 'Live Branch Counts',
-        description:
-          'Monitor open safety reports, pending app approvals, elections, and public bills updated in real time.',
         placement: 'bottom',
       },
     ],

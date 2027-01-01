@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { PublicPublication } from './types'
+import type { MentionNotice, PublicPublication } from './types'
 
 export interface NotificationsContextValue {
   items: PublicPublication[]
@@ -10,6 +10,9 @@ export interface NotificationsContextValue {
   markAllRead: () => void
   openPublication: (pub: PublicPublication) => void
   prependPublication: (pub: PublicPublication) => void
+  mentions: MentionNotice[]
+  unreadMentions: number
+  markMentionsRead: () => void
 }
 
 export const NotificationsContext = createContext<NotificationsContextValue | null>(null)

@@ -9,7 +9,7 @@ from django.shortcuts import redirect
 from django.urls import include, path, re_path
 from django.views.static import serve
 
-from accounts.roles import admin_branches_for
+from accounts.roles import admin_branches_for, is_super_admin
 from elections.models import CandidateApplication
 from feedback.models import FeedbackSubmission
 
@@ -41,7 +41,7 @@ PRIVATE_FEEDBACK_PREFIX = "feedback/"
 def _can_access_private_media(user, clean_path: str) -> bool:
     if not user or not user.is_authenticated or not user.is_active:
         return False
-    if user.is_superuser:
+    if is_super_admin(user):
         return True
     branches = set(admin_branches_for(user))
     if clean_path.startswith(PRIVATE_ELECTORAL_PREFIXES):
@@ -82,8 +82,8 @@ def serve_media(request, path):
     return response
 
 
-def spa_index(_request, *_args, **_kwargs):
-    index_file = Path(settings.FRONTEND_DIST_DIR) / "index.html"
+def _page(name: str):
+    index_file = Path(settings.FRONTEND_DIST_DIR) / name
     if not index_file.exists():
         raise Http404("Frontend build not found.")
     response = FileResponse(open(index_file, "rb"), content_type="text/html")
@@ -92,8 +92,23 @@ def spa_index(_request, *_args, **_kwargs):
     return response
 
 
+def admin_index(_request, *_args, **_kwargs):
+    """The admin panel: its own page and scripts, separate from the main site."""
+    response = _page("admin.html")
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
+def spa_index(request, *_args, **_kwargs):
+    # On its own address, such as admin.example.com, every page is the panel.
+    if settings.ADMIN_SITE_HOST and request.get_host().split(":")[0] == settings.ADMIN_SITE_HOST:
+        return admin_index(request)
+    return _page("index.html")
+
+
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    # Technical team only. Everyone else uses the admin panel at /admin.
+    path("django-admin/", admin.site.urls),
     path("api/", include("faculty.urls")),
     path("api/", include("scams.urls")),
     path("api/leadership/", include("leadership.urls")),
@@ -112,4 +127,7 @@ urlpatterns = [
 ]
 
 if Path(settings.FRONTEND_DIST_DIR).exists():
-    urlpatterns.append(re_path(r"^(?!api/|admin/|media/|static/|assets/).*$", spa_index))
+    urlpatterns += [
+        re_path(r"^admin(?:/.*)?$", admin_index),
+        re_path(r"^(?!api/|django-admin/|media/|static/|assets/).*$", spa_index),
+    ]

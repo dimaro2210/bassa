@@ -1,0 +1,8 @@
+{% extends "mailer/base.html" %}
+{% block bar %}{% endblock %}
+{% block card %}<tr><td style="background:#123a63;border-radius:16px 16px 0 0;padding:30px 28px;color:#ffffff;"><div style="font-size:30px;line-height:1.2;font-weight:700;">{{ title }}</div><div style="margin-top:6px;color:#cfe0f1;">{{ period }}</div></td></tr>
+<tr><td style="background:#ffffff;border-radius:0 0 16px 16px;padding:20px 22px 30px;font-size:16px;line-height:1.5;">
+{% for row in numbers %}<table role="presentation" width="100%" cellpadding="0" cellspacing="6"><tr>{% for n in row %}<td width="50%" valign="top" style="background:#eef4fa;border-radius:12px;padding:16px;"><div style="font-size:32px;line-height:1.1;font-weight:700;color:#123a63;">{{ n.value }}</div><div>{{ n.label }}</div>{% if n.change %}<div style="font-size:14px;color:#5b5f58;">{{ n.change }}</div>{% endif %}</td>{% endfor %}</tr></table>{% endfor %}
+<h2 style="margin:22px 6px 6px;font-size:18px;">What admins did</h2>{% for line in activity %}<p style="margin:0 6px;padding:8px 0;border-top:1px solid #e4e7e1;">{{ line }}</p>{% empty %}<p style="margin:0 6px;">Nothing this time.</p>{% endfor %}
+<div style="padding-left:6px;"><table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="background:#123a63;border-radius:999px;"><a href="{{ admin }}/super/overview" style="display:inline-block;padding:13px 26px;color:#ffffff;font-weight:700;text-decoration:none;">See the dashboard</a></td></tr></table></div></td></tr>{% endblock %}
+{% block why %}You got this because you are a BASSA Super admin.{% endblock %}

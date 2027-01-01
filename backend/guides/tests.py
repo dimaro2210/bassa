@@ -143,11 +143,11 @@ class GuideAdminTests(TestCase):
 
     def test_staff_without_role_cannot_open_guides(self):
         self.client.force_login(self.other_staff)
-        self.assertEqual(self.client.get("/admin/guides/guide/").status_code, 403)
+        self.assertEqual(self.client.get("/django-admin/guides/guide/").status_code, 403)
 
     def test_editor_cannot_edit_guide_in_review(self):
         self.client.force_login(self.editor)
-        response = self.client.get(f"/admin/guides/guide/{self.guide.pk}/change/")
+        response = self.client.get(f"/django-admin/guides/guide/{self.guide.pk}/change/")
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'name="_save"')  # view only
 

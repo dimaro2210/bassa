@@ -20,7 +20,7 @@ const TERMS_SECTIONS = [
     points: [
       'Student accounts must use your true full name, valid university matriculation number, and an active email address verified via OTP.',
       'Creating duplicate accounts, impersonating another student, or falsifying department/level records for voting or electoral advantage results in immediate suspension and disciplinary referral.',
-      'You are responsible for keeping your password confidential and notifying BASSA Software Admins immediately if unauthorized access is suspected.',
+      'You are responsible for keeping your password confidential and notifying BASSA Super Admins immediately if unauthorized access is suspected.',
     ],
   },
   {
@@ -44,7 +44,7 @@ const TERMS_SECTIONS = [
     title: '5. Student Voice, Blog & Acceptable Use',
     points: [
       'Users must not post defamatory claims, hate speech, non-consensual private media, harassment, phishing links, or automated spam.',
-      'Moderators and Creative Admins may reject, unpublish, or archive content that violates campus conduct, Nigerian law, or accuracy standards.',
+      'Creative Admins and Super Admins may reject, unpublish, or archive content that violates campus conduct, Nigerian law, or accuracy standards.',
     ],
   },
   {
@@ -59,7 +59,7 @@ const TERMS_SECTIONS = [
     title: '7. Suspension, Availability & Governing Law',
     points: [
       'The platform is provided "as is" without guarantee of uninterrupted uptime during maintenance, hosting upgrades, or university network disruptions.',
-      'BASSA Software Admins reserve the right to suspend or revoke accounts that breach security, attempt privilege escalation, or violate these Terms.',
+      'BASSA Super Admins reserve the right to suspend or revoke accounts that breach security, attempt privilege escalation, or violate these Terms.',
       'These Terms are governed by the laws of the Federal Republic of Nigeria and applicable University of Africa, Toru-Orua student governance regulations.',
     ],
   },

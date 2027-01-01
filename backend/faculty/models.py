@@ -1,9 +1,10 @@
 """
 Faculty information hub (blueprint Sprint 2: screens S1 and S3 to S8).
 
-Content is edited by staff in the Django admin (/admin/) and read by the
+Content is edited by staff in the Django admin (/django-admin/) and read by the
 React frontend through the read-only API in views.py.
 """
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.text import slugify
 
@@ -180,3 +181,22 @@ class ConstitutionVersion(models.Model):
 
     def __str__(self) -> str:
         return f"{self.title} ({self.version_label})"
+
+
+class Semester(models.Model):
+    """Its dates decide what the end-of-semester email report covers."""
+
+    name = models.CharField(max_length=80, help_text="For example First Semester 2026/2027")
+    start_date = models.DateField()
+    end_date = models.DateField()
+
+    class Meta:
+        ordering = ["-start_date"]
+
+    def clean(self):
+        super().clean()
+        if self.start_date and self.end_date and self.end_date <= self.start_date:
+            raise ValidationError({"end_date": "The semester must end after it starts."})
+
+    def __str__(self) -> str:
+        return self.name

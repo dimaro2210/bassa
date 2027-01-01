@@ -7,6 +7,8 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
+from accounts.roles import ALERT_ADMIN
+from audit.models import record
 from feedback import services as feedback_services
 from feedback.models import FeedbackSubmission, Status as FeedbackStatus
 from scams import services as scam_services
@@ -24,8 +26,15 @@ from .permissions import require_branch
 IsAlertAdmin = require_branch("alert")
 
 
-def _serialize_safety_report(r: SafetyReport) -> dict:
+def _is_alert_admin(user) -> bool:
+    return user.groups.filter(name=ALERT_ADMIN).exists()
+
+
+def _serialize_safety_report(r: SafetyReport, locked: bool = False) -> dict:
+    """`locked` leaves out what an anonymous report says until it is opened on the record."""
+    locked = locked and r.is_anonymous
     return {
+        "locked": locked,
         "id": r.pk,
         "tracking_id": r.tracking_id,
         "category": r.category,
@@ -35,7 +44,7 @@ def _serialize_safety_report(r: SafetyReport) -> dict:
         "accused_role": r.accused_role,
         "accused_role_label": r.get_accused_role_display(),
         "location_or_department": r.location_or_department,
-        "description": r.description,
+        "description": "" if locked else r.description,
         "is_anonymous": r.is_anonymous,
         "contact_name": r.contact_name,
         "contact_email": r.contact_email,
@@ -43,7 +52,7 @@ def _serialize_safety_report(r: SafetyReport) -> dict:
         "status": r.status,
         "status_label": r.get_status_display(),
         "public_response": r.public_response,
-        "internal_notes": r.internal_notes,
+        "internal_notes": "" if locked else r.internal_notes,
         "assigned_to_name": (r.assigned_to.get_full_name() or r.assigned_to.email) if r.assigned_to else None,
         "created_at": r.created_at,
         "updated_at": r.updated_at,
@@ -76,13 +85,25 @@ def _serialize_feedback(f: FeedbackSubmission) -> dict:
 @api_view(["GET"])
 @permission_classes([IsAlertAdmin])
 def alert_safety_reports(request):
+    locked = not _is_alert_admin(request.user)
     reports = SafetyReport.objects.select_related("assigned_to").order_by("-created_at")
     return Response(
         {
             "statuses": [{"value": v, "label": l} for v, l in SafetyStatus.choices],
-            "results": [_serialize_safety_report(r) for r in reports],
+            "results": [_serialize_safety_report(r, locked) for r in reports],
         }
     )
+
+
+@api_view(["POST"])
+@permission_classes([IsAlertAdmin])
+def alert_open_safety_report(request, pk: int):
+    """Read an anonymous report. Everyone but the Alert Admins leaves a record of doing so."""
+    SessionAuthentication().enforce_csrf(request)
+    report = get_object_or_404(SafetyReport.objects.select_related("assigned_to"), pk=pk)
+    if report.is_anonymous and not _is_alert_admin(request.user):
+        record(request.user, "ANONYMOUS_REPORT_OPENED", report)
+    return Response(_serialize_safety_report(report))
 
 
 @api_view(["PATCH"])
@@ -108,7 +129,7 @@ def alert_safety_report_detail(request, pk: int):
         report.assigned_to = request.user
     report.save()
     scam_services.record_report_status_change(report, old_status, request.user)
-    return Response(_serialize_safety_report(report))
+    return Response(_serialize_safety_report(report, not _is_alert_admin(request.user)))
 
 
 @api_view(["GET"])

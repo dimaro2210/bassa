@@ -251,7 +251,7 @@ export default function Voice() {
               }`}
             >
               {shareToBlog ? <Globe size={13} aria-hidden /> : <Lock size={13} aria-hidden />}
-              {shareToBlog ? 'Public · Campus Blog' : 'Private · BASSA Moderators'}
+              {shareToBlog ? 'Public · Campus Blog' : 'Private · Alert Admins'}
             </button>
           </div>
 

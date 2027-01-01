@@ -47,23 +47,6 @@ export function usePageScroll(): void {
   }, [pathname])
 }
 
-/** True while the reader scrolls down, so floating buttons can move out of the way. */
-export function useHideOnScroll(): boolean {
-  const [hidden, setHidden] = useState(false)
-  useEffect(() => {
-    let last = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      if (Math.abs(y - last) < 12) return
-      setHidden(y > last && y > 80)
-      last = y
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-  return hidden
-}
-
 export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
   useEffect(() => {

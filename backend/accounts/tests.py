@@ -1,3 +1,4 @@
+import re
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.cache import cache
@@ -127,8 +128,8 @@ class LoginTests(TestCase):
         self.assertEqual(reg.status_code, 201)
         self.assertFalse(reg.json()["email_verified"])
         self.assertEqual(len(mail.outbox), 1)
-        otp_line = [ln for ln in mail.outbox[0].body.splitlines() if ln.startswith("Code:")][0]
-        otp_code = otp_line.split(":", 1)[1].strip()
+        otp_line = [ln for ln in mail.outbox[0].body.splitlines() if re.fullmatch(r"\d{6}", ln)][0]
+        otp_code = otp_line
 
         # Wrong OTP fails
         bad_verify = self.client.post("/api/auth/verify-email/", {"code": "000000"}, format="json")
@@ -149,8 +150,8 @@ class LoginTests(TestCase):
             format="json",
         )
         self.assertEqual(forgot.status_code, 200)
-        reset_line = [ln for ln in mail.outbox[-1].body.splitlines() if ln.startswith("Code:")][0]
-        reset_code = reset_line.split(":", 1)[1].strip()
+        reset_line = [ln for ln in mail.outbox[-1].body.splitlines() if re.fullmatch(r"\d{6}", ln)][0]
+        reset_code = reset_line
 
         reset_res = self.client.post(
             "/api/auth/reset-password/",
@@ -229,7 +230,7 @@ class AccountLimitTests(TestCase):
         from django.core import mail
 
         self.post("forgot-password", {"identifier": "ada"})
-        code = re.search(r"Code: (\d{6})", mail.outbox[0].body).group(1)
+        code = re.search(r"(?m)^(\d{6})$", mail.outbox[0].body).group(1)
         wrong = "111111" if code != "111111" else "222222"
         data = {"identifier": "ada", "new_password": "BrandNew!Password2026"}
         for _ in range(5):

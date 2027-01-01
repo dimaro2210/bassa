@@ -12,7 +12,7 @@ const tabClass =
   'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-[color,transform] duration-200 active:scale-95'
 
 /**
- * Phone-only tab bar: Home, Info, Guides, Voice, More (blueprint
+ * Phone-only tab bar: Home, Info, Search, Voice, More (blueprint
  * section 2). The selected tab uses a filled icon and the green label.
  */
 export default function BottomTabBar({ onOpenMenu }: BottomTabBarProps) {

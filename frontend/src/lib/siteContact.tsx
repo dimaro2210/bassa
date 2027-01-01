@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { useApi } from './api'
 
-/** Official links, edited by the Software Admin under Control Center > Site Details. */
+/** Official links, edited by the Super Admin under Control Center > Site Details. */
 export interface SiteContact {
   email: string
   whatsapp_group_url: string

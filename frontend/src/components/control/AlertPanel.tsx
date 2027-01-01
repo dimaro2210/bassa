@@ -1,4 +1,4 @@
-import { AlertOctagon, Banknote, MessageSquare, Plus, ShieldAlert, Trash2 } from 'lucide-react'
+import { AlertOctagon, Banknote, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiDelete, apiPatch, apiPost, useApi } from '../../lib/api'
@@ -9,6 +9,8 @@ import { EmptyState, ErrorState, SkeletonCards } from '../ui/States'
 
 interface SafetyReportRow {
   id: number
+  /** An anonymous report this admin has not opened yet. Opening it is recorded. */
+  locked: boolean
   tracking_id: string
   category_label: string
   urgency: string
@@ -58,8 +60,7 @@ type AlertTab = 'safety' | 'voice' | 'scams'
 const inputClass =
   'w-full rounded-xl border-2 border-line bg-card px-4 py-2.5 text-sm text-fg outline-none transition-colors focus:border-link'
 
-export default function AlertPanel({ onChanged }: { onChanged?: () => void }) {
-  const [tab, setTab] = useState<AlertTab>('safety')
+export default function AlertPanel({ tab, onChanged }: { tab: AlertTab; onChanged?: () => void }) {
   const safety = useApi<{ statuses: { value: string; label: string }[]; results: SafetyReportRow[] }>('/control/alert/safety-reports/')
   const voice = useApi<{ statuses: { value: string; label: string }[]; results: FeedbackRow[] }>('/control/alert/feedback/')
   const scams = useApi<ScamsOverview>('/control/alert/scams/')
@@ -67,6 +68,19 @@ export default function AlertPanel({ onChanged }: { onChanged?: () => void }) {
     safety.refreshSilent()
     voice.refreshSilent()
   })
+
+  // Anonymous reports a Super admin opened on the record, for this visit only.
+  const [opened, setOpened] = useState<Record<number, SafetyReportRow>>({})
+  const safetyRows = safety.data?.results.map((r) => (r.locked && opened[r.id] ? opened[r.id] : r))
+
+  async function openReport(id: number) {
+    try {
+      const full = await apiPost<SafetyReportRow>(`/control/alert/safety-reports/${id}/open/`)
+      if (full) setOpened((prev) => ({ ...prev, [id]: full }))
+    } catch (err) {
+      setSafetyError(err instanceof Error ? err.message : 'The report could not be opened.')
+    }
+  }
 
   // Active editor state for Safety & Voice items
   const [editingSafetyId, setEditingSafetyId] = useState<number | null>(null)
@@ -107,6 +121,7 @@ export default function AlertPanel({ onChanged }: { onChanged?: () => void }) {
         assign_to_me: true,
       })
       setEditingSafetyId(null)
+      if (opened[id]) void openReport(id)
       safety.retry()
       onChanged?.()
     } catch (err) {
@@ -170,34 +185,12 @@ export default function AlertPanel({ onChanged }: { onChanged?: () => void }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-card p-2">
-        {(
-          [
-            { id: 'safety', label: 'Safety & Harassment Reports', icon: ShieldAlert },
-            { id: 'voice', label: 'Student Voice Queue', icon: MessageSquare },
-            { id: 'scams', label: 'Scam Warnings & Fees', icon: Banknote },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors ${
-              tab === item.id ? 'bg-uat-red text-white' : 'text-fg-muted hover:bg-canvas hover:text-fg'
-            }`}
-          >
-            <item.icon size={ICON.sm} aria-hidden />
-            {item.label}
-          </button>
-        ))}
-      </div>
-
       {tab === 'safety' && (
         <div className="space-y-4">
           {safety.loading && <SkeletonCards count={3} />}
           {safety.error && <ErrorState onRetry={safety.retry} />}
           {safety.data && safety.data.results.length === 0 && <EmptyState title="No safety reports submitted yet." />}
-          {safety.data?.results.map((r) => (
+          {safetyRows?.map((r) => (
             <article key={r.id} className={`card space-y-4 p-5 ${r.urgency === 'URGENT' ? 'border-l-4 border-l-uat-red' : ''}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -214,12 +207,23 @@ export default function AlertPanel({ onChanged }: { onChanged?: () => void }) {
                     {r.location_or_department ? ` · ${r.location_or_department}` : ''} · {formatDate(r.created_at)}
                   </p>
                 </div>
-                <button type="button" onClick={() => openSafetyEditor(r)} className="btn-outline px-4 py-1.5 text-xs">
-                  Review / Respond
-                </button>
+                {!r.locked && (
+                  <button type="button" onClick={() => openSafetyEditor(r)} className="btn-outline px-4 py-1.5 text-xs">
+                    Review / Respond
+                  </button>
+                )}
               </div>
 
-              <p className="whitespace-pre-line rounded-xl bg-canvas p-4 text-sm text-fg">{r.description}</p>
+              {r.locked ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas p-4">
+                  <p className="text-sm text-fg-muted">This report is anonymous. Opening it is added to the activity list.</p>
+                  <button type="button" onClick={() => void openReport(r.id)} className="btn-outline">
+                    Open report
+                  </button>
+                </div>
+              ) : (
+                <p className="whitespace-pre-line rounded-xl bg-canvas p-4 text-sm text-fg">{r.description}</p>
+              )}
 
               {!r.is_anonymous && (r.contact_name || r.contact_email || r.contact_phone) && (
                 <p className="text-xs text-fg-muted">

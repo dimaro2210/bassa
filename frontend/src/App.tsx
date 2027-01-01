@@ -1,5 +1,6 @@
 import { lazy, useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
+import { adminUrl } from './lib/adminSite'
 import RequireAuth from './components/auth/RequireAuth'
 import Layout from './components/layout/Layout'
 import GreetingPreloader from './components/ui/components-preloaders-greetings'
@@ -8,12 +9,10 @@ import Home from './pages/Home'
 // Each page is its own download, so opening one does not fetch them all.
 const About = lazy(() => import('./pages/About'))
 const Account = lazy(() => import('./pages/Account'))
-const AdminSetup = lazy(() => import('./pages/AdminSetup'))
 const Alumni = lazy(() => import('./pages/Alumni'))
 const Blog = lazy(() => import('./pages/Blog'))
 const BlogPost = lazy(() => import('./pages/BlogPost'))
 const Constitution = lazy(() => import('./pages/Constitution'))
-const ControlCenter = lazy(() => import('./pages/ControlCenter'))
 const DepartmentDetail = lazy(() => import('./pages/DepartmentDetail'))
 const Departments = lazy(() => import('./pages/Departments'))
 const Executives = lazy(() => import('./pages/Executives'))
@@ -57,6 +56,12 @@ function usePreloadCommonPages() {
   }, [])
 }
 
+/** The admin panel is a separate page now. Old links still work. */
+function ToAdmin() {
+  useEffect(() => window.location.replace(adminUrl), [])
+  return null
+}
+
 // Routes follow the screen list in the BASSA blueprint (section 2).
 export default function App() {
   usePreloadCommonPages()
@@ -74,6 +79,7 @@ export default function App() {
         <Route path="scams" element={<Scams />} /> {/* S14 alias */}
         <Route path="privacy" element={<Privacy />} /> {/* S21 */}
         <Route path="terms" element={<Terms />} />
+        <Route path="control/*" element={<ToAdmin />} />
         <Route path="login" element={<Login />} /> {/* A1 */}
 
         {/* Authenticated student & member routes */}
@@ -99,8 +105,6 @@ export default function App() {
           <Route path="voice/submitted" element={<VoiceSubmitted />} /> {/* S16 */}
           <Route path="voice/status" element={<VoiceStatus />} /> {/* S17 */}
           <Route path="account" element={<Account />} />
-          <Route path="control" element={<ControlCenter />} />
-          <Route path="control/setup" element={<AdminSetup />} />
 
           <Route path="blog" element={<Blog />} /> {/* S19 */}
           <Route path="blog/:slug" element={<BlogPost />} /> {/* S20 */}

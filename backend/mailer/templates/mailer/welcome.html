@@ -1,0 +1,7 @@
+{% extends "mailer/base.html" %}
+{% block bar %}{% endblock %}
+{% block card %}<tr><td style="background:#15803d;border-radius:16px 16px 0 0;padding:44px 28px;color:#ffffff;"><div style="font-size:36px;line-height:1.15;font-weight:700;">Welcome to BASSA, {{ name }}.</div><div style="margin-top:12px;font-size:17px;line-height:1.5;">Your email is confirmed and your account is ready.</div></td></tr>
+<tr><td style="background:#ffffff;border-radius:0 0 16px 16px;padding:12px 28px 32px;font-size:16px;line-height:1.5;">
+{% for step in steps %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #e4e7e1;"><tr><td style="padding:18px 0;"><a href="{{ step.url }}" style="color:#15803d;font-weight:700;text-decoration:none;font-size:17px;">{{ step.title }}</a><br>{{ step.text }}</td></tr></table>{% endfor %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="background:#15803d;border-radius:999px;"><a href="{{ site }}" style="display:inline-block;padding:13px 26px;color:#ffffff;font-weight:700;text-decoration:none;">Open BASSA</a></td></tr></table></td></tr>{% endblock %}
+{% block why %}You got this because you joined BASSA.{% endblock %}

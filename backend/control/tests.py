@@ -17,16 +17,16 @@ class ControlCenterRBACTests(TestCase):
         cache.clear()
         User = get_user_model()
         self.super_admin = User.objects.create_superuser("super", "super@bassa.uat.com", "SuperPass!2026")
-        self.creative = User.objects.create_user("creative", "creative@bassa.uat.com", "Creative!2026", is_staff=True)
+        self.creative = User.objects.create_user("creative", "creative@bassa.uat.com", "Creative!2026")
         self.creative.groups.add(Group.objects.get_or_create(name=CREATIVE_ADMIN)[0])
 
-        self.alert = User.objects.create_user("alert", "alert@bassa.uat.com", "Alert!2026", is_staff=True)
+        self.alert = User.objects.create_user("alert", "alert@bassa.uat.com", "Alert!2026")
         self.alert.groups.add(Group.objects.get_or_create(name=ALERT_ADMIN)[0])
 
-        self.electoral = User.objects.create_user("electoral", "electoral@bassa.uat.com", "Electoral!2026", is_staff=True)
+        self.electoral = User.objects.create_user("electoral", "electoral@bassa.uat.com", "Electoral!2026")
         self.electoral.groups.add(Group.objects.get_or_create(name=ELECTORAL_ADMIN)[0])
 
-        self.student = User.objects.create_user("stu", "stu@student.uat.edu.ng", "Student!2026", is_staff=False)
+        self.student = User.objects.create_user("stu", "stu@student.uat.edu.ng", "Student!2026")
         self.client = APIClient()
 
     def test_students_cannot_access_control_center(self):
@@ -79,8 +79,9 @@ class ControlCenterRBACTests(TestCase):
         payload = create_res.json()
         temp_pw = payload["temporary_password"]
         self.assertTrue(payload["must_change_password"])
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn(temp_pw, mail.outbox[0].body)
+        self.assertEqual(len(mail.outbox), 2)  # the login, and an alert to the Super admin
+        self.assertIn(temp_pw, self._login_email().body)
+        self.assertIn("http://localhost:5173/admin", self._login_email().body)
 
         # New admin logs in with email + temporary password
         admin_client = APIClient()
@@ -174,7 +175,7 @@ class ControlCenterRBACTests(TestCase):
         from django.test import override_settings
 
         self.client.force_login(self.super_admin)
-        with override_settings(DEBUG=False, EMAIL_HOST="smtp.zoho.com"):
+        with override_settings(DEBUG=False, EMAIL_HOST="smtp.zoho.com", EMAIL_HOST_PASSWORD="x"):
             res = self.client.post(
                 "/api/control/admins/",
                 {
@@ -188,8 +189,11 @@ class ControlCenterRBACTests(TestCase):
         data = res.json()
         self.assertTrue(data["email_sent"])
         self.assertNotIn("temporary_password", data)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("Temporary Password:", mail.outbox[0].body)
+        self.assertEqual(len(mail.outbox), 2)  # the login, and an alert to the Super admin
+        self.assertIn("Temporary password", self._login_email().body)
+
+    def _login_email(self):
+        return next(m for m in mail.outbox if m.subject.endswith(" login"))
 
     def _upload(self, text, mode="add"):
         from django.core.files.uploadedfile import SimpleUploadedFile

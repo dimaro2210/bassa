@@ -31,6 +31,15 @@ class MediaKind(models.TextChoices):
     VIDEO = "VIDEO", "Video"
 
 
+class Hashtag(models.Model):
+    """One #tag, kept in small letters so #BASSA and #bassa are the same."""
+
+    name = models.CharField(max_length=50, unique=True)
+
+    def __str__(self) -> str:
+        return f"#{self.name}"
+
+
 class PublicPublication(models.Model):
     title = models.CharField(max_length=180)
     auto_title = models.BooleanField(
@@ -59,6 +68,7 @@ class PublicPublication(models.Model):
         validators=[FileExtensionValidator(allowed_extensions=["mp4", "webm", "mov", "m4v"])],
     )
     external_link = models.URLField(blank=True, help_text="Optional official link or registration form.")
+    tags = models.ManyToManyField(Hashtag, blank=True, editable=False, related_name="publications")
     is_pinned = models.BooleanField(default=False)
     is_published = models.BooleanField(default=True)
     is_sample = models.BooleanField(default=False)
@@ -143,3 +153,21 @@ class PublicationComment(models.Model):
 
     def __str__(self) -> str:
         return f"{self.author}: {self.body[:60]}"
+
+
+class Mention(models.Model):
+    """Somebody wrote this person's @name in a post or a comment."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mentions")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, related_name="+")
+    publication = models.ForeignKey(PublicPublication, on_delete=models.CASCADE, related_name="mentions")
+    # Empty when the mention is in the post itself.
+    comment = models.ForeignKey(
+        PublicationComment, on_delete=models.CASCADE, null=True, blank=True, related_name="mentions"
+    )
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [models.Index(fields=["user", "is_read"])]

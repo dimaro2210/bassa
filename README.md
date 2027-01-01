@@ -15,7 +15,7 @@ The product specification is the blueprint PDF in this folder
 | Frontend | React 19, Vite, TypeScript (strict), Tailwind CSS 4, React Router, Lucide icons |
 | Backend | Django 5.2, Django REST Framework, django-cors-headers |
 | Database | SQLite for local development, PostgreSQL in production |
-| Admin | Django admin at `/admin/` |
+| Admin | Django admin at `/django-admin/` |
 
 ## Design
 
@@ -72,7 +72,7 @@ python manage.py migrate
 python manage.py seed          # loads SAMPLE faculty data
 python manage.py seed_scams    # loads SAMPLE scam-awareness data
 python manage.py seed_leaders   # loads SAMPLE student leadership history
-python manage.py setup_roles    # creates the Moderator, Editor, Student, Alumni groups
+python manage.py setup_roles    # creates the four admin groups, Student and Alumni
 python manage.py seed_guides    # loads 4 SAMPLE portal guides
 python manage.py seed_blog      # loads 5 SAMPLE blog posts
 python manage.py createsuperuser
@@ -125,19 +125,19 @@ only shown when "photo consent" is ticked (NDPA 2023).
 | S11 Leader profile | `/leadership/students/people/:id` | Done |
 | S12 Portal guides | `/tutorials` | Done (search, topic filter, stale badge) |
 | S13 Guide | `/tutorials/:slug` | Done (numbered steps, helpful vote, "No" sends a note to Student Voice) |
-| D3 to D5 Guide editor, review, verification | `/admin/guides/guide/` | Done (editors write, moderators publish) |
+| D3 to D5 Guide editor, review, verification | `/django-admin/guides/guide/` | Done (editors write, moderators publish) |
 | S14 Scam Alert | `/scams` | Done (fees, payment channels, red flags, report link) |
 | S15 Student Voice | `/voice` | Done (anonymous by default, prefilled from other pages) |
 | S16 Submission success | `/voice/submitted` | Done (tracking ID shown once, copy button) |
 | S17 Check status | `/voice/status` | Done |
-| D6, D7 Feedback queue | `/admin/feedback/feedbacksubmission/` | Done (moderators and super admins only) |
+| D6, D7 Feedback queue | `/django-admin/feedback/feedbacksubmission/` | Done (moderators and super admins only) |
 | S19 Blog | `/blog` | Done (category filter, 9 per page) |
 | S20 Blog post | `/blog/:slug` | Done (related posts) |
 | S21 Privacy notice | `/privacy` | Done (data map, removal request form) |
-| D2, D4 Blog content list and review | `/admin/blog/blogpost/` | Done (same workflow as guides) |
+| D2, D4 Blog content list and review | `/django-admin/blog/blogpost/` | Done (same workflow as guides) |
 | A1 Log in | `/login`, `/account` | Done (email and password; register, verify and reset come later) |
-| D8 Tenure manager | `/admin/leadership/office/` | Done (super admins only, audited) |
-| D11 Audit log | `/admin/audit/auditlog/` | Done (read-only, super admins only) |
+| D8 Tenure manager | `/django-admin/leadership/office/` | Done (super admins only, audited) |
+| D11 Audit log | `/django-admin/audit/auditlog/` | Done (read-only, super admins only) |
 | S18 Search | `/search?q=` | Guides, leaders, blog posts, departments, staff, announcements |
 
 ## API
@@ -185,6 +185,9 @@ Set these environment variables on the server:
 | `DJANGO_DEBUG` | `false` |
 | `DJANGO_ALLOWED_HOSTS` | `bassa.uat.com,api.bassa.uat.com` |
 | `CORS_ALLOWED_ORIGINS` | `https://bassa.uat.com` |
+| `SITE_URL` | The site's full address, used for links in emails, for example `https://bassa.ng` |
+| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Email service. Test it with `python manage.py check_email you@example.com` |
+| `DATABASE_URL` | The PostgreSQL address from your host, ending `?sslmode=require`. Use the direct address, not the pooled one: migrations need it |
 | `DB_ENGINE` | `postgres` (then also `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`) |
 | `VITE_API_URL` (frontend build) | `https://api.bassa.uat.com/api` |
 
@@ -223,11 +226,10 @@ sessions of **invented** holders through these same rules.
 
 ## Roles and login
 
-Roles are Django groups named `Moderator`, `Editor`, `Student` and `Alumni`.
-Super admin is Django's superuser flag. Create staff accounts with
-`python manage.py createsuperuser` or in the admin, and give each one an email
-address: people log in with their email. Passwords are hashed with Argon2.
-New API views that change data must use `accounts.roles.require_role(...)`.
+Roles are Django groups: the four in [Admin accounts](#admin-accounts), plus
+`Student` and `Alumni`. A Django superuser is the technical team. People log in
+with their email. Passwords are hashed with Argon2. New API views that change
+data must check a role from `accounts.roles` or `control.permissions`.
 
 For local testing only, a test super admin may exist with its password in
 `backend/dev-credentials.txt` (git-ignored). Never create it on a real server.
@@ -261,7 +263,7 @@ one server process.
 
 `bootstrap_production` runs on every start. It loads starter content only into an
 empty database, so later changes to the lists in that file do not reach a live
-site: edit executives and departments in the Control Center or the admin.
+site: edit executives and departments in the admin panel or the admin.
 
 ## Invented content
 
@@ -275,14 +277,46 @@ python manage.py remove_sample_data --confirm  # delete it
 ```
 
 On a host without a shell, set `BASSA_REMOVE_SAMPLE_DATA=true` for one deploy.
-Contact links and the About page text are edited in **Control Center > Software >
-Site Details**. An empty field is hidden on the site.
+Contact links and the About page text are edited in **Admin panel > Details**. An empty field is hidden on the site.
 
 ## Admin accounts
 
-A Software Admin creates the others in **Control Center > Software > Admin
-Accounts & Branches**. Each gets a temporary password, logs in at `/login`, and
-must choose their own username and password before going further.
+The admin panel is at `/admin`. It is a separate page with its own sign-in
+(`frontend/admin.html`, `frontend/src/admin/`), not part of the main site.
+
+To give it its own address, such as `admin.bassa.ng`, point that address at this
+app and set `ADMIN_SITE_HOST=admin.bassa.ng`. Add it to `DJANGO_ALLOWED_HOSTS`
+and `CSRF_TRUSTED_ORIGINS`, and build the frontend with `VITE_ADMIN_SITE_URL`
+and `VITE_MAIN_SITE_URL` set to the two full addresses.
+
+There are four admins. None of them can open Django admin (`/django-admin/`),
+which is only for the technical team (a Django superuser).
+
+| Admin | Looks after |
+|---|---|
+| Super admin | Everything: students, admins, site records, and the three areas below |
+| Creative Admin | Feed, blog, announcements, guides, showcase |
+| Alert Admin | Safety reports, Student Voice, scam warnings |
+| Electoral Admin | Elections, candidates, payments, student list |
+
+The technical team creates a Super admin. It asks for the name, email and password:
+
+```bash
+python manage.py create_super_admin
+```
+
+On a host without a shell, sign in at `/admin` as the superuser set by
+`DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD`, and create one there.
+
+A Super admin creates the other three with **Admins > Create admin**. Each gets a temporary password and must choose their own first. Only the
+technical team can create, change or remove a Super admin, so make a second one
+as a backup.
+
+A Super admin sees election results but never who voted for whom. Opening an
+anonymous safety report is added to the activity list, which nobody can edit.
+
+There are no demo accounts. `remove_demo_accounts --confirm` deletes the old
+ones, and the production start-up does it too.
 
 ## Login limits
 
@@ -306,12 +340,11 @@ otherwise each server process counts failed logins separately.
   `backend/config/settings.py`: complaint 72, suggestion 120, idea 168,
   other 120. **These are placeholders** (Open Decision #8). If you change them,
   also change the `days` values in `frontend/src/lib/feedback.ts`.
-- Moderators handle submissions in the admin. A moderator is a user with
-  "staff status" ticked who is in the `Moderator` group. They cannot mark a
+- Alert Admins handle submissions in the admin panel. They cannot mark a
   submission Responded without a public response. Every status change is
   audited (status only, never the message).
 - Run `python manage.py notify_overdue_feedback` once a day (cron or the host's
-  scheduler). It emails moderators and super admins about overdue submissions,
+  scheduler). It emails Alert Admins and Super admins about overdue submissions,
   once each. In development the email prints to the console; set
   `EMAIL_BACKEND` and the provider settings in production.
 
@@ -365,3 +398,13 @@ Schedule these once a day on the server (cron or the host's scheduler):
 python manage.py notify_overdue_feedback
 python manage.py notify_stale_guides
 ```
+
+## Email
+
+Every email has its own design in `backend/mailer/templates/mailer/`. See them all
+without sending anything: `python manage.py preview_emails emails.html`.
+
+Run `python manage.py send_scheduled_emails` once a day, early in the morning, with
+the host's timer. It sends late-reply, guide, approval and candidate reminders, the
+weekly report on Mondays, and the semester report after the end date set in
+**Admin panel > Records > Semesters**. Running it twice sends nothing twice.

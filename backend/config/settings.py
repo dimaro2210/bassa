@@ -7,11 +7,16 @@ See docs/RUNBOOK.md for the full list.
 """
 import os
 import re
+import sys
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+
+from config.database import database_from_url
+from config.env_file import load_env_file
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIST_DIR = BASE_DIR.parent / "frontend" / "dist"
+if "test" not in sys.argv[1:2]:  # tests must not depend on, or reach, anything private
+    load_env_file(BASE_DIR / ".env")
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -42,6 +47,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
     "audit",
+    "mailer",
     "blog",
     "accounts",
     "control",
@@ -88,21 +94,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# SQLite for local development; PostgreSQL via DATABASE_URL (Render) or DB_ENGINE=postgres.
+# SQLite for local development; PostgreSQL via DATABASE_URL (any host) or DB_ENGINE=postgres.
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 if DATABASE_URL:
-    parsed_db = urlparse(DATABASE_URL)
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": unquote(parsed_db.path.lstrip("/")),
-            "USER": unquote(parsed_db.username or ""),
-            "PASSWORD": unquote(parsed_db.password or ""),
-            "HOST": parsed_db.hostname or "localhost",
-            "PORT": str(parsed_db.port or "5432"),
-            "CONN_MAX_AGE": 600,
-        }
-    }
+    DATABASES = {"default": database_from_url(DATABASE_URL)}
 elif os.environ.get("DB_ENGINE") == "postgres":
     DATABASES = {
         "default": {
@@ -121,6 +116,16 @@ else:
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+
+# The online database, for checking it and moving data there from a laptop. The
+# site itself never uses it, and tests must not create anything on it.
+LIVE_DATABASE_URL = os.environ.get("LIVE_DATABASE_URL", "").strip()
+if LIVE_DATABASE_URL.startswith(("postgres://", "postgresql://")) and "test" not in sys.argv[1:2]:
+    try:
+        DATABASES["live"] = database_from_url(LIVE_DATABASE_URL)
+        DATABASES["live"]["OPTIONS"].setdefault("connect_timeout", "15")
+    except ValueError:
+        pass  # a badly pasted address must not stop the site; check_live_database explains
 
 # Blueprint section 4: hash passwords with Argon2 (older hashes still verify).
 PASSWORD_HASHERS = [
@@ -224,6 +229,11 @@ else:
         }
     }
 
+# Optional: give the admin panel its own address, for example admin.bassa.ng.
+# Point the address at this app and also add it to DJANGO_ALLOWED_HOSTS and
+# CSRF_TRUSTED_ORIGINS. Without this the panel is at /admin on the main site.
+ADMIN_SITE_HOST = os.environ.get("ADMIN_SITE_HOST", "").strip().lower()
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # The React frontend runs on Vite's dev server during development.
@@ -259,6 +269,7 @@ REST_FRAMEWORK = {
         "publication_reaction": "60/minute",
         "publication_comment": "10/minute",
         "publication_post": "10/hour",
+        "suggestions": "120/minute",
     },
 }
 
@@ -277,19 +288,32 @@ if RENDER_EXTERNAL_HOSTNAME:
     if render_origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(render_origin)
 
-# Email: printed to the console in development; uses SMTP automatically when EMAIL_HOST is set.
+# The site's full address, for links in emails. The admin panel's own address if it has one.
+SITE_URL = os.environ.get("SITE_URL", "").strip().rstrip("/") or (
+    f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else "http://localhost:5173"
+)
+ADMIN_PANEL_URL = f"https://{ADMIN_SITE_HOST}" if ADMIN_SITE_HOST else f"{SITE_URL}/admin"
+
+# Email: printed to the console in development. Real email once the host and password are set.
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
-EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+# Google shows app passwords in four groups; the spaces are not part of them.
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "").strip()
+if EMAIL_HOST == "smtp.gmail.com":
+    EMAIL_HOST_PASSWORD = EMAIL_HOST_PASSWORD.replace(" ", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "15"))
+EMAIL_IN_BACKGROUND = "test" not in sys.argv[1:2]
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",
-    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend",
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST and EMAIL_HOST_PASSWORD
+    else "django.core.mail.backends.console.EmailBackend",
 )
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Bassa <no-reply@bassa.uat.com>")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or (
+    f"BASSA <{EMAIL_HOST_USER}>" if "@" in EMAIL_HOST_USER else "BASSA <no-reply@bassa.uat.com>"
+)
 
 LOGGING = {
     "version": 1,

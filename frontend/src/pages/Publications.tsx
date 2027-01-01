@@ -39,7 +39,7 @@ const PAGE = 15
 /** The faculty's social feed. */
 export default function Publications() {
   const { me } = useAuth()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const highlightSlug = params.get('highlight') ?? ''
   const { markAllRead, prependPublication } = usePublicationNotifications()
 
@@ -49,7 +49,11 @@ export default function Publications() {
   const [limit, setLimit] = useState(PAGE)
   const [composing, setComposing] = useState(false)
 
-  const feed = `${TAB_QUERY[tab]}&q=${encodeURIComponent(query)}`
+  // Opened from a #tag or an @name: only those posts.
+  const tag = params.get('tag')
+  const by = params.get('by')
+  const only = tag ? `tag=${encodeURIComponent(tag)}` : by ? `by=${encodeURIComponent(by)}` : ''
+  const feed = `${only || TAB_QUERY[tab]}&q=${encodeURIComponent(query)}`
   const { data, error, loading, retry, refreshSilent } = useApi<PublicationListResponse>(
     `/publications/?${feed}&limit=${limit}`,
   )
@@ -81,6 +85,7 @@ export default function Publications() {
   )
 
   function openTab(next: Tab) {
+    if (only) setParams({})
     setTab(next)
     setLimit(PAGE)
   }
@@ -93,6 +98,14 @@ export default function Publications() {
     refreshSilent()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+
+  // A new tag or person starts from the top.
+  useEffect(() => {
+    if (!only) return
+    setLimit(PAGE)
+    setSearch('')
+    window.scrollTo(0, 0)
+  }, [only])
 
   // Links shared before each notice had its own page.
   if (highlightSlug) return <Navigate to={`/publications/${encodeURIComponent(highlightSlug)}`} replace />
@@ -135,10 +148,10 @@ export default function Publications() {
             <button
               key={value}
               type="button"
-              aria-pressed={tab === value}
+              aria-pressed={!only && tab === value}
               onClick={() => openTab(value)}
               className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-colors ${
-                tab === value ? 'bg-brand-strong text-white' : 'bg-card text-fg-muted shadow-card hover:text-fg'
+                !only && tab === value ? 'bg-brand-strong text-white' : 'bg-card text-fg-muted shadow-card hover:text-fg'
               }`}
             >
               {Icon && <Icon size={ICON.sm} aria-hidden />}
@@ -147,6 +160,19 @@ export default function Publications() {
           ))}
         </div>
       </section>
+
+      {only && (
+        <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-0">
+          <h2 className="min-w-0 truncate text-2xl font-bold text-heading">{tag ? `#${tag}` : `@${by}`}</h2>
+          <button
+            type="button"
+            onClick={() => setParams({})}
+            className="min-h-11 shrink-0 rounded-full px-4 font-semibold text-link hover:bg-link/10"
+          >
+            Show all posts
+          </button>
+        </div>
+      )}
 
       <div className="px-4 py-4 sm:px-0">
         {me?.authenticated ? (
@@ -177,7 +203,7 @@ export default function Publications() {
         </div>
       )}
       {error && !shown && <ErrorState onRetry={retry} />}
-      {shown?.results.length === 0 && <EmptyState title={query ? 'No posts match your search.' : EMPTY[tab]} />}
+      {shown?.results.length === 0 && <EmptyState title={query ? 'No posts match your search.' : only ? 'No posts here yet.' : EMPTY[tab]} />}
 
       {shown && shown.results.length > 0 && (
         <ul className="space-y-4 sm:space-y-6">

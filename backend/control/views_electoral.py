@@ -14,6 +14,7 @@ from accounts import roster
 from accounts.models import StudentRecord
 from audit.models import record
 from elections.models import CandidateApplication, Election, ElectionConfig, ElectoralPosition, current_session
+from elections.emails import tell_candidate
 from faculty.models import Department
 
 from .permissions import require_branch
@@ -273,6 +274,7 @@ def electoral_application_detail(request, pk: int):
         before=before,
         after={"payment_status": app.payment_status, "screening_status": app.screening_status},
     )
+    tell_candidate(app, before)
     return Response(
         {
             "id": app.pk,

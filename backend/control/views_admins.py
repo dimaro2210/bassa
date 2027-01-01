@@ -1,4 +1,9 @@
-"""Software Admin endpoints to create, update, reset, and manage branch admins."""
+"""
+Where a Super admin creates and manages the other admins.
+
+Only the technical team (a Django superuser) can create a Super admin or change
+one, so a Super admin cannot lock out another or hand out full control.
+"""
 import logging
 import secrets
 import string
@@ -7,7 +12,6 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -19,18 +23,20 @@ from rest_framework.response import Response
 
 from accounts.models import AdminAccountMeta
 from accounts.roles import (
+    ADMIN_GROUPS,
     ALERT_ADMIN,
     CREATIVE_ADMIN,
-    EDITOR,
     ELECTORAL_ADMIN,
-    MODERATOR,
     SUPER_ADMIN,
+    admin_accounts,
     admin_branches_for,
 )
 from accounts.sessions import revoke_user_sessions
 from audit.models import record
+from mailer.alerts import admin_changed
+from mailer.service import send
 
-from .permissions import IsSoftwareAdmin
+from .permissions import IsSuperAdmin
 
 logger = logging.getLogger(__name__)
 
@@ -42,11 +48,14 @@ BRANCH_GROUP_MAP = {
 }
 
 BRANCH_DEFAULT_TITLES = {
-    "CREATIVE_ADMIN": "Creative & Content Admin",
-    "ALERT_ADMIN": "Safety, Scam & Alert Admin",
-    "ELECTORAL_ADMIN": "Electoral Chairman",
-    "SUPER_ADMIN": "Software / Super Admin",
+    "CREATIVE_ADMIN": "Creative Admin",
+    "ALERT_ADMIN": "Alert Admin",
+    "ELECTORAL_ADMIN": "Electoral Admin",
+    "SUPER_ADMIN": "Super admin",
 }
+
+
+TECHNICAL_ONLY = "Only the technical team can create or change a Super admin."
 
 
 def _generate_temp_password() -> str:
@@ -58,9 +67,9 @@ def _generate_temp_password() -> str:
 
 
 def _primary_branch_code(user) -> str:
-    if user.is_superuser:
-        return "SUPER_ADMIN"
     names = set(user.groups.values_list("name", flat=True))
+    if user.is_superuser or SUPER_ADMIN in names:
+        return "SUPER_ADMIN"
     for code, group_name in BRANCH_GROUP_MAP.items():
         if code != "SUPER_ADMIN" and group_name in names:
             return code
@@ -93,23 +102,11 @@ def _serialize_admin(user) -> dict:
 def _send_temp_login_email(
     email: str, full_name: str, branch_label: str, username: str, temp_password: str, is_reset: bool
 ) -> tuple[bool, str | None]:
-    subject = (
-        f"BASSA Control Center: Temporary Password Reset ({branch_label})"
-        if is_reset
-        else f"BASSA Control Center: Your {branch_label} Account"
-    )
-    message = (
-        f"Hello {full_name or email},\n\n"
-        f"The BASSA Software Admin has {'reset your temporary password' if is_reset else 'created your admin account'} "
-        f"for the {branch_label} branch.\n\n"
-        f"Login URL: /login (or Control Center /control)\n"
-        f"Email: {email}\n"
-        f"Username: {username}\n"
-        f"Temporary Password: {temp_password}\n\n"
-        f"On your first sign-in, you will be prompted to create your own permanent password and login username.\n"
-    )
     try:
-        sent = send_mail(subject=subject, message=message, from_email=None, recipient_list=[email], fail_silently=False)
+        sent = send(
+            "admin_login", email, name=full_name or email, role=branch_label, email=email, password=temp_password,
+            is_reset=is_reset,
+        )
         if sent < 1:
             return False, "Email backend did not accept recipient."
         return True, None
@@ -123,22 +120,22 @@ def _should_return_temp_password(email_sent: bool) -> bool:
     Never expose plaintext passwords over HTTP once production SMTP succeeded.
     Expose only in local/console mode (or as an emergency fallback if SMTP failed).
     """
-    smtp_active = bool(getattr(settings, "EMAIL_HOST", "")) and not settings.DEBUG
+    smtp_active = bool(settings.EMAIL_HOST and settings.EMAIL_HOST_PASSWORD) and not settings.DEBUG
     return (not smtp_active) or (not email_sent)
 
 
 @api_view(["GET", "POST"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def manage_admins(request):
     User = get_user_model()
     if request.method == "GET":
-        staff_users = (
-            User.objects.filter(is_staff=True)
+        admins = (
+            admin_accounts()
             .select_related("admin_meta")
             .prefetch_related("groups")
             .order_by("-is_superuser", "first_name", "email")
         )
-        return Response({"results": [_serialize_admin(u) for u in staff_users]})
+        return Response({"results": [_serialize_admin(u) for u in admins]})
 
     SessionAuthentication().enforce_csrf(request)
     email = str(request.data.get("email", "")).strip().lower()
@@ -154,6 +151,8 @@ def manage_admins(request):
         return Response({"detail": "Enter a valid email address."}, status=status.HTTP_400_BAD_REQUEST)
     if branch not in BRANCH_GROUP_MAP:
         return Response({"detail": "Choose a valid admin branch."}, status=status.HTTP_400_BAD_REQUEST)
+    if branch == "SUPER_ADMIN" and not request.user.is_superuser:
+        return Response({"detail": TECHNICAL_ONLY}, status=status.HTTP_403_FORBIDDEN)
     if User.objects.filter(email__iexact=email).exists():
         return Response({"detail": "An account with this email already exists."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -177,13 +176,8 @@ def manage_admins(request):
             password=temp_password,
             first_name=first_name,
             last_name=last_name,
-            is_staff=True,
-            is_superuser=(branch == "SUPER_ADMIN"),
-            is_active=True,
         )
-        if branch != "SUPER_ADMIN":
-            grp, _ = Group.objects.get_or_create(name=BRANCH_GROUP_MAP[branch])
-            user.groups.add(grp)
+        user.groups.add(Group.objects.get_or_create(name=BRANCH_GROUP_MAP[branch])[0])
 
         AdminAccountMeta.objects.create(
             user=user,
@@ -196,9 +190,10 @@ def manage_admins(request):
             request.user,
             "ADMIN_ACCOUNT_CREATED",
             user,
-            after={"email": email, "branch": branch, "is_superuser": user.is_superuser},
+            after={"email": email, "branch": branch},
         )
 
+    admin_changed("A new admin was created", user, BRANCH_DEFAULT_TITLES[branch], request.user)
     email_sent, email_error = _send_temp_login_email(
         email=email,
         full_name=full_name,
@@ -218,15 +213,18 @@ def manage_admins(request):
 
 
 @api_view(["PATCH", "DELETE"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def manage_admin_detail(request, pk: int):
     SessionAuthentication().enforce_csrf(request)
     User = get_user_model()
-    target = get_object_or_404(User, pk=pk)
+    # Admins only: resetting a student's password here would let an admin sign in and vote as them.
+    target = get_object_or_404(admin_accounts(), pk=pk)
+    if target.pk != request.user.pk and not request.user.is_superuser and _primary_branch_code(target) == "SUPER_ADMIN":
+        return Response({"detail": TECHNICAL_ONLY}, status=status.HTTP_403_FORBIDDEN)
 
     if request.method == "DELETE":
         if target.pk == request.user.pk:
-            return Response({"detail": "You cannot delete your own active Software Admin account."}, status=400)
+            return Response({"detail": "You cannot delete your own account."}, status=400)
         before = {"email": target.email, "branch": _primary_branch_code(target)}
         record(request.user, "ADMIN_ACCOUNT_REVOKED", target, before=before)
         target.is_staff = False
@@ -275,17 +273,14 @@ def manage_admin_detail(request, pk: int):
             if branch not in BRANCH_GROUP_MAP:
                 return Response({"detail": "Choose a valid admin branch."}, status=400)
             if target.pk == request.user.pk and branch != "SUPER_ADMIN":
-                return Response({"detail": "You cannot remove your own Software Admin role."}, status=400)
-            target.is_staff = True
-            target.is_superuser = branch == "SUPER_ADMIN"
-            target.groups.remove(
-                *Group.objects.filter(
-                    name__in=[CREATIVE_ADMIN, ALERT_ADMIN, ELECTORAL_ADMIN, MODERATOR, EDITOR]
-                )
-            )
-            if branch != "SUPER_ADMIN":
-                grp, _ = Group.objects.get_or_create(name=BRANCH_GROUP_MAP[branch])
-                target.groups.add(grp)
+                return Response({"detail": "You cannot remove your own Super admin role."}, status=400)
+            if branch == "SUPER_ADMIN" and not request.user.is_superuser and target.pk != request.user.pk:
+                return Response({"detail": TECHNICAL_ONLY}, status=status.HTTP_403_FORBIDDEN)
+            if target.is_superuser and branch != "SUPER_ADMIN":
+                return Response({"detail": "Change a technical account in Django admin."}, status=400)
+            if not target.is_superuser:
+                target.groups.remove(*Group.objects.filter(name__in=ADMIN_GROUPS))
+                target.groups.add(Group.objects.get_or_create(name=BRANCH_GROUP_MAP[branch])[0])
 
         meta, _ = AdminAccountMeta.objects.get_or_create(user=target)
         if "branch_title" in data:
@@ -310,6 +305,8 @@ def manage_admin_detail(request, pk: int):
         }
         record(request.user, "ADMIN_ACCOUNT_UPDATED", target, before=before, after=after)
 
+    if after["branch"] != before["branch"]:
+        admin_changed("An admin's role was changed", target, BRANCH_DEFAULT_TITLES[after["branch"]], request.user)
     email_sent = False
     email_error = None
     if temp_password and target.email:

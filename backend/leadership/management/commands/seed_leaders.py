@@ -2,7 +2,7 @@
 Load SAMPLE student leadership history: offices, leaders and four sessions
 of tenures, built through services.change_tenure so the rules are exercised.
 
-Every name below is invented. Replace them in /admin/ with the real BASSA
+Every name below is invented. Replace them in /django-admin/ with the real BASSA
 office holders (with photo consent) before launch.
 
 Usage:

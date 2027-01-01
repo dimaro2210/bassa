@@ -25,6 +25,7 @@ from accounts.roster import NO_MATCH, find_record
 from config.uploads import validate_uploaded_file
 from faculty.models import Department
 
+from .emails import tell_candidate
 from .models import CandidateApplication, Election, ElectionConfig, ElectoralPosition, Vote
 from .serializers import (
     BallotCandidateSerializer,
@@ -393,8 +394,10 @@ def verify_paystack(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    before = {"payment_status": application.payment_status, "screening_status": application.screening_status}
     application.payment_status = "PAID"
     application.save(update_fields=["payment_status"])
+    tell_candidate(application, before)
     return Response(CandidateApplicationSerializer(application, context={"request": request}).data)
 
 
@@ -422,8 +425,10 @@ def paystack_webhook(request):
         if reference:
             application = CandidateApplication.objects.filter(payment_reference=reference).first()
             if application and application.payment_status != "PAID" and _is_full_payment(application, data):
+                before = {"payment_status": application.payment_status, "screening_status": application.screening_status}
                 application.payment_status = "PAID"
                 application.save(update_fields=["payment_status"])
+                tell_candidate(application, before)
 
     return Response({"received": True})
 

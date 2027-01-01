@@ -13,30 +13,30 @@ const LAST_UPDATED = '31 December 2026'
 const DATA_MAP = [
   {
     what: 'Student accounts & profiles',
-    collected: 'Full name, matriculation number, email address, department, level, and optional avatar, cover photo, bio, phone, and WhatsApp.',
+    collected: 'Full name, matriculation number, email address, department, level, when you last had the site open, and optional avatar, cover photo, bio, phone, and WhatsApp.',
     why: 'To authenticate members, verify voter eligibility, and personalize campus profiles.',
-    who: 'Core account records are restricted to Software Admins; avatars/bios on public posts follow your profile activity.',
+    who: 'Core account records are restricted to Super Admins; avatars/bios on public posts follow your profile activity.',
     howLong: 'Retained while your student account is active, then deleted or anonymized within 12 months of graduation or deletion request.',
   },
   {
     what: 'Official student list',
     collected: 'Matric number, full name, and (when the Faculty supplies them) email address and department.',
     why: 'To check that each account and each vote belongs to a real student.',
-    who: 'Electoral Admins and Software Admins only. The list is never shown on the site.',
+    who: 'Electoral Admins and Super Admins only. The list is never shown on the site.',
     howLong: 'To be confirmed',
   },
   {
     what: 'Elections, nominations & voting',
     collected: 'Candidate name, matric number, CGPA, class level, manifesto, clearance/testimonial documents, and payment references/receipts; one vote link per office.',
     why: 'To verify candidate eligibility, audit nomination fees via Paystack/bank transfer, and enforce one-person-one-vote.',
-    who: 'Supporting documents & receipts are strictly restricted to you, Electoral Admins, and Software Admins.',
+    who: 'Supporting documents & receipts are strictly restricted to you, Electoral Admins, and Super Admins.',
     howLong: 'Supporting documents and payment receipts are purged within 90 days after election closure; aggregate results and audit logs remain as association records.',
   },
   {
     what: 'Safety & harassment alerts',
     collected: 'Incident category, urgency, location/department, description, and optional contact details when not sent anonymously.',
     why: 'To investigate bullying, extortion, scams, and misconduct safely and provide status replies.',
-    who: 'Strictly restricted to Alert Admins and Software Admins. Anonymous tracking IDs reveal only status and public reply.',
+    who: 'Strictly restricted to Alert Admins and Super Admins. Anonymous tracking IDs reveal only status and public reply.',
     howLong: 'Active case notes are retained for 24 months for campus safety accountability or removed sooner upon verified legal/NDPA request.',
   },
   {
@@ -48,7 +48,7 @@ const DATA_MAP = [
   },
   {
     what: 'Public posts, likes, comments & saves',
-    collected: 'The posts you publish (words, photo or video), the comments you write, and which posts you like or save. Location data hidden in photos is removed.',
+    collected: 'The posts you publish (words, photo or video), your public @name and who mentions you, the comments you write, and which posts you like or save. Location data hidden in photos is removed.',
     why: 'To run the faculty feed and keep your saved list.',
     who: 'Posts and comments appear publicly with your name and profile photo. Others see only the number of likes, not who liked. Saved posts are shown only to you.',
     howLong: 'Until you delete them, unlike or unsave. Content managers can hide or remove any post or comment.',
@@ -71,7 +71,7 @@ const DATA_MAP = [
     what: 'Privacy removal requests & email enquiries',
     collected: 'Name, email, relationship, request details (plus enquiries sent via Web3Forms to official BASSA email).',
     why: 'To respond to enquiries and fulfill Nigeria Data Protection Act 2023 access/erasure tickets.',
-    who: 'Software / Super Admins only.',
+    who: 'Super Admins only.',
     howLong: 'Retained for 24 months as compliance proof, then purged.',
   },
 ]

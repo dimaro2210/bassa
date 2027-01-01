@@ -50,14 +50,14 @@ class RemovalRequestTests(TestCase):
     def test_only_super_admins_see_requests(self):
         self.post()
         self.client.force_login(self.mod)
-        self.assertEqual(self.client.get("/admin/privacy/removalrequest/").status_code, 403)
+        self.assertEqual(self.client.get("/django-admin/privacy/removalrequest/").status_code, 403)
 
     def test_marking_done_records_who_and_when(self):
         self.post()
         request = RemovalRequest.objects.get()
         self.client.force_login(self.boss)
         response = self.client.post(
-            f"/admin/privacy/removalrequest/{request.pk}/change/",
+            f"/django-admin/privacy/removalrequest/{request.pk}/change/",
             {"status": RequestStatus.DONE, "resolution_note": "Photo removed and person emailed."},
         )
         self.assertEqual(response.status_code, 302)

@@ -4,7 +4,6 @@ verification and staleness.
 """
 from datetime import timedelta
 
-from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, Q, QuerySet
 from django.utils import timezone
@@ -12,6 +11,7 @@ from django.utils import timezone
 from audit.models import record
 from content import workflow
 from content.workflow import WorkflowError, can_edit, can_publish  # noqa: F401
+from mailer.service import send
 
 from .models import (
     STALE_AFTER_DAYS,
@@ -104,16 +104,6 @@ def notify_stale_owners(now=None) -> int:
     )
     for guide in stale:
         if guide.owner and guide.owner.email:
-            send_mail(
-                subject=f"Bassa: please re-check the guide \"{guide.title}\"",
-                message=(
-                    f"The guide \"{guide.title}\" was last verified on {guide.last_verified_at:%d %B %Y}. "
-                    "Students now see a 'Needs re-check' badge. Check each step against the live portal, "
-                    "update anything that changed, then use 'Mark verified today' in the admin. After 180 "
-                    "days without verification the guide disappears from search."
-                ),
-                from_email=None,
-                recipient_list=[guide.owner.email],
-            )
+            send("stale_guide", guide.owner.email, title=guide.title, checked=guide.last_verified_at)
     Guide.objects.filter(pk__in=[g.pk for g in stale]).update(stale_notified_at=now)
     return len(stale)

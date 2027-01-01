@@ -12,6 +12,7 @@ import {
   MessageSquare,
   Newspaper,
   Palette,
+  Search,
   ShieldAlert,
   Sparkles,
   UserRound,
@@ -30,6 +31,7 @@ export const publicNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/publications', label: 'Public Info', icon: Newspaper },
   { to: '/about', label: 'About', icon: Info },
+  { to: '/voice', label: 'Student Voice', icon: Megaphone },
   { to: '/alert', label: 'Safety Alert', icon: ShieldAlert },
 ]
 
@@ -57,7 +59,7 @@ export const publicTabNav: NavItem[] = [
 export const tabNav: NavItem[] = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/publications', label: 'Info', icon: Newspaper },
-  { to: '/tutorials', label: 'Guides', icon: BookOpen },
+  { to: '/search', label: 'Search', icon: Search },
   { to: '/voice', label: 'Voice', icon: MessageSquare },
 ]
 

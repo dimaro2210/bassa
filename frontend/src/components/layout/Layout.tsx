@@ -1,12 +1,10 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useDataSaver, useStoredState } from '../../lib/storage'
-import { useHideOnScroll, useMediaQuery, usePageScroll } from '../../lib/usePageScroll'
+import { useMediaQuery, usePageScroll } from '../../lib/usePageScroll'
 import { useAuth } from '../../lib/useAuth'
 import BottomTabBar from './BottomTabBar'
 import DesktopSidebar from './DesktopSidebar'
-import FloatingVoiceButton from './FloatingVoiceButton'
-import FloatingWhatsAppButton from './FloatingWhatsAppButton'
 import Footer from './Footer'
 import Header from './Header'
 import MobileMenu from './MobileMenu'
@@ -29,7 +27,6 @@ export default function Layout() {
   const [railOpen, setRailOpen] = useState(false)
   const sidebarCollapsed = wide ? storedCollapsed : !railOpen
   const contentCollapsed = wide ? storedCollapsed : true
-  const buttonsHidden = useHideOnScroll()
   usePageScroll()
   useDataSaver()
 
@@ -101,8 +98,6 @@ export default function Layout() {
         </main>
         {showFooter && <Footer />}
       </div>
-      <FloatingWhatsAppButton desktopLeftClass={floatingLeftClass} hidden={buttonsHidden} />
-      <FloatingVoiceButton hidden={buttonsHidden} />
       <PublicationToast desktopLeftClass={floatingLeftClass} />
       <BottomTabBar onOpenMenu={openMenu} />
     </AppTourProvider>

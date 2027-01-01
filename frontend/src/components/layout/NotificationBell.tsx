@@ -3,13 +3,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDate } from '../../lib/format'
 import { ICON } from '../../lib/icons'
+import MentionNotices from '../publications/MentionNotices'
 import { usePublicationNotifications } from '../../lib/usePublicationNotifications'
 
 const iconButton =
   'relative flex h-11 w-11 items-center justify-center rounded-full text-link transition-colors duration-150 hover:bg-link/10 active:bg-link/20'
 
 export default function NotificationBell() {
-  const { items, unreadCount, lastReadId, markAllRead, openPublication } = usePublicationNotifications()
+  const { items, unreadCount, lastReadId, markAllRead, openPublication, unreadMentions } = usePublicationNotifications()
+  const totalUnread = unreadCount + unreadMentions
   const [open, setOpen] = useState(false)
   const [browserPerm, setBrowserPerm] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
@@ -49,18 +51,18 @@ export default function NotificationBell() {
         onClick={() => setOpen((prev) => !prev)}
         className={iconButton}
         aria-label={
-          unreadCount > 0
-            ? `Public information notifications, ${unreadCount} unread`
-            : 'Public information notifications'
+          totalUnread > 0
+            ? `Notifications, ${totalUnread} unread`
+            : 'Notifications'
         }
         aria-expanded={open}
         aria-haspopup="true"
-        title="Public Information Notifications"
+        title="Notifications"
       >
         <Bell size={ICON.lg} aria-hidden />
-        {unreadCount > 0 && (
+        {totalUnread > 0 && (
           <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-uat-red px-1 text-xs font-bold leading-none text-white ring-2 ring-card">
-            {unreadCount > 9 ? '9+' : unreadCount}
+            {totalUnread > 9 ? '9+' : totalUnread}
           </span>
         )}
       </button>
@@ -69,8 +71,9 @@ export default function NotificationBell() {
         <div
           role="dialog"
           aria-label="Public information notifications"
-          className="card absolute right-0 top-13 z-[1200] w-[min(92vw,360px)] overflow-hidden border border-line p-0 shadow-float"
+          className="card absolute right-0 top-13 z-[1200] w-[360px] max-sm:!fixed max-sm:inset-x-2.5 max-sm:top-20 max-sm:w-auto overflow-hidden border border-line p-0 shadow-float"
         >
+          <MentionNotices onOpen={() => setOpen(false)} />
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div>
               <p className="text-sm font-bold text-heading">Public Information</p>

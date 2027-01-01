@@ -5,14 +5,15 @@ from pathlib import Path
 
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import Q, QuerySet
+from django.db.models import Prefetch, Q, QuerySet
 from django.utils import timezone
 from PIL import Image, ImageOps
 
 from accounts.roles import admin_branches_for
 from audit.models import record
 
-from .models import OFFICIAL_TYPES, MediaKind, PublicPublication
+from .models import OFFICIAL_TYPES, MediaKind, Mention, PublicPublication
+from .tagging import save_mentions, save_tags
 
 MAX_IMAGE_SIDE = 1600
 
@@ -35,7 +36,7 @@ def wait_for_publication_event(timeout: float = 2.0) -> None:
 
 
 def is_content_manager(user) -> bool:
-    """Creative Admins, Editors, Moderators and Super admins."""
+    """Creative Admins and Super admins."""
     return "creative" in admin_branches_for(user)
 
 
@@ -72,10 +73,25 @@ def delete_publication(publication: PublicPublication, actor) -> None:
         publication.delete()
         for f in files:
             transaction.on_commit(lambda f=f: f.storage.delete(f.name))
+    if publication.uploaded_by_id != actor.pk:
+        from mailer.alerts import many_posts_deleted
+
+        many_posts_deleted(actor)
+
+
+def post_mentions():
+    """The people named in the post itself, not in its comments."""
+    return Prefetch(
+        "mentions",
+        queryset=Mention.objects.filter(comment=None).select_related("user__profile"),
+        to_attr="named",
+    )
 
 
 def published_publications(publisher_type: str = "", query: str = "") -> QuerySet[PublicPublication]:
-    qs = PublicPublication.objects.filter(is_published=True).select_related("uploaded_by__profile")
+    qs = PublicPublication.objects.filter(is_published=True).select_related("uploaded_by__profile").prefetch_related(
+        post_mentions()
+    )
     if publisher_type == "OFFICIAL":
         qs = qs.filter(publisher_type__in=OFFICIAL_TYPES)
     elif publisher_type:
@@ -128,6 +144,8 @@ def create_publication(
         uploaded_by=uploaded_by,
         published_at=timezone.now(),
     )
+    save_tags(publication)
+    save_mentions(f"{publication.title}\n{publication.summary}", uploaded_by, publication)
     record(
         uploaded_by,
         "PUBLICATION_UPLOADED",

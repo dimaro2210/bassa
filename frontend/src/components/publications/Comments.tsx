@@ -9,6 +9,8 @@ import { applySocial, usePublicationSocial } from '../../lib/publicationSocial'
 import type { NewCommentResponse, PublicationComment, PublicationCommentsResponse, PublicPublication } from '../../lib/types'
 import { useAuth } from '../../lib/useAuth'
 import Avatar from '../ui/Avatar'
+import RichText from './RichText'
+import TagTextarea from './TagTextarea'
 
 const MAX_LENGTH = 500
 
@@ -119,13 +121,19 @@ export default function Comments({ pub, inputId, fill = false }: { pub: PublicPu
               <Avatar name={comment.author_name} photoUrl={comment.author_avatar_url} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
-                  <span className="font-bold text-fg">{comment.author_name}</span>{' '}
+                  {comment.author_handle ? (
+                    <Link to={`/publications?by=${comment.author_handle}`} className="font-bold text-fg hover:underline">
+                      {comment.author_name}
+                    </Link>
+                  ) : (
+                    <span className="font-bold text-fg">{comment.author_name}</span>
+                  )}{' '}
                   <time dateTime={comment.created_at} className="text-fg-muted">
                     {timeAgo(comment.created_at)}
                   </time>
                 </p>
                 <p className="mt-0.5 whitespace-pre-line text-base leading-snug text-fg [overflow-wrap:anywhere]">
-                  {comment.body}
+                  <RichText text={comment.body} mentions={comment.mentions} />
                 </p>
               </div>
               {signedIn && comment.can_delete && (
@@ -164,12 +172,14 @@ export default function Comments({ pub, inputId, fill = false }: { pub: PublicPu
             <label htmlFor={inputId} className="sr-only">
               Add a comment
             </label>
-            <textarea
+            <TagTextarea
+              side="above"
+              wrapClassName="min-w-0 flex-1"
               id={inputId}
               rows={1}
               maxLength={MAX_LENGTH}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onValue={setDraft}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
@@ -177,7 +187,7 @@ export default function Comments({ pub, inputId, fill = false }: { pub: PublicPu
                 }
               }}
               placeholder="Add a comment…"
-              className="field-sizing-content max-h-32 min-h-11 w-full min-w-0 flex-1 resize-none rounded-3xl bg-canvas px-4 py-2.5 text-base text-fg outline-none ring-1 ring-line placeholder:text-fg-muted focus:ring-2 focus:ring-link"
+              className="field-sizing-content max-h-32 min-h-11 block w-full resize-none rounded-3xl bg-canvas px-4 py-2.5 text-base text-fg outline-none ring-1 ring-line placeholder:text-fg-muted focus:ring-2 focus:ring-link"
             />
             <button
               type="submit"

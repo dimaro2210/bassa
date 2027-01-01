@@ -1,0 +1,15 @@
+{% autoescape on %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:0;background:#eef0ec;font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#1c1c1a;">
+<div style="display:none;max-height:0;overflow:hidden;">{{ preview }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef0ec;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+<tr><td style="padding:0 4px 16px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td><img src="{{ logo }}" width="44" height="44" alt="BASSA" style="display:block;border-radius:10px;"></td>
+<td style="padding-left:12px;font-size:18px;font-weight:700;">BASSA</td></tr></table></td></tr>
+{% block card %}<tr><td style="background:#ffffff;border-radius:16px;border-top:6px solid {% block bar %}#15803d{% endblock %};padding:32px 28px;font-size:16px;line-height:1.6;">{% block body %}{% endblock %}</td></tr>{% endblock %}
+<tr><td style="padding:20px 8px;font-size:13px;line-height:1.6;color:#5b5f58;">
+{% block why %}{% endblock %} BASSA will never ask for your password or code by email, phone or WhatsApp.<br>
+Basic and Applied Sciences Student Association, University of Africa, Toru-Orua</td></tr>
+</table></td></tr></table></body></html>{% endautoescape %}

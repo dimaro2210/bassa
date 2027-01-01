@@ -1,0 +1,9 @@
+{% extends "mailer/base.html" %}
+{% block bar %}{% endblock %}
+{% block card %}<tr><td style="background:#1f1f1c;border-radius:20px;padding:32px 28px;color:#ffffff;font-size:16px;line-height:1.6;">
+<div style="color:#b9bdb4;">{% if is_reset %}New temporary password{% else %}Admin pass{% endif %}</div><div style="font-size:34px;line-height:1.2;font-weight:700;margin:4px 0 20px;">{{ role }}</div>
+<div style="color:#b9bdb4;">Name</div><div style="font-weight:700;margin-bottom:12px;">{{ name }}</div>
+<div style="color:#b9bdb4;">Email</div><div style="font-weight:700;margin-bottom:12px;"><span style="color:#ffffff;">{{ email }}</span></div>
+<div style="background:#ffffff;color:#1c1c1a;border-radius:12px;padding:16px;margin-top:8px;"><div style="color:#5b5f58;">Temporary password</div><div style="font-family:Consolas,'Courier New',monospace;font-size:20px;font-weight:700;word-break:break-all;">{{ password }}</div></div>
+<p style="margin:20px 0 0;">You will choose your own password the first time you sign in.</p><table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="background:#ffffff;border-radius:999px;"><a href="{{ admin }}" style="display:inline-block;padding:13px 26px;color:#1c1c1a;font-weight:700;text-decoration:none;">Open the admin panel</a></td></tr></table></td></tr>{% endblock %}
+{% block why %}You got this because the Super admin gave you an admin account.{% endblock %}

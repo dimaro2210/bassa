@@ -99,43 +99,27 @@ class BootstrapProductionTests(TestCase):
         super().tearDownClass()
 
 
-class DemoStudentBootstrapTests(TestCase):
-    """The demo password is public, so production must not leave that account usable."""
+class DemoAccountTests(TestCase):
+    """The demo passwords are public, so no live site may keep those accounts usable."""
 
-    def test_existing_demo_student_is_disabled_by_default(self):
-        import os
-        from unittest import mock
-
+    def test_demo_accounts_are_switched_off_then_deleted_once_a_real_admin_exists(self):
         from django.contrib.auth import get_user_model
+        from django.core.management import CommandError, call_command
 
         from faculty.management.commands.bootstrap_production import Command
 
         User = get_user_model()
-        User.objects.create_user(username="demo-student", password="DemoStudent!2026")
-        with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("BASSA_CREATE_DEMO_STUDENT", None)
-            Command()._ensure_demo_student()
-        user = User.objects.get(username="demo-student")
-        self.assertFalse(user.is_active)
-        self.assertFalse(user.has_usable_password())
+        demo = User.objects.create_superuser("demo-admin", "demo@x.ng", "DemoAdmin!2026")
+        User.objects.create_user("demo-student", password="DemoStudent!2026")
+        with self.assertRaises(CommandError):
+            call_command("remove_demo_accounts", "--confirm", verbosity=0)
+        Command()._remove_demo_accounts()
+        demo.refresh_from_db()
+        self.assertFalse(demo.is_active)
 
-    def test_demo_student_created_only_when_enabled(self):
-        import os
-        from unittest import mock
-
-        from django.contrib.auth import get_user_model
-
-        from faculty.management.commands.bootstrap_production import Command
-
-        User = get_user_model()
-        with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("BASSA_CREATE_DEMO_STUDENT", None)
-            Command()._ensure_demo_student()
-        self.assertFalse(User.objects.filter(username="demo-student").exists())
-
-        with mock.patch.dict(os.environ, {"BASSA_CREATE_DEMO_STUDENT": "true"}):
-            Command()._ensure_demo_student()
-        self.assertTrue(User.objects.get(username="demo-student").is_active)
+        User.objects.create_superuser("tech", "tech@x.ng", "pw-123456!")
+        Command()._remove_demo_accounts()
+        self.assertEqual(list(User.objects.values_list("username", flat=True)), ["tech"])
 
 
 @override_settings(MEDIA_ROOT="test-bootstrap-media-tmp")
@@ -295,3 +279,13 @@ class NoInventedContentTests(TestCase):
         self.assertEqual(Department.objects.count(), 10)
         self.assertFalse(Department.objects.exclude(contact_email="").exists())
         self.assertIn("No sample content found", self.clean())
+
+
+class DatabaseAddressTests(TestCase):
+    def test_encryption_and_special_characters_survive(self):
+        from config.database import database_from_url
+
+        db = database_from_url("postgresql://bassa:p%40ss@x.example.dev:5433/main?sslmode=require")
+        self.assertEqual((db["PASSWORD"], db["HOST"], db["PORT"], db["NAME"]), ("p@ss", "x.example.dev", "5433", "main"))
+        self.assertEqual(db["OPTIONS"], {"sslmode": "require"})
+        self.assertEqual(database_from_url("postgres://u:p@h/db")["OPTIONS"], {})

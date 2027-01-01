@@ -2,7 +2,7 @@
 Load SAMPLE data so the site can be reviewed before real content exists.
 
 Every name, phone number and email below is a placeholder. Replace them in
-/admin/ with approved, consented faculty data before launch.
+/django-admin/ with approved, consented faculty data before launch.
 
 Usage:
     python manage.py seed           # add sample data if the tables are empty

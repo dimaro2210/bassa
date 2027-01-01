@@ -1,10 +1,10 @@
 import secrets
 
-from django.contrib.auth import get_user_model
-from django.core.mail import send_mail
 from django.utils import timezone
 
+from accounts.roles import active_admins
 from audit.models import record
+from mailer.service import notify
 from feedback.services import ALPHABET
 
 from .models import RemovalRequest, RequestStatus
@@ -29,16 +29,10 @@ def create_request(full_name: str, email: str, relationship: str, details: str) 
         details=details.strip(),
     )
     admins = list(
-        get_user_model().objects.filter(is_superuser=True, is_active=True).exclude(email="").values_list("email", flat=True)
+        active_admins().exclude(email="").values_list("email", flat=True)
     )
-    if admins:
-        # The email names the reference only; the details stay in the admin.
-        send_mail(
-            subject=f"Bassa: new privacy request {request.reference}",
-            message="A new data removal or correction request has arrived. Open Privacy requests in the admin to handle it.",
-            from_email=None,
-            recipient_list=admins,
-        )
+    # The email names the reference only; the details stay in the admin panel.
+    notify("privacy_request", *admins, reference=request.reference)
     return request
 
 

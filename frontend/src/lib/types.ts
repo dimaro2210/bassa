@@ -211,6 +211,10 @@ export interface PublicPublication {
   auto_title: boolean
   is_official: boolean
   author_avatar_url: string | null
+  /** The poster's @name. Empty on official posts. */
+  author_handle: string | null
+  /** The @names in the text that belong to someone. */
+  mentions: string[]
   is_mine: boolean
   published_at: string
   social: PublicationSocial
@@ -234,9 +238,33 @@ export interface PublicationComment {
   id: number
   author_name: string
   author_avatar_url: string | null
+  author_handle: string | null
+  mentions: string[]
   body: string
   created_at: string
   can_delete: boolean
+}
+
+/** One line in the list that opens after # or @. */
+export interface TagSuggestion {
+  value: string
+  label: string
+  avatar_url: string | null
+}
+
+export interface MentionNotice {
+  id: number
+  by: string
+  in_comment: boolean
+  text: string
+  slug: string
+  is_read: boolean
+  created_at: string
+}
+
+export interface MentionsResponse {
+  unread: number
+  results: MentionNotice[]
 }
 
 export interface PublicationCommentsResponse {
@@ -354,6 +382,8 @@ export type Me =
       authenticated: true
       id?: number
       username?: string
+      /** The public @name. */
+      handle?: string
       name: string
       email: string
       roles: string[]
@@ -459,33 +489,118 @@ export interface AdminAccountRecord {
   temporary_password?: string
 }
 
-export interface ControlOverviewResponse {
-  branches: AdminBranch[]
-  metrics: {
-    creative?: {
-      blog_posts: number
-      announcements: number
-      guides: number
-      pending_projects: number
-      pending_creatives: number
-    }
-    alert?: {
-      open_safety_reports: number
-      urgent_safety_reports: number
-      open_feedback: number
-    }
-    electoral?: {
-      elections: number
-      active_voting: number
-      pending_screening: number
-    }
-    software?: {
-      admin_accounts: number
-      publications: number
-      open_privacy_requests: number
-      audit_events: number
-    }
+export interface StudentAccount {
+  id: number
+  name: string
+  email: string
+  matric_number: string
+  department: string
+  level: string
+  email_verified: boolean
+  is_active: boolean
+  date_joined: string
+  last_seen: string | null
+  is_online: boolean
+  post_count: number
+  comment_count: number
+}
+
+export interface StudentListResponse {
+  total: number
+  page: number
+  pages: number
+  departments: { id: number; name: string }[]
+  results: StudentAccount[]
+}
+
+export interface StudentAccountDetail extends StudentAccount {
+  posts: { title: string; slug: string; is_published: boolean; published_at: string }[]
+  comments: { body: string; post_title: string; post_slug: string; created_at: string }[]
+}
+
+/** One box in a Site records form, as the server describes it. */
+export interface RecordField {
+  name: string
+  label: string
+  help: string
+  kind: 'text' | 'longtext' | 'email' | 'url' | 'number' | 'date' | 'yesno' | 'choice' | 'image' | 'file'
+  required: boolean
+  max_length: number | null
+  default: unknown
+  choices: { value: number; label: string }[] | null
+}
+
+export interface RecordRow {
+  id: number
+  title: string
+  subtitle: string
+  values: Record<string, unknown>
+}
+
+export interface RecordListResponse {
+  label: string
+  singular: string
+  can_add: boolean
+  fields: RecordField[]
+  total: number
+  results: RecordRow[]
+}
+
+export interface RecordTypesResponse {
+  results: { key: string; label: string; count: number }[]
+}
+
+export interface AuditRow {
+  id: number
+  action: string
+  object_type: string
+  object_id: string
+  actor: string
+  created_at: string
+}
+
+export interface DashboardStatus {
+  label: string
+  tone: 'good' | 'bad' | 'wait' | 'off'
+}
+
+export interface DashboardChart {
+  title: string
+  subtitle: string
+  /** The Monday each week starts on. */
+  weeks: string[]
+  series: { name: string; values: number[] }[]
+}
+
+export interface DashboardTable {
+  title: string
+  section: string
+  columns: string[]
+  rows: {
+    id: number | string
+    cells: (string | number)[]
+    status?: DashboardStatus
+    /** Activity rows say what happened as a code. */
+    action?: string
+    object_type?: string
+    date: string
+  }[]
+  empty: string
+}
+
+/** GET /control/dashboard/<branch>/ */
+export interface DashboardResponse {
+  main: {
+    label: string
+    value: number
+    note: string
+    parts: { label: string; value: number; section: string; filter?: string }[]
   }
+  tiles: { label: string; value: number; note: string; section: string; area?: string }[]
+  chart: DashboardChart
+  progress: { label: string; value: number; total: number; section: string }
+  side: { title: string; section: string; items: { title: string; note: string; status: DashboardStatus }[]; empty: string }
+  table: DashboardTable
 }
 
 // ---------- Elections & Voting (backend/elections/serializers.py) ----------

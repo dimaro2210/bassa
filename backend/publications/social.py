@@ -5,6 +5,7 @@ Everyone can read the numbers and comments. Taking part needs an account, so
 each person counts once. Saves are private to the person who made them.
 """
 from django.core.cache import cache
+from django.db import transaction
 from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
@@ -19,6 +20,7 @@ from audit.models import record
 
 from . import services
 from .models import PublicationComment, PublicationLike, PublicationSave, PublicPublication
+from .tagging import save_mentions
 
 COMMENTS_PER_PAGE = 20
 # The most recent posts whose numbers are pushed to open pages.
@@ -125,14 +127,24 @@ def set_save(request, slug: str):
 class CommentSerializer(serializers.ModelSerializer):
     author_name = serializers.SerializerMethodField()
     author_avatar_url = serializers.SerializerMethodField()
+    author_handle = serializers.SerializerMethodField()
+    mentions = serializers.SerializerMethodField()
     can_delete = serializers.SerializerMethodField()
 
     class Meta:
         model = PublicationComment
-        fields = ["id", "author_name", "author_avatar_url", "body", "created_at", "can_delete"]
+        fields = ["id", "author_name", "author_avatar_url", "author_handle", "mentions", "body", "created_at", "can_delete"]
 
     def get_author_name(self, obj) -> str:
         return services.display_name(obj.author)
+
+    def get_author_handle(self, obj) -> str | None:
+        return getattr(getattr(obj.author, "profile", None), "handle", None)
+
+    def get_mentions(self, obj) -> list[str]:
+        from .serializers import handles_of
+
+        return handles_of(obj.mentions.all())
 
     def get_author_avatar_url(self, obj) -> str | None:
         try:
@@ -160,7 +172,7 @@ class NewCommentSerializer(serializers.Serializer):
 @api_view(["GET"])
 def list_comments(request, slug: str):
     """Newest first. ?before=<id> gives the next older page."""
-    comments = _published(slug).comments.select_related("author__profile")
+    comments = _published(slug).comments.select_related("author__profile").prefetch_related("mentions__user__profile")
     try:
         before = int(request.query_params.get("before", "0"))
     except ValueError:
@@ -184,9 +196,11 @@ def add_comment(request, slug: str):
     publication = _published(slug)
     serializer = NewCommentSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    comment = PublicationComment.objects.create(
-        publication=publication, author=request.user, body=serializer.validated_data["body"]
-    )
+    with transaction.atomic():
+        comment = PublicationComment.objects.create(
+            publication=publication, author=request.user, body=serializer.validated_data["body"]
+        )
+        save_mentions(comment.body, request.user, publication, comment)
     return Response(
         {
             "comment": CommentSerializer(comment, context={"request": request}).data,
@@ -205,6 +219,6 @@ def delete_comment(request, pk: int):
     if not can_delete(request.user, comment):
         return Response({"detail": "You can only delete your own comments."}, status=status.HTTP_403_FORBIDDEN)
     if comment.author_id != request.user.pk:
-        record(request.user, "PUBLICATION_COMMENT_REMOVED", comment, before={"body": comment.body})
+        record(request.user, "PUBLICATION_COMMENT_REMOVED", comment, before={"author_id": comment.author_id})
     comment.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)

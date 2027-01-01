@@ -171,11 +171,11 @@ class ModerationTests(TestCase):
         self.mod.groups.add(moderators)
         self.editor = User.objects.create_user("ed", "ed@example.com", "pw-123456!", is_staff=True)
         self.submission = services.submit("COMPLAINT", "The lab is always locked at 4pm.", is_anonymous=True)
-        self.url = f"/admin/feedback/feedbacksubmission/{self.submission.pk}/change/"
+        self.url = f"/django-admin/feedback/feedbacksubmission/{self.submission.pk}/change/"
 
     def test_staff_without_moderator_role_cannot_open_queue(self):
         self.client.force_login(self.editor)
-        self.assertEqual(self.client.get("/admin/feedback/feedbacksubmission/").status_code, 403)
+        self.assertEqual(self.client.get("/django-admin/feedback/feedbacksubmission/").status_code, 403)
 
     def test_responded_needs_a_public_response(self):
         self.client.force_login(self.mod)
@@ -200,7 +200,7 @@ class ModerationTests(TestCase):
 
 class OverdueTests(TestCase):
     def test_overdue_submissions_are_emailed_once(self):
-        Group.objects.create(name="Moderator").user_set.add(
+        Group.objects.get_or_create(name="Alert Admin")[0].user_set.add(
             get_user_model().objects.create_user("mod", "mod@example.com", "pw-123456!")
         )
         late = services.submit("COMPLAINT", "The lab is always locked at 4pm.", is_anonymous=True)

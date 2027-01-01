@@ -20,7 +20,6 @@ import {
   Palette,
   Search,
   Settings,
-  Settings2,
   ShieldAlert,
   Sparkles,
   Sun,
@@ -36,6 +35,9 @@ import { ICON } from '../../lib/icons'
 import { useRealtimeStatus } from '../../lib/realtime'
 import { useTheme } from '../../lib/storage'
 import { useAuth } from '../../lib/useAuth'
+import { WhatsAppIcon } from '../ui/SocialIcons'
+import MentionNotices from '../publications/MentionNotices'
+import WhatsAppSupport from './WhatsAppSupport'
 import { usePublicationNotifications } from '../../lib/usePublicationNotifications'
 import { useAppTour } from '../ui/AppTour'
 
@@ -78,8 +80,9 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
   const [theme, setTheme] = useTheme()
   const { startCurrentPageTour } = useAppTour()
   const realtimeStatus = useRealtimeStatus()
-  const { items: notifItems, unreadCount, lastReadId, markAllRead, openPublication } =
+  const { items: notifItems, unreadCount, lastReadId, markAllRead, openPublication, unreadMentions } =
     usePublicationNotifications()
+  const totalUnread = unreadCount + unreadMentions
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
 
@@ -349,7 +352,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 }}
                 onMouseEnter={(e: ReactMouseEvent<HTMLButtonElement>) =>
                   showTip(
-                    unreadCount > 0 ? `Notifications (${unreadCount})` : 'Notifications',
+                    totalUnread > 0 ? `Notifications (${totalUnread})` : 'Notifications',
                     e.currentTarget,
                   )
                 }
@@ -372,62 +375,52 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 )}
                 <span className="relative flex shrink-0 items-center justify-center">
                   <Bell size={18} aria-hidden />
-                  {collapsed && unreadCount > 0 && (
+                  {collapsed && totalUnread > 0 && (
                     <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-uat-red ring-2 ring-card" />
                   )}
                 </span>
                 {!collapsed && <span className="min-w-0 flex-1 truncate text-left">Notification</span>}
-                {!collapsed && unreadCount > 0 && (
+                {!collapsed && totalUnread > 0 && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-uat-red px-1.5 text-xs font-bold leading-none text-white">
-                    {unreadCount > 99 ? '99+' : unreadCount}
+                    {totalUnread > 99 ? '99+' : totalUnread}
                   </span>
                 )}
               </button>
             </li>
+
+            <WhatsAppSupport>
+              {(open) =>
+                open && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearTip()
+                      open()
+                    }}
+                    onMouseEnter={(e) => showTip('WhatsApp Support', e.currentTarget)}
+                    onMouseLeave={clearTip}
+                    aria-label="WhatsApp support"
+                    aria-haspopup="dialog"
+                    className={`flex min-h-11 w-full items-center rounded-xl text-sm font-medium text-fg-muted transition-colors duration-150 hover:bg-canvas/70 hover:text-fg ${
+                      collapsed ? 'justify-center px-0' : 'gap-3 px-3'
+                    }`}
+                  >
+                    <span className="shrink-0 text-success">
+                      <WhatsAppIcon size={18} />
+                    </span>
+                    {!collapsed && <span className="min-w-0 flex-1 truncate text-left">WhatsApp Support</span>}
+                  </button>
+                </li>
+                )
+              }
+            </WhatsAppSupport>
           </ul>
         </div>
 
         {/* Account & Admin Controls Divider Section */}
         <div className="border-t border-line pt-3">
           <ul className="space-y-1">
-            {me.can_open_control && (
-              <li>
-                <NavLink
-                  to="/control"
-                  onMouseEnter={(e) => showTip('Control Center', e.currentTarget)}
-                  onMouseLeave={clearTip}
-                  className={({ isActive }) =>
-                    `group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
-                      collapsed ? 'justify-center px-0' : 'gap-3 px-3'
-                    } ${
-                      isActive
-                        ? 'bg-canvas font-semibold text-fg ring-1 ring-line'
-                        : 'text-fg-muted hover:bg-canvas/70 hover:text-fg'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && (
-                        <span
-                          aria-hidden
-                          className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-uat-red"
-                        />
-                      )}
-                      <Settings2 size={18} className="shrink-0" aria-hidden />
-                      {!collapsed && (
-                        <>
-                          <span className="min-w-0 flex-1 truncate">Control Center</span>
-                          <span className="rounded-md bg-uat-blue/15 px-1.5 py-0.5 text-xs font-bold uppercase text-link">
-                            Admin
-                          </span>
-                        </>
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              </li>
-            )}
             <li>
               <NavLink
                 to="/account"
@@ -666,6 +659,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
             collapsed ? 'left-[88px]' : 'left-[276px]'
           }`}
         >
+          <MentionNotices onOpen={() => setNotifOpen(false)} />
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div>
               <p className="text-sm font-bold text-heading">Public Information</p>

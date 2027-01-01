@@ -1,5 +1,5 @@
 """
-Public, read-only API for the faculty hub. Writes happen only in /admin/.
+Public, read-only API for the faculty hub. Writes happen only in /django-admin/.
 """
 from django.http import Http404
 from rest_framework.decorators import api_view

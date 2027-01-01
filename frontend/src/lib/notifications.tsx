@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { apiGet } from './api'
-import { useRealtimePublication } from './realtime'
-import type { PublicationNotificationsResponse, PublicPublication } from './types'
+import { apiGet, apiPost } from './api'
+import { useRealtimePublication, useRealtimeRefresh } from './realtime'
+import type { MentionsResponse, PublicationNotificationsResponse, PublicPublication } from './types'
+import { useAuth } from './useAuth'
 import { NotificationsContext } from './usePublicationNotifications'
 import type { NotificationsContextValue } from './usePublicationNotifications'
 
@@ -104,6 +105,28 @@ export function PublicationNotificationsProvider({ children }: { children: React
     }
   }, [])
 
+  // Mentions belong to the signed-in person, so they go when they sign out.
+  const { me } = useAuth()
+  const myId = me?.authenticated ? me.id : undefined
+  const [mine, setMine] = useState<MentionsResponse & { owner?: number }>({ unread: 0, results: [] })
+  const loadMentions = useCallback(() => {
+    if (myId === undefined) return
+    apiGet<MentionsResponse>('/publications/mentions/')
+      .then((res) => setMine({ ...res, owner: myId }))
+      .catch(() => undefined)
+  }, [myId])
+  useEffect(loadMentions, [loadMentions])
+  useRealtimeRefresh('mention', loadMentions)
+  const ownMentions = mine.owner === myId && myId !== undefined ? mine : null
+  const mentions = useMemo(() => ownMentions?.results ?? [], [ownMentions])
+  const unreadMentions = ownMentions?.unread ?? 0
+  const markMentionsRead = useCallback(() => {
+    if (unreadMentions === 0) return
+    // The new ones stay highlighted until the list is next loaded.
+    setMine((prev) => ({ ...prev, unread: 0 }))
+    apiPost('/publications/mentions/').catch(loadMentions)
+  }, [unreadMentions, loadMentions])
+
   const unreadCount = useMemo(
     () => items.filter((item) => item.id > lastReadId).length,
     [items, lastReadId],
@@ -155,8 +178,11 @@ export function PublicationNotificationsProvider({ children }: { children: React
       markAllRead,
       openPublication,
       prependPublication,
+      mentions,
+      unreadMentions,
+      markMentionsRead,
     }),
-    [items, unreadCount, lastReadId, liveToast, dismissToast, markAllRead, openPublication, prependPublication],
+    [items, unreadCount, lastReadId, liveToast, dismissToast, markAllRead, openPublication, prependPublication, mentions, unreadMentions, markMentionsRead],
   )
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>

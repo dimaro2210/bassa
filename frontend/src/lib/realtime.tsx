@@ -13,6 +13,7 @@ export type RealtimeTopic =
   | 'announcement'
   | 'election'
   | 'showcase'
+  | 'mention'
 
 export type ConnectionState = 'live' | 'reconnecting'
 
@@ -39,6 +40,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   // A hidden tab lets go of its stream and catches up when it is shown again.
   useEffect(() => {
     let source: EventSource | null = null
+    let lastMentions = ''
 
     function connect() {
       if (source || document.hidden) return
@@ -83,6 +85,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       } catch {
         // Ignore malformed SSE payload.
       }
+    })
+
+    source.addEventListener('mentions', (event) => {
+      const data = (event as MessageEvent<string>).data
+      if (data === lastMentions) return
+      lastMentions = data
+      emitTopic('mention')
     })
 
     source.addEventListener('update', (event) => {

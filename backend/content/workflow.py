@@ -4,8 +4,7 @@ Content workflow shared by portal guides and blog posts (blueprint 6.6).
     DRAFT -> IN_REVIEW -> PUBLISHED -> ARCHIVED
     IN_REVIEW -> DRAFT (changes requested), ARCHIVED -> DRAFT (reopen)
 
-Editors only send drafts for review. Moderators and super admins do every
-other move. Every move goes through transition(), which also runs the
+Creative Admins and Super admins do every move. Every move goes through transition(), which also runs the
 content type's own publish checks and writes the audit log.
 """
 from collections.abc import Callable
@@ -13,7 +12,7 @@ from collections.abc import Callable
 from django.db import models, transaction
 from django.utils import timezone
 
-from accounts.roles import EDITOR, MODERATOR
+from accounts.roles import CREATIVE_ADMIN, EDITOR, MODERATOR, is_super_admin
 from audit.models import record
 
 
@@ -31,15 +30,15 @@ class WorkflowError(ValueError):
 def _has_role(user, *roles: str) -> bool:
     if not user or not user.is_authenticated:
         return False
-    return user.is_superuser or user.groups.filter(name__in=roles).exists()
+    return is_super_admin(user) or user.groups.filter(name__in=roles).exists()
 
 
 def can_publish(user) -> bool:
-    return _has_role(user, MODERATOR)
+    return _has_role(user, CREATIVE_ADMIN, MODERATOR)
 
 
 def can_edit(user) -> bool:
-    return _has_role(user, EDITOR, MODERATOR)
+    return _has_role(user, CREATIVE_ADMIN, EDITOR, MODERATOR)
 
 
 ALLOWED_MOVES = {

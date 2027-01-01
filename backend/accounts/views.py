@@ -18,7 +18,6 @@ from django.contrib.auth import authenticate, get_user_model, login, logout, upd
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.core.cache import cache
 from django.db import transaction
@@ -39,9 +38,13 @@ from config.uploads import validate_uploaded_file
 from elections.models import CandidateApplication, Vote
 from faculty.models import Department
 from feedback.models import FeedbackSubmission
+from mailer.alerts import remember_admin_device, too_many_failed_logins
+from mailer.service import notify, send
 from showcase.models import CreativeProfile, StudentProject
 
 from .models import AccountOTP, AdminAccountMeta, StudentProfile, StudentRecord, UserProfile
+from .activity import mark_seen
+from .handles import ensure_handle, handle_problem
 from .roles import STUDENT, admin_branches_for, roles_for
 from .roster import NO_MATCH, find_record, normalise_matric
 from .sessions import revoke_user_sessions
@@ -96,20 +99,9 @@ def _issue_otp_email(user, purpose: str) -> bool:
         code_hash=_hash_otp(code),
         expires_at=now + timedelta(minutes=OTP_TTL_MINUTES),
     )
-    if purpose == "VERIFY_EMAIL":
-        subject = "BASSA Hub: Verify Your Student Email"
-        intro = "Use this 6-digit verification code to verify your student email address:"
-    else:
-        subject = "BASSA Hub: Password Reset Code"
-        intro = "Use this 6-digit security code to reset your BASSA account password:"
-    message = (
-        f"Hello {user.get_full_name() or user.username},\n\n"
-        f"{intro}\n\n"
-        f"Code: {code}\n\n"
-        f"This code expires in {OTP_TTL_MINUTES} minutes. If you did not request it, ignore this email.\n"
-    )
+    kind = "verify_email" if purpose == "VERIFY_EMAIL" else "reset_password"
     try:
-        send_mail(subject=subject, message=message, from_email=None, recipient_list=[user.email], fail_silently=False)
+        send(kind, user.email, name=user.first_name or "there", code=code, minutes=OTP_TTL_MINUTES)
         return True
     except Exception:
         logger.exception("Failed to send %s OTP email to %s", purpose, user.email)
@@ -192,6 +184,7 @@ def me_payload(user, request=None) -> dict:
         "id": user.pk,
         "username": user.get_username(),
         "name": user.get_full_name() or user.get_username(),
+        "handle": ensure_handle(user),
         "email": user.email,
         "roles": roles_for(user),
         "is_superuser": user.is_superuser,
@@ -226,6 +219,7 @@ def me_payload(user, request=None) -> dict:
 @ensure_csrf_cookie
 @api_view(["GET"])
 def me(request):
+    mark_seen(request.user)
     return Response(me_payload(request.user, request))
 
 
@@ -265,7 +259,10 @@ def login_view(request):
             account = User.objects.filter(username__iexact=identifier, is_active=True).first()
 
     attempts_key = _login_key(account, identifier)
-    if _count_login_attempt(attempts_key) > LOGIN_MAX_FAILURES:
+    attempt = _count_login_attempt(attempts_key)
+    if attempt > LOGIN_MAX_FAILURES:
+        if attempt == LOGIN_MAX_FAILURES + 1 and account is not None:
+            too_many_failed_logins(account)
         return Response({"detail": LOGIN_LOCKED}, status=status.HTTP_429_TOO_MANY_REQUESTS)
 
     if account is None:
@@ -279,7 +276,9 @@ def login_view(request):
 
     cache.delete(attempts_key)
     login(request, user)
-    return Response(me_payload(user, request))
+    response = Response(me_payload(user, request))
+    remember_admin_device(request, response, user)
+    return response
 
 
 @api_view(["POST"])
@@ -387,6 +386,15 @@ def verify_email_view(request):
     profile.email_verified = True
     profile.save(update_fields=["email_verified"])
     record(user, "STUDENT_EMAIL_VERIFIED", user)
+    site = settings.SITE_URL
+    notify(
+        "welcome", user.email, name=user.first_name or "friend",
+        steps=[
+            {"title": "Say hello", "text": "Share your first post in Public Information.", "url": f"{site}/publications"},
+            {"title": "Speak up", "text": "Send an idea or complaint through Student Voice.", "url": f"{site}/voice"},
+            {"title": "Find help", "text": "Guides for registration, fees and results.", "url": f"{site}/tutorials"},
+        ],
+    )
     return Response(me_payload(user, request))
 
 
@@ -473,6 +481,7 @@ def reset_password_view(request):
     revoke_user_sessions(account.pk)
     cache.delete(_login_key(account, identifier))
     record(account, "PASSWORD_RESET_COMPLETED", account)
+    notify("password_changed", account.email, when=timezone.localtime())
     return Response({"detail": "Your password has been reset. You can now log in."})
 
 
@@ -629,6 +638,11 @@ def profile_view(request):
 
     SessionAuthentication().enforce_csrf(request)
     data = request.data
+    handle = str(data.get("handle", "")).strip().lstrip("@").lower()
+    if handle:
+        problem = handle_problem(handle, user)
+        if problem:
+            return Response({"detail": problem}, status=400)
     full_name = str(data.get("full_name", "")).strip()
     if full_name:
         parts = full_name.split(None, 1)
@@ -637,6 +651,8 @@ def profile_view(request):
         user.save(update_fields=["first_name", "last_name"])
 
     uprofile, _ = UserProfile.objects.get_or_create(user=user)
+    if handle:
+        uprofile.handle = handle
     if "bio" in data:
         uprofile.bio = str(data.get("bio", "")).strip()[:500]
     if "phone" in data:
@@ -713,6 +729,7 @@ def change_password_view(request):
     user.set_password(new_pw)
     user.save(update_fields=["password"])
     update_session_auth_hash(request, user)
+    notify("password_changed", user.email, when=timezone.localtime())
     return Response({"detail": "Password updated successfully."})
 
 

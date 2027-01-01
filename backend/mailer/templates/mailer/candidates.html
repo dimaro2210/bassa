@@ -1,0 +1,5 @@
+{% extends "mailer/base.html" %}
+{% block bar %}#14532d{% endblock %}
+{% block body %}<h1 style="margin:0 0 12px;font-size:26px;line-height:1.25;font-weight:700;">Candidates to check</h1><p style="margin:0 0 12px;">{{ election }}</p>
+{% for item in items %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="38" valign="top" style="padding:14px 0;border-top:1px solid #d9ddd5;"><div style="width:20px;height:20px;border:2px solid #14532d;border-radius:4px;"></div></td><td style="padding:14px 0;border-top:1px solid #d9ddd5;"><strong>{{ item.name }}</strong>, {{ item.office }}<br>{{ item.todo }}</td></tr></table>{% endfor %}<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="background:#14532d;border-radius:999px;"><a href="{{ admin }}/electoral/candidates" style="display:inline-block;padding:13px 26px;color:#ffffff;font-weight:700;text-decoration:none;">Open candidates</a></td></tr></table>{% endblock %}
+{% block why %}You got this because you are the BASSA Electoral admin.{% endblock %}

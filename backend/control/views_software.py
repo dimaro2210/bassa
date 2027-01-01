@@ -19,19 +19,20 @@ from privacy.models import RemovalRequest, RequestStatus
 from publications import services as pub_services
 from publications.models import PublicPublication
 from publications.serializers import PublicPublicationSerializer
+from publications.tagging import save_tags
 
-from .permissions import IsSoftwareAdmin
+from .permissions import IsSuperAdmin
 
 
 @api_view(["GET"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_publications(request):
     items = PublicPublication.objects.select_related("uploaded_by__profile").order_by("-is_pinned", "-published_at")
     return Response({"results": PublicPublicationSerializer(items, many=True, context={"request": request}).data})
 
 
 @api_view(["PATCH", "DELETE"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_publication_detail(request, pk: int):
     SessionAuthentication().enforce_csrf(request)
     pub = get_object_or_404(PublicPublication, pk=pk)
@@ -47,13 +48,14 @@ def software_publication_detail(request, pk: int):
     if "summary" in request.data:
         pub.summary = str(request.data["summary"]).strip()[:1500]
     pub.save()
+    save_tags(pub)
     if pub.is_published:
         pub_services.notify_publication_created()
     return Response(PublicPublicationSerializer(pub, context={"request": request}).data)
 
 
 @api_view(["GET"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_faculty_overview(request):
     profile = FacultyProfile.objects.first()
     departments = Department.objects.order_by("display_order", "name")
@@ -102,7 +104,7 @@ ABOUT_FIELDS = ("tagline", "overview", "vision", "mission", "dean_name", "dean_m
 
 
 @api_view(["GET", "PATCH"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_site_details(request):
     """The About page text and the official contact links, edited in one place."""
     profile = FacultyProfile.objects.first() or FacultyProfile()
@@ -126,7 +128,7 @@ def software_site_details(request):
 
 
 @api_view(["GET"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_leadership_overview(request):
     offices = Office.objects.order_by("display_order", "name")
     leaders = Leader.objects.select_related("department").order_by("full_name")
@@ -173,7 +175,7 @@ def software_leadership_overview(request):
 
 
 @api_view(["POST"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_change_holder(request, pk: int):
     SessionAuthentication().enforce_csrf(request)
     office = get_object_or_404(Office, pk=pk)
@@ -207,7 +209,7 @@ def software_change_holder(request, pk: int):
 
 
 @api_view(["POST"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_end_tenure(request, pk: int):
     SessionAuthentication().enforce_csrf(request)
     office = get_object_or_404(Office, pk=pk)
@@ -224,7 +226,7 @@ def software_end_tenure(request, pk: int):
 
 
 @api_view(["GET"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_privacy_requests(request):
     items = RemovalRequest.objects.order_by("-created_at")
     return Response(
@@ -250,7 +252,7 @@ def software_privacy_requests(request):
 
 
 @api_view(["PATCH"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_privacy_request_detail(request, pk: int):
     SessionAuthentication().enforce_csrf(request)
     req = get_object_or_404(RemovalRequest, pk=pk)
@@ -267,7 +269,7 @@ def software_privacy_request_detail(request, pk: int):
 
 
 @api_view(["GET"])
-@permission_classes([IsSoftwareAdmin])
+@permission_classes([IsSuperAdmin])
 def software_audit_logs(request):
     logs = AuditLog.objects.select_related("actor").order_by("-created_at")[:120]
     return Response(

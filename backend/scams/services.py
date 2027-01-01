@@ -6,9 +6,11 @@ from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
+from accounts.roles import ALERT_ADMIN, active_admins
 from audit.models import record
+from mailer.service import notify
 
-from .models import FeeSchedule, PaymentChannel, RedFlag, SafetyReport, SafetyStatus
+from .models import FeeSchedule, PaymentChannel, RedFlag, SafetyReport, SafetyStatus, SafetyUrgency
 
 # Unambiguous 32-character alphabet (skips 0, O, 1, I) so IDs are easy to read aloud.
 ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -61,7 +63,7 @@ def submit_safety_report(
     if is_anonymous:
         # Store zero identifying details when the student chooses anonymity.
         contact_name, contact_email, contact_phone, user = "", "", "", None
-    return SafetyReport.objects.create(
+    report = SafetyReport.objects.create(
         tracking_id=new_alert_tracking_id(),
         category=category,
         urgency=urgency,
@@ -75,6 +77,14 @@ def submit_safety_report(
         submitter=user if getattr(user, "is_authenticated", False) else None,
         created_at=timezone.now(),
     )
+    if report.urgency == SafetyUrgency.URGENT:
+        # The code only. What it says never leaves the site.
+        notify(
+            "urgent_report",
+            *active_admins(ALERT_ADMIN).exclude(email="").values_list("email", flat=True),
+            code=report.tracking_id,
+        )
+    return report
 
 
 def find_report_by_tracking_id(text: str) -> SafetyReport | None:

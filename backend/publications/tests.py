@@ -31,9 +31,9 @@ class PublicationsApiTests(TestCase):
         self.client = APIClient()
         User = get_user_model()
         self.student = User.objects.create_user("student1", "student1@example.com", "pw-123456!")
-        mod_group = Group.objects.create(name="Moderator")
-        self.moderator = User.objects.create_user("mod1", "mod1@example.com", "pw-123456!", is_staff=True)
-        self.moderator.groups.add(mod_group)
+        creative_group = Group.objects.get_or_create(name="Creative Admin")[0]
+        self.manager = User.objects.create_user("mod1", "mod1@example.com", "pw-123456!")
+        self.manager.groups.add(creative_group)
         self.admin = User.objects.create_superuser("super1", "super1@example.com", "pw-123456!")
 
     def post(self, user=None, **fields):
@@ -60,7 +60,7 @@ class PublicationsApiTests(TestCase):
         fields = {"title": "Exam timetable", "publisher_name": "Dean's Office", "summary": "Out now."}
         for kind in (PublisherType.SCHOOL, PublisherType.ASSOCIATION, PublisherType.ORGANISATION):
             self.assertEqual(self.post(self.student, publisher_type=kind, **fields).status_code, 400)
-            res = self.post(self.moderator, publisher_type=kind, **fields)
+            res = self.post(self.manager, publisher_type=kind, **fields)
             self.assertEqual((res.status_code, res.json()["publisher_name"]), (201, "Dean's Office"))
         self.assertEqual(self.post(self.admin, publisher_type=PublisherType.SCHOOL, summary="No title").status_code, 400)
         self.assertTrue(AuditLog.objects.filter(action="PUBLICATION_UPLOADED").exists())
@@ -105,7 +105,7 @@ class PublicationsApiTests(TestCase):
         client.force_login(self.student)
         self.assertEqual(client.patch(url, {"is_pinned": True}, format="json").status_code, 403)
 
-        client.force_login(self.moderator)
+        client.force_login(self.manager)
         self.assertTrue(client.patch(url, {"is_pinned": True}, format="json").json()["is_pinned"])
         self.assertEqual(client.patch(url, {"is_published": False}, format="json").status_code, 200)
         self.assertEqual(APIClient().get(url).status_code, 404)
@@ -123,7 +123,7 @@ class PublicationsApiTests(TestCase):
             PublicPublication.objects.create(title=f"Post {n}", publisher_name="A", publisher_type="STUDENT")
         first = self.client.get("/api/publications/").json()
         self.assertEqual((len(first["results"]), first["has_more"]), (15, True))
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             both = self.client.get("/api/publications/?limit=30").json()
         self.assertEqual((len(both["results"]), both["has_more"]), (20, False))
         self.post(self.student, summary="Mine")
@@ -183,10 +183,10 @@ class PublicationsApiTests(TestCase):
         self.assertIn("Tech Club Hackathon", rt_body)
 
     def test_django_admin_is_superuser_only(self):
-        self.client.force_login(self.moderator)
-        self.assertEqual(self.client.get("/admin/publications/publicpublication/").status_code, 403)
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.get("/django-admin/publications/publicpublication/").status_code, 302)
         self.client.force_login(self.admin)
-        self.assertEqual(self.client.get("/admin/publications/publicpublication/").status_code, 200)
+        self.assertEqual(self.client.get("/django-admin/publications/publicpublication/").status_code, 200)
 
     def test_each_publication_has_its_own_page(self):
         # "Upload" is also the name of another address in this API.

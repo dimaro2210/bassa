@@ -17,12 +17,10 @@ Usage:
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from accounts.roles import EDITOR
 from guides.models import ContentStatus, Guide, GuideStep
 
 GUIDES = [
@@ -101,7 +99,6 @@ class Command(BaseCommand):
         if created:
             owner.set_unusable_password()  # a placeholder owner that cannot log in
             owner.save()
-        owner.groups.add(Group.objects.get_or_create(name=EDITOR)[0])
 
         now = timezone.now()
         for title, category, summary, days_ago, steps in GUIDES:

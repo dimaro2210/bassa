@@ -99,6 +99,8 @@ class UserProfile(models.Model):
         on_delete=models.CASCADE,
         related_name="profile",
     )
+    # The public @name. See accounts/handles.py.
+    handle = models.CharField(max_length=30, unique=True, null=True, blank=True)
     avatar = models.ImageField(upload_to="profiles/avatars/", blank=True)
     cover_image = models.ImageField(upload_to="profiles/covers/", blank=True)
     bio = models.TextField(max_length=500, blank=True)
@@ -108,6 +110,16 @@ class UserProfile(models.Model):
 
     def __str__(self) -> str:
         return f"Profile({self.user.email or self.user.username})"
+
+
+class AccountActivity(models.Model):
+    """When someone last had the site open. Only the latest time is kept, never a history."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="activity")
+    last_seen = models.DateTimeField(db_index=True)
+
+    def __str__(self) -> str:
+        return f"{self.user_id}: {self.last_seen:%Y-%m-%d %H:%M}"
 
 
 class AccountOTP(models.Model):

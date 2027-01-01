@@ -154,11 +154,11 @@ class SafetyReportModerationTests(TestCase):
             description="Assaulted near the faculty walkway after practicals.",
             is_anonymous=True,
         )
-        self.url = f"/admin/scams/safetyreport/{self.report.pk}/change/"
+        self.url = f"/django-admin/scams/safetyreport/{self.report.pk}/change/"
 
     def test_non_moderator_staff_cannot_access_safety_reports(self):
         self.client.force_login(self.editor)
-        self.assertEqual(self.client.get("/admin/scams/safetyreport/").status_code, 403)
+        self.assertEqual(self.client.get("/django-admin/scams/safetyreport/").status_code, 403)
 
     def test_action_taken_requires_public_response_and_audits_status_only(self):
         self.client.force_login(self.mod)

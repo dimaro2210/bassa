@@ -1,7 +1,7 @@
 """
 Load SAMPLE alumni records across all six Faculty departments.
 
-Every name below is invented. Replace them in /admin/ with verified alumni
+Every name below is invented. Replace them in /django-admin/ with verified alumni
 profiles (with photo consent) before launch.
 
 Usage:

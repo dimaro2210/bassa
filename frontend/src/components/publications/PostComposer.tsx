@@ -5,6 +5,7 @@ import { ApiError, apiPostForm } from '../../lib/api'
 import { ICON } from '../../lib/icons'
 import type { PublicPublication, PublisherType } from '../../lib/types'
 import Sheet from './Sheet'
+import TagTextarea from './TagTextarea'
 
 const field =
   'min-h-11 w-full min-w-0 rounded-xl bg-canvas px-4 text-base text-fg outline-none ring-1 ring-line placeholder:text-fg-muted focus:ring-2 focus:ring-link'
@@ -136,16 +137,16 @@ export default function PostComposer({
             </>
           )}
 
-          <textarea
+          <TagTextarea
             rows={5}
             maxLength={1500}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onValue={setText}
             aria-label="Your post"
             placeholder={
-              official ? 'Details' : kind === 'business' ? 'What are you selling or offering? Add the price and how to reach you.' : "What's happening?"
+              official ? 'Caption. Use # for tags and @ to mention people' : kind === 'business' ? 'What are you selling or offering? Add the price and how to reach you.' : "What's happening? Use # for tags and @ to mention people"
             }
-            className={`${field} field-sizing-content min-h-32 resize-none py-3`}
+            className={`${field} field-sizing-content block min-h-32 resize-none py-3`}
           />
 
           {preview ? (

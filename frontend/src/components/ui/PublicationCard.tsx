@@ -8,6 +8,7 @@ import type { PublicPublication } from '../../lib/types'
 import CommentsSheet from '../publications/CommentsSheet'
 import PostActions from '../publications/PostActions'
 import PostMenu from '../publications/PostMenu'
+import RichText from '../publications/RichText'
 import Avatar from './Avatar'
 
 // Feed photos keep their own shape between tall (4:5) and wide (1.91:1).
@@ -27,7 +28,8 @@ function TextLink({
 }) {
   const long = pub.summary.length > 140 || pub.summary.split('\n').length > 3
   return (
-    <Link to={page} className={`group block ${caption ? 'mt-1' : 'px-4 pb-1'}`}>
+    <div className={`group relative ${caption ? 'mt-1' : 'px-4 pb-1'}`}>
+      <Link to={page} aria-label={`Open: ${pub.title}`} className="absolute inset-0 rounded-lg" />
       <Heading
         className={pub.auto_title ? 'sr-only' : 'text-lg font-bold leading-snug text-heading [overflow-wrap:anywhere]'}
       >
@@ -39,11 +41,11 @@ function TextLink({
             caption ? 'line-clamp-3 text-base' : 'line-clamp-[10] text-lg'
           }`}
         >
-          {pub.summary}
+          <RichText text={pub.summary} mentions={pub.mentions} />
         </p>
       )}
       {long && <span className="mt-1 inline-block font-semibold text-fg-muted group-hover:text-link">Read more</span>}
-    </Link>
+    </div>
   )
 }
 
@@ -72,7 +74,13 @@ export default function PublicationCard({
         <Avatar name={pub.publisher_name} photoUrl={pub.author_avatar_url} size="sm" />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="flex items-center gap-1 font-bold text-fg">
-            <span className="truncate">{pub.publisher_name}</span>
+            {pub.author_handle ? (
+              <Link to={`/publications?by=${pub.author_handle}`} className="truncate hover:underline">
+                {pub.publisher_name}
+              </Link>
+            ) : (
+              <span className="truncate">{pub.publisher_name}</span>
+            )}
             {pub.is_official && <BadgeCheck size={ICON.sm} aria-label="Official" className="shrink-0 text-link" />}
           </p>
           <p className="truncate text-sm text-fg-muted">

@@ -144,7 +144,7 @@ class ElectionWorkflowTests(TestCase):
         from django.contrib.auth.models import Group
         from accounts.roles import ELECTORAL_ADMIN
 
-        electoral_user = get_user_model().objects.create_user("el-chair", "chair@bassa.uat.com", "pw", is_staff=True)
+        electoral_user = get_user_model().objects.create_user("el-chair", "chair@bassa.uat.com", "pw")
         electoral_user.groups.add(Group.objects.get_or_create(name=ELECTORAL_ADMIN)[0])
         el_client = APIClient()
         el_client.force_login(electoral_user)
@@ -212,7 +212,7 @@ class VotingSafeguardTests(TestCase):
         )
 
     def test_account_without_matric_profile_cannot_vote(self):
-        admin = get_user_model().objects.create_user(username="admin-1", password="x", is_staff=True)
+        admin = get_user_model().objects.create_user(username="admin-1", password="x")
         self.client.force_authenticate(user=admin)
         res = self._vote(self.president, self.candidate)
         self.assertEqual(res.status_code, 403)

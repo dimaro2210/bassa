@@ -123,7 +123,7 @@ class TenureManagerAdminTests(TestCase):
         self.office = Office.objects.create(name="Treasurer")
         self.staff = User.objects.create_user("editor", "editor@example.com", "pw-123456!", is_staff=True)
         self.boss = User.objects.create_superuser("boss", "boss@example.com", "pw-123456!")
-        self.url = f"/admin/leadership/office/{self.office.pk}/change-holder/"
+        self.url = f"/django-admin/leadership/office/{self.office.pk}/change-holder/"
 
     def test_staff_without_super_admin_is_refused(self):
         self.client.force_login(self.staff)

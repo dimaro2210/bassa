@@ -10,6 +10,10 @@ ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 ALLOWED_VIDEO_EXTS = {".mp4", ".webm", ".mov", ".m4v"}
 
 
+def handles_of(mentions) -> list[str]:
+    return [m.user.profile.handle for m in mentions if m.user.is_active and m.user.profile.handle]
+
+
 class PublicPublicationSerializer(serializers.ModelSerializer):
     publisher_type_label = serializers.CharField(source="get_publisher_type_display", read_only=True)
     media_kind_label = serializers.CharField(source="get_media_kind_display", read_only=True)
@@ -17,6 +21,8 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
     video_url = serializers.SerializerMethodField()
     social = serializers.SerializerMethodField()
     author_avatar_url = serializers.SerializerMethodField()
+    author_handle = serializers.SerializerMethodField()
+    mentions = serializers.SerializerMethodField()
     is_mine = serializers.SerializerMethodField()
 
     class Meta:
@@ -40,10 +46,23 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
             "auto_title",
             "is_official",
             "author_avatar_url",
+            "author_handle",
+            "mentions",
             "is_mine",
             "published_at",
             "social",
         ]
+
+    def get_author_handle(self, obj: PublicPublication) -> str | None:
+        profile = None if obj.is_official else getattr(obj.uploaded_by, "profile", None)
+        return profile.handle if profile else None
+
+    def get_mentions(self, obj: PublicPublication) -> list[str]:
+        """The @names in the text that belong to someone, so the page knows which to link."""
+        named = getattr(obj, "named", None)
+        if named is None:
+            named = obj.mentions.filter(comment=None).select_related("user__profile")
+        return handles_of(named)
 
     def get_author_avatar_url(self, obj: PublicPublication) -> str | None:
         """The poster's own photo. Official posts speak for a body, not a person."""

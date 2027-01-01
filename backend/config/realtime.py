@@ -21,6 +21,7 @@ from django.db.models.signals import post_delete, post_save
 from django.http import StreamingHttpResponse
 from django.views.decorators.http import require_GET
 
+from accounts.activity import mark_seen
 from blog.models import BlogPost
 from content.workflow import ContentStatus
 from elections.models import CandidateApplication, Election, ElectoralPosition, Vote
@@ -30,6 +31,7 @@ from publications import services as pub_services
 from publications.models import PublicationComment, PublicationLike, PublicPublication
 from publications.serializers import PublicPublicationSerializer
 from publications.social import live_counts_at
+from publications.tagging import unread_mentions
 from scams.models import SafetyReport
 from showcase.models import CreativeProfile, ProjectRecommendation, StudentProject
 
@@ -239,6 +241,7 @@ async def realtime_stream(request):
         async_redis = None
         pubsub = None
         try:
+            await sync_to_async(lambda: mark_seen(getattr(request, "user", None)))()
             yield "retry: 2500\n\n"
             last_seq = await sync_to_async(get_realtime_seq)()
             baseline = await sync_to_async(_snapshot)()
@@ -249,6 +252,11 @@ async def realtime_stream(request):
             # All numbers on connecting, so nothing is missed between two connections.
             social = await sync_to_async(live_counts_at)(last_seq)
             yield _social_event(list(social.values()))
+
+            # Only this person's own count, on their own connection.
+            my_unread = sync_to_async(lambda: unread_mentions(getattr(request, "user", None)))
+            unread = await my_unread()
+            yield f"event: mentions\ndata: {json.dumps({'unread': unread})}\n\n"
 
             if not once and redis_url:
                 try:
@@ -285,6 +293,11 @@ async def realtime_stream(request):
                     social = latest_social
                     if changed:
                         yield _social_event(changed)
+
+                    latest_unread = await my_unread()
+                    if latest_unread != unread:
+                        unread = latest_unread
+                        yield f"event: mentions\ndata: {json.dumps({'unread': unread})}\n\n"
 
                 if once or now >= deadline:
                     break

@@ -1,4 +1,4 @@
-import { CheckCircle2, Landmark, Plus, Users, Vote, XCircle } from 'lucide-react'
+import { CheckCircle2, Landmark, Plus, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiPatch, apiPost, useApi } from '../../lib/api'
@@ -6,8 +6,7 @@ import { formatNaira } from '../../lib/format'
 import { ICON } from '../../lib/icons'
 import { useRealtimeRefresh } from '../../lib/realtime'
 import { currentSession } from '../../lib/session'
-import { ErrorState, SkeletonCards } from '../ui/States'
-import StudentListCard from './StudentListCard'
+import { EmptyState, ErrorState, SkeletonCards } from '../ui/States'
 
 interface ElectoralOverview {
   config: {
@@ -56,7 +55,13 @@ interface ElectoralOverview {
 const inputClass =
   'w-full rounded-xl border-2 border-line bg-card px-4 py-2.5 text-sm text-fg outline-none transition-colors focus:border-link'
 
-export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }) {
+export default function ElectoralPanel({
+  section,
+  onChanged,
+}: {
+  section: 'elections' | 'candidates' | 'settings'
+  onChanged?: () => void
+}) {
   const overview = useApi<ElectoralOverview>('/control/electoral/overview/')
   useRealtimeRefresh('election', overview.refreshSilent)
 
@@ -146,10 +151,9 @@ export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }
       )}
 
       {/* Elections & Live Toggles */}
+      {section === 'elections' && (
       <section className="space-y-4">
-        <h3 className="flex items-center gap-2 text-lg font-bold text-heading">
-          <Vote size={ICON.md} aria-hidden /> Elections &amp; Phase Controls
-        </h3>
+        {overview.data.elections.length === 0 && <EmptyState title="No elections yet. Create one below." />}
         <div className="grid gap-4 md:grid-cols-2">
           {overview.data.elections.map((el) => (
             <article key={el.id} className="card space-y-4 p-5">
@@ -185,14 +189,12 @@ export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }
           ))}
         </div>
       </section>
-
-      <StudentListCard />
+      )}
 
       {/* Candidate Screening & Vote Tallies */}
+      {section === 'candidates' && (
       <section className="space-y-4">
-        <h3 className="flex items-center gap-2 text-lg font-bold text-heading">
-          <Users size={ICON.md} aria-hidden /> Candidate Applications, Screening &amp; Tallies
-        </h3>
+        {overview.data.applications.length === 0 && <EmptyState title="No candidates yet." />}
         <div className="space-y-3">
           {overview.data.applications.map((app) => (
             <article key={app.id} className="card flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -229,9 +231,11 @@ export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }
           ))}
         </div>
       </section>
+      )}
 
       {/* Create Election, Position & Bank Config */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      {section === 'elections' && (
+      <div className="grid gap-6 lg:grid-cols-2">
         <form onSubmit={createElection} className="card space-y-3 p-5">
           <h4 className="font-bold text-heading">Create New Election</h4>
           <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Election title" className={inputClass} />
@@ -266,7 +270,11 @@ export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }
           </button>
         </form>
 
-        <form onSubmit={saveBankConfig} className="card space-y-3 p-5">
+      </div>
+      )}
+
+      {section === 'settings' && (
+        <form onSubmit={saveBankConfig} className="card max-w-xl space-y-3 p-5">
           <h4 className="flex items-center gap-2 font-bold text-heading">
             <Landmark size={ICON.sm} aria-hidden /> Faculty Form Account
           </h4>
@@ -290,7 +298,7 @@ export default function ElectoralPanel({ onChanged }: { onChanged?: () => void }
           />
           <button type="submit" className="btn-outline w-full text-xs">Save Bank Config</button>
         </form>
-      </div>
+      )}
     </div>
   )
 }

@@ -25,3 +25,4 @@ backend/test-media*/
 *.log
 .DS_Store
 Thumbs.db
+email-designs-preview.html

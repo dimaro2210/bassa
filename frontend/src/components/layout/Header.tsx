@@ -1,12 +1,14 @@
-import { CircleUser, Compass, LogIn, Menu, Moon, Search, Settings2, Sun } from 'lucide-react'
+import { CircleUser, Compass, LogIn, Menu, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { firstName, useAuth } from '../../lib/useAuth'
+import { useAuth } from '../../lib/useAuth'
 import { ICON } from '../../lib/icons'
 import { useDataSaver, useTheme } from '../../lib/storage'
 import Logo from '../brand/Logo'
 import { useAppTour } from '../ui/AppTour'
+import { WhatsAppIcon } from '../ui/SocialIcons'
 import NotificationBell from './NotificationBell'
+import WhatsAppSupport from './WhatsAppSupport'
 import { primaryNav, publicNav } from './navigation'
 
 interface HeaderProps {
@@ -17,13 +19,12 @@ const iconButton =
   'flex h-11 w-11 items-center justify-center rounded-full text-link transition-colors duration-150 hover:bg-link/10 active:bg-link/20'
 
 /**
- * Fixed white header from the UAT portal. Phones open the full menu from
- * the More tab, so the menu button only shows on tablets (md to xl).
+ * Fixed header. Signed in, it is only the logo, notifications and the account;
+ * everything else is in the bottom bar or its More menu.
  */
 export default function Header({ onOpenMenu }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false)
   const { me } = useAuth()
-  const name = firstName(me)
   const navItems = me?.authenticated ? primaryNav : publicNav
   const [theme, setTheme] = useTheme()
   const { startCurrentPageTour } = useAppTour()
@@ -49,7 +50,7 @@ export default function Header({ onOpenMenu }: HeaderProps) {
           scrolled ? 'sm:h-14' : 'sm:h-16'
         }`}
       >
-        <Logo />
+        <Logo markOnly={me?.authenticated} />
 
         <nav aria-label="Main" className="hidden xl:block">
           <ul className="flex items-center gap-4 text-sm 2xl:gap-7 2xl:text-base">
@@ -71,58 +72,67 @@ export default function Header({ onOpenMenu }: HeaderProps) {
           <div data-tour="notifications">
             <NotificationBell />
           </div>
-          <button
-            type="button"
-            onClick={startCurrentPageTour}
-            className={`${iconButton} max-sm:hidden`}
-            aria-label="Take page tour"
-            title="Page Tour"
-          >
-            <Compass size={ICON.lg} aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className={`${iconButton} max-sm:hidden`}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-          >
-            {theme === 'dark' ? <Sun size={ICON.lg} aria-hidden /> : <Moon size={ICON.lg} aria-hidden />}
-          </button>
-          {me?.authenticated && me.can_open_control && (
-            <Link to="/control" className={`${iconButton} max-sm:hidden`} aria-label="BASSA Control Center" title="Control Center">
-              <Settings2 size={ICON.lg} aria-hidden />
-            </Link>
-          )}
-          {me?.authenticated && (
-            <Link to="/search" className={iconButton} aria-label="Search">
-              <Search size={ICON.lg} aria-hidden />
-            </Link>
-          )}
-          {name ? (
-            <Link to="/account" className="btn-outline ml-1 hidden sm:inline-flex" aria-label={`Your profile, ${name}`}>
-              {me?.authenticated && me.avatar_url ? (
-                <img src={me.avatar_url} alt="" className="h-6 w-6 rounded-full object-cover" />
+          {me?.authenticated ? (
+            // Phones only: from tablets up the sidebar replaces this header.
+            <Link to="/account" aria-label="Your account" className={iconButton}>
+              {me.avatar_url ? (
+                <img src={me.avatar_url} alt="" className="h-9 w-9 rounded-full object-cover" />
               ) : (
-                <CircleUser size={ICON.md} aria-hidden />
+                <CircleUser size={ICON.lg} aria-hidden />
               )}
-              {name}
             </Link>
           ) : (
-            <Link to="/login" className="btn-maroon ml-1 hidden sm:inline-flex">
-              <LogIn size={ICON.md} aria-hidden />
-              Log In
-            </Link>
+            <>
+              <WhatsAppSupport>
+                {(open) =>
+                  open && (
+                    <button
+                      type="button"
+                      onClick={open}
+                      data-tour="whatsapp-support"
+                      className={`${iconButton} !text-success`}
+                      aria-label="WhatsApp support"
+                      aria-haspopup="dialog"
+                      title="WhatsApp Support & Group"
+                    >
+                      <WhatsAppIcon size={ICON.lg} />
+                    </button>
+                  )
+                }
+              </WhatsAppSupport>
+              <button
+                type="button"
+                onClick={startCurrentPageTour}
+                className={`${iconButton} max-sm:hidden`}
+                aria-label="Take page tour"
+                title="Page Tour"
+              >
+                <Compass size={ICON.lg} aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                className={`${iconButton} max-sm:hidden`}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              >
+                {theme === 'dark' ? <Sun size={ICON.lg} aria-hidden /> : <Moon size={ICON.lg} aria-hidden />}
+              </button>
+              <Link to="/login" className="btn-maroon ml-1 hidden sm:inline-flex">
+                <LogIn size={ICON.md} aria-hidden />
+                Log In
+              </Link>
+              <button
+                type="button"
+                className={`${iconButton} hidden md:flex xl:hidden`}
+                onClick={onOpenMenu}
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+              >
+                <Menu size={ICON.lg} aria-hidden />
+              </button>
+            </>
           )}
-          <button
-            type="button"
-            className={`${iconButton} hidden md:flex xl:hidden`}
-            onClick={onOpenMenu}
-            aria-label="Open menu"
-            aria-haspopup="dialog"
-          >
-            <Menu size={ICON.lg} aria-hidden />
-          </button>
         </div>
       </div>
     </header>

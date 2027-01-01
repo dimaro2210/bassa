@@ -1,4 +1,4 @@
-import { CheckCircle2, Megaphone, Newspaper, Palette, Plus, Sparkles, Trash2, XCircle } from 'lucide-react'
+import { CheckCircle2, Megaphone, Plus, Trash2, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiDelete, apiPatch, apiPost, useApi } from '../../lib/api'
@@ -65,8 +65,7 @@ type CreativeTab = 'blog' | 'announcements' | 'guides' | 'showcase'
 const inputClass =
   'w-full rounded-xl border-2 border-line bg-card px-4 py-2.5 text-sm text-fg outline-none transition-colors focus:border-link'
 
-export default function CreativePanel({ onChanged }: { onChanged?: () => void }) {
-  const [tab, setTab] = useState<CreativeTab>('blog')
+export default function CreativePanel({ tab, onChanged }: { tab: CreativeTab; onChanged?: () => void }) {
 
   const blog = useApi<{ categories: { id: number; name: string }[]; results: BlogRow[] }>('/control/creative/blog/')
   const announcements = useApi<{ results: AnnouncementRow[] }>('/control/creative/announcements/')
@@ -216,29 +215,6 @@ export default function CreativePanel({ onChanged }: { onChanged?: () => void })
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-card p-2">
-        {(
-          [
-            { id: 'blog', label: 'Blog & Articles', icon: Newspaper },
-            { id: 'announcements', label: 'Home Announcements', icon: Megaphone },
-            { id: 'guides', label: 'Portal Guides', icon: Sparkles },
-            { id: 'showcase', label: 'Showcase Approvals', icon: Palette },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors ${
-              tab === item.id ? 'bg-brand-strong text-white' : 'text-fg-muted hover:bg-canvas hover:text-fg'
-            }`}
-          >
-            <item.icon size={ICON.sm} aria-hidden />
-            {item.label}
-          </button>
-        ))}
-      </div>
-
       {notice && (
         <p role="status" className="rounded-xl border border-brand-strong bg-brand-strong/10 px-4 py-3 text-sm font-semibold text-success">
           {notice}

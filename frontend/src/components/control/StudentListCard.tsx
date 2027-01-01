@@ -1,4 +1,4 @@
-import { FileUp, UsersRound } from 'lucide-react'
+import { FileUp } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError, apiPostForm, useApi } from '../../lib/api'
@@ -55,9 +55,6 @@ export default function StudentListCard() {
 
   return (
     <section className="space-y-4">
-      <h3 className="flex items-center gap-2 text-lg font-bold text-heading">
-        <UsersRound size={ICON.md} aria-hidden /> Official Student List
-      </h3>
       <form onSubmit={upload} className="card space-y-4 p-5">
         {list.error && <ErrorState onRetry={list.retry} />}
         {list.data && (

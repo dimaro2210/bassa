@@ -1,0 +1,7 @@
+{% extends "mailer/base.html" %}
+{% block bar %}{% if active %}#15803d{% else %}#b45309{% endif %}{% endblock %}
+{% block body %}<p style="margin:0 0 20px;color:#5b5f58;">{{ when|date:"j F Y" }}</p><p style="margin:0 0 16px;">Dear {{ name }},</p>
+{% if active %}<h1 style="margin:0 0 12px;font-size:26px;line-height:1.25;font-weight:700;">Your account is open again</h1><p style="margin:0;">You can sign in and use BASSA as before. Thank you for your patience.</p><table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="background:#15803d;border-radius:999px;"><a href="{{ site }}/login" style="display:inline-block;padding:13px 26px;color:#ffffff;font-weight:700;text-decoration:none;">Sign in</a></td></tr></table>
+{% else %}<h1 style="margin:0 0 12px;font-size:26px;line-height:1.25;font-weight:700;">Your account is suspended</h1><p style="margin:0;">You cannot sign in for now. {% if reason %}The reason given was:{% endif %}</p>{% if reason %}<blockquote style="margin:16px 0;padding:2px 0 2px 16px;border-left:3px solid #b45309;">{{ reason }}</blockquote>{% endif %}<p style="margin:16px 0 0;">If you think this is a mistake, reply to this email and tell us why.</p>{% endif %}
+<p style="margin:28px 0 0;">The Super admin<br><strong>BASSA</strong></p>{% endblock %}
+{% block why %}You got this because the status of your BASSA account changed.{% endblock %}

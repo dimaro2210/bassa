@@ -14,13 +14,11 @@ import shutil
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from accounts.models import StudentProfile
-from accounts.roles import STUDENT
+from accounts.demo import DEMO_USERNAMES, demo_accounts, real_super_admin_exists
 from elections.models import CandidateApplication, Election
 from faculty.management.commands.seed import DEPARTMENTS as SEEDED_DEPARTMENTS
 from faculty.models import Department, FacultyProfile, Programme
@@ -417,8 +415,8 @@ class Command(BaseCommand):
             self._retire_sample_elections()
         if env_on("BASSA_REMOVE_SAMPLE_DATA"):
             call_command("remove_sample_data", confirm=True)
-        self._ensure_demo_student()
         self._ensure_env_superuser()
+        self._remove_demo_accounts()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
 
     @transaction.atomic
@@ -721,61 +719,13 @@ class Command(BaseCommand):
                 defaults=defaults,
             )
 
-    def _ensure_demo_student(self):
-        """
-        The demo student's password is in the public repository, so on a live
-        site anyone could sign in with it and vote. It is only created when
-        BASSA_CREATE_DEMO_STUDENT is set (for a UAT/staging deploy). Otherwise
-        an existing demo account is switched off and its password wiped.
-        """
-        if not env_on("BASSA_CREATE_DEMO_STUDENT"):
-            self._disable_demo_student()
-            return
-        self._create_demo_student()
-
-    def _disable_demo_student(self):
-        User = get_user_model()
-        user = User.objects.filter(username="demo-student").first()
-        if user is None:
-            return
-        user.is_active = False
-        user.set_unusable_password()
-        user.save(update_fields=["is_active", "password"])
-        self.stdout.write("Demo student account disabled.")
-
-    def _create_demo_student(self):
-        User = get_user_model()
-        email = "adaeze.okafor@student.uat.edu.ng"
-        cs_dept = Department.objects.filter(slug="computer-science").first()
-        student_group = Group.objects.filter(name=STUDENT).first()
-        user = User.objects.filter(username="demo-student").first() or User.objects.filter(email=email).first()
-        if user is None:
-            user = User.objects.create_user(
-                username="demo-student",
-                email=email,
-                first_name="Adaeze",
-                last_name="Okafor",
-                password="DemoStudent!2026",
-            )
+    def _remove_demo_accounts(self):
+        """Their passwords are in the public repository, so they must not exist on a live site."""
+        accounts = demo_accounts()
+        if real_super_admin_exists():
+            accounts.delete()
         else:
-            user.email = email
-            user.first_name = "Adaeze"
-            user.last_name = "Okafor"
-            user.is_staff = False
-            user.is_superuser = False
-            user.is_active = True
-            user.set_password("DemoStudent!2026")
-            user.save()
-        if student_group and not user.groups.filter(pk=student_group.pk).exists():
-            user.groups.add(student_group)
-        StudentProfile.objects.update_or_create(
-            user=user,
-            defaults={
-                "matric_number": "UAT26/03/04/0001",
-                "department": cs_dept,
-                "level": "100L",
-            },
-        )
+            accounts.update(is_active=False)
 
     def _ensure_env_superuser(self):
         email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "").strip()
@@ -784,5 +734,5 @@ class Command(BaseCommand):
         if not email or not password:
             return
         User = get_user_model()
-        if not User.objects.filter(is_superuser=True).exists():
+        if not User.objects.filter(is_superuser=True).exclude(username__in=DEMO_USERNAMES).exists():
             User.objects.create_superuser(username=username, email=email, password=password)

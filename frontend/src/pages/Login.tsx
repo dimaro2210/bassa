@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import PageHero from '../components/ui/PageHero'
+import { adminUrl } from '../lib/adminSite'
 import { ApiError, useApi } from '../lib/api'
 import { ICON } from '../lib/icons'
 import type { DepartmentSummary } from '../lib/types'
@@ -174,7 +175,7 @@ export default function Login() {
       try {
         const loggedIn = await login(identifier.trim(), password)
         if (loggedIn?.authenticated && loggedIn.must_change_password) {
-          navigate('/control/setup', { replace: true })
+          window.location.assign(adminUrl)
         } else if (loggedIn?.authenticated && loggedIn.email_verified === false) {
           setInfoMsg('Please verify your student email address to unlock voting.')
         } else {

@@ -1,10 +1,24 @@
 from django.urls import path
 
-from . import views, views_admins, views_alert, views_creative, views_electoral, views_software
+from . import (
+    views,
+    views_admins,
+    views_alert,
+    views_creative,
+    views_dashboards,
+    views_electoral,
+    views_records,
+    views_software,
+    views_students,
+)
 
 urlpatterns = [
     path("overview/", views.control_overview, name="control-overview"),
     # Software Admin: Admin Account Management
+    path("dashboard/software/", views_dashboards.super_dashboard, name="control-dashboard-super"),
+    path("dashboard/creative/", views_dashboards.creative_dashboard, name="control-dashboard-creative"),
+    path("dashboard/alert/", views_dashboards.alert_dashboard, name="control-dashboard-alert"),
+    path("dashboard/electoral/", views_dashboards.electoral_dashboard, name="control-dashboard-electoral"),
     path("admins/", views_admins.manage_admins, name="control-admins"),
     path("admins/<int:pk>/", views_admins.manage_admin_detail, name="control-admin-detail"),
     # Creative Admin
@@ -19,6 +33,7 @@ urlpatterns = [
     path("creative/showcase/creatives/<int:pk>/", views_creative.creative_showcase_profile, name="control-creative-profile"),
     # Alert Admin
     path("alert/safety-reports/", views_alert.alert_safety_reports, name="control-alert-safety"),
+    path("alert/safety-reports/<int:pk>/open/", views_alert.alert_open_safety_report, name="control-alert-safety-open"),
     path("alert/safety-reports/<int:pk>/", views_alert.alert_safety_report_detail, name="control-alert-safety-detail"),
     path("alert/feedback/", views_alert.alert_feedback_list, name="control-alert-feedback"),
     path("alert/feedback/<int:pk>/", views_alert.alert_feedback_detail, name="control-alert-feedback-detail"),
@@ -47,5 +62,11 @@ urlpatterns = [
     path("software/offices/<int:pk>/end-tenure/", views_software.software_end_tenure, name="control-software-end-tenure"),
     path("software/privacy/", views_software.software_privacy_requests, name="control-software-privacy"),
     path("software/privacy/<int:pk>/", views_software.software_privacy_request_detail, name="control-software-privacy-detail"),
+    path("students/numbers/", views_students.student_numbers, name="control-student-numbers"),
+    path("students/", views_students.student_list, name="control-students"),
+    path("students/<int:pk>/", views_students.student_detail, name="control-student-detail"),
+    path("records/", views_records.record_types, name="control-record-types"),
+    path("records/<slug:key>/", views_records.record_list, name="control-records"),
+    path("records/<slug:key>/<int:pk>/", views_records.record_detail, name="control-record-detail"),
     path("software/audit/", views_software.software_audit_logs, name="control-software-audit"),
 ]

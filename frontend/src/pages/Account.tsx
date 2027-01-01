@@ -30,6 +30,7 @@ import type { ChangeEvent, FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Avatar from '../components/ui/Avatar'
 import { SkeletonCards, SkeletonText } from '../components/ui/States'
+import { adminUrl } from '../lib/adminSite'
 import { ApiError, apiPatchForm, apiPost, useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { ICON } from '../lib/icons'
@@ -38,7 +39,6 @@ import type { DepartmentSummary, ProfileSummaryResponse } from '../lib/types'
 import { useAuth } from '../lib/useAuth'
 
 const DEFAULT_COVER_IMAGE = '/images/campus.webp'
-const ADMIN_URL = (import.meta.env.VITE_ADMIN_URL as string | undefined) ?? '/admin/'
 type ProfileTab = 'overview' | 'posts' | 'edit' | 'activity' | 'security'
 
 const inputClass =
@@ -56,6 +56,7 @@ export default function Account() {
 
   // Edit Profile form state (null = inherit live values from `me`)
   const [draftName, setDraftName] = useState<string | null>(null)
+  const [draftHandle, setDraftHandle] = useState<string | null>(null)
   const [draftBio, setDraftBio] = useState<string | null>(null)
   const [draftPhone, setDraftPhone] = useState<string | null>(null)
   const [draftWhatsapp, setDraftWhatsapp] = useState<string | null>(null)
@@ -72,6 +73,7 @@ export default function Account() {
   const quickCoverInputRef = useRef<HTMLInputElement>(null)
 
   const fullName = draftName ?? (me?.authenticated ? me.name : '')
+  const handle = draftHandle ?? (me?.authenticated ? me.handle ?? '' : '')
   const bio = draftBio ?? (me?.authenticated ? me.bio ?? '' : '')
   const phone = draftPhone ?? (me?.authenticated ? me.phone ?? '' : '')
   const whatsapp = draftWhatsapp ?? (me?.authenticated ? me.whatsapp ?? '' : '')
@@ -178,6 +180,7 @@ export default function Account() {
     try {
       const form = new FormData()
       form.append('full_name', fullName.trim())
+      form.append('handle', handle.trim())
       form.append('bio', bio.trim())
       form.append('phone', phone.trim())
       form.append('whatsapp', whatsapp.trim())
@@ -202,6 +205,7 @@ export default function Account() {
       setCoverPreview(null)
       setRemoveCover(false)
       setDraftName(null)
+      setDraftHandle(null)
       setDraftBio(null)
       setDraftPhone(null)
       setDraftWhatsapp(null)
@@ -280,16 +284,16 @@ export default function Account() {
             <div className="relative z-10 flex h-full flex-col justify-between p-4">
               <div className="flex flex-wrap justify-end gap-2">
                 {me.must_change_password && (
-                  <Link to="/control/setup" className="btn-white px-4 py-2 text-xs sm:text-sm">
+                  <a href={adminUrl} className="btn-white px-4 py-2 text-xs sm:text-sm">
                     <KeyRound size={15} aria-hidden />
-                    Complete Admin Setup
-                  </Link>
+                    Finish admin setup
+                  </a>
                 )}
                 {me.can_open_control && !me.must_change_password && (
-                  <Link to="/control" className="btn-white px-4 py-2 text-xs sm:text-sm">
+                  <a href={adminUrl} className="btn-white px-4 py-2 text-xs sm:text-sm">
                     <Settings2 size={15} aria-hidden />
-                    Open Control Center
-                  </Link>
+                    Open admin panel
+                  </a>
                 )}
               </div>
 
@@ -376,12 +380,6 @@ export default function Account() {
                   <UserPen size={15} aria-hidden />
                   Edit Profile
                 </button>
-                {me.is_superuser && (
-                  <a href={ADMIN_URL} className="btn-outline px-4 py-2 text-xs sm:text-sm">
-                    Django Admin
-                    <ExternalLink size={14} aria-hidden />
-                  </a>
-                )}
                 <button
                   type="button"
                   onClick={signOut}
@@ -619,18 +617,17 @@ export default function Account() {
                 {me.can_open_control && (
                   <section className="card flex flex-col gap-4 border-l-4 border-l-brand-strong p-6 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="eyebrow">Admin Workspace</p>
-                      <h3 className="mt-1 text-lg font-bold text-heading">
-                        Branches: {me.admin_branches?.map((b) => b.toUpperCase()).join(', ')}
+                      <h3 className="text-lg font-bold text-heading">
+                        You are an admin
                       </h3>
                       <p className="mt-0.5 text-sm text-fg-muted">
-                        Open the BASSA Control Center to manage your assigned branch tools directly in the site UI.
+                        Your admin tools are on their own page, separate from the main site.
                       </p>
                     </div>
-                    <Link to="/control" className="btn-maroon shrink-0">
+                    <a href={adminUrl} className="btn-maroon shrink-0">
                       <Settings2 size={16} aria-hidden />
-                      Control Center
-                    </Link>
+                      Open admin panel
+                    </a>
                   </section>
                 )}
               </div>
@@ -839,6 +836,25 @@ export default function Account() {
                       onChange={(e) => setDraftName(e.target.value)}
                       className={inputClass}
                     />
+                  </div>
+                  <div>
+                    <label htmlFor="prof-handle" className="mb-1.5 block text-sm font-semibold">
+                      Your @name
+                    </label>
+                    <input
+                      id="prof-handle"
+                      required
+                      maxLength={31}
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      value={handle}
+                      onChange={(e) => setDraftHandle(e.target.value)}
+                      aria-describedby="prof-handle-hint"
+                      className={inputClass}
+                    />
+                    <p id="prof-handle-hint" className="mt-1 text-sm text-fg-muted">
+                      People type @{handle.replace(/^@/, '') || 'name'} to mention you. Letters, numbers and underscores.
+                    </p>
                   </div>
                   <div>
                     <label htmlFor="prof-phone" className="mb-1.5 block text-sm font-semibold">

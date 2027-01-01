@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Comments from '../components/publications/Comments'
 import PostActions from '../components/publications/PostActions'
 import PostMenu from '../components/publications/PostMenu'
+import RichText from '../components/publications/RichText'
 import Avatar from '../components/ui/Avatar'
 import ImageLightbox from '../components/ui/ImageLightbox'
 import PublicationCard from '../components/ui/PublicationCard'
@@ -108,7 +109,9 @@ export default function PublicationDetail() {
                 {data.title}
               </h1>
               {data.summary && (
-                <div className="mt-4 whitespace-pre-line text-lg leading-relaxed text-fg [overflow-wrap:anywhere]">{data.summary}</div>
+                <div className="mt-4 whitespace-pre-line text-lg leading-relaxed text-fg [overflow-wrap:anywhere]">
+                  <RichText text={data.summary} mentions={data.mentions} />
+                </div>
               )}
               {data.external_link && (
                 <a href={data.external_link} target="_blank" rel="noreferrer" className="btn-maroon mt-8">

@@ -1,56 +1,80 @@
 """
-Roles (blueprint section 2.3). A role is a Django group with the same name,
-except Super admin, which is Django's superuser flag.
+Roles. There are four admins, each a Django group with the same name:
 
-Use require_role() on every API view that changes data. Hiding a button in
-the frontend is not security.
+* Super admin: oversees everything and creates the other three.
+* Creative Admin, Alert Admin, Electoral Admin: one area each.
+
+None of them can open Django admin. That is for the technical team only: a
+Django superuser, who can also do everything a Super admin can and is the only
+one who can create or change a Super admin.
+
+Use the permission classes on every API view. Hiding a button in the frontend
+is not security.
 """
+from django.contrib.auth import get_user_model
+from django.db.models import Q
 from rest_framework.permissions import BasePermission
 
 SUPER_ADMIN = "Super admin"
 CREATIVE_ADMIN = "Creative Admin"
 ALERT_ADMIN = "Alert Admin"
 ELECTORAL_ADMIN = "Electoral Admin"
-MODERATOR = "Moderator"
-EDITOR = "Editor"
 STUDENT = "Student"
 ALUMNI = "Alumni"
 
-ADMIN_BRANCH_GROUPS = (
-    CREATIVE_ADMIN,
-    ALERT_ADMIN,
-    ELECTORAL_ADMIN,
-    MODERATOR,
-    EDITOR,
-)
+# Retired roles. No account holds them (accounts migration 0007), but the
+# technical team's Django admin screens still understand them.
+MODERATOR = "Moderator"
+EDITOR = "Editor"
+
+ADMIN_GROUPS = (SUPER_ADMIN, CREATIVE_ADMIN, ALERT_ADMIN, ELECTORAL_ADMIN)
+
+_BRANCHES = ((CREATIVE_ADMIN, "creative"), (ALERT_ADMIN, "alert"), (ELECTORAL_ADMIN, "electoral"))
+
+
+def _group_names(user) -> set[str]:
+    return set(user.groups.values_list("name", flat=True))
 
 
 def roles_for(user) -> list[str]:
     if not user.is_authenticated:
         return []
-    roles = sorted(user.groups.values_list("name", flat=True))
+    names = _group_names(user)
     if user.is_superuser:
-        roles.insert(0, SUPER_ADMIN)
-    return roles
+        names.add(SUPER_ADMIN)
+    return sorted(names, key=lambda name: (name != SUPER_ADMIN, name))
+
+
+def is_super_admin(user) -> bool:
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    return user.is_superuser or user.groups.filter(name=SUPER_ADMIN).exists()
 
 
 def admin_branches_for(user) -> list[str]:
-    """Return which custom Control Center branches this user can access."""
+    """The Control Center areas this user can open."""
     if not user or not user.is_authenticated or not user.is_active:
         return []
-    if user.is_superuser:
+    names = _group_names(user)
+    if user.is_superuser or SUPER_ADMIN in names:
         return ["software", "creative", "alert", "electoral"]
-    if not user.is_staff:
-        return []
-    names = set(user.groups.values_list("name", flat=True))
-    branches: list[str] = []
-    if CREATIVE_ADMIN in names or EDITOR in names or MODERATOR in names:
-        branches.append("creative")
-    if ALERT_ADMIN in names or MODERATOR in names:
-        branches.append("alert")
-    if ELECTORAL_ADMIN in names:
-        branches.append("electoral")
-    return branches
+    return [branch for group, branch in _BRANCHES if group in names]
+
+
+def admin_accounts():
+    """Everyone with an admin role, suspended ones included."""
+    return get_user_model().objects.filter(
+        pk__in=get_user_model().objects.filter(Q(is_superuser=True) | Q(groups__name__in=ADMIN_GROUPS)).values("pk")
+    )
+
+
+def active_admins(*groups: str):
+    """Active holders of these roles, plus every Super admin. For notices by email."""
+    return get_user_model().objects.filter(
+        pk__in=get_user_model()
+        .objects.filter(Q(is_superuser=True) | Q(groups__name__in=(SUPER_ADMIN, *groups)), is_active=True)
+        .values("pk")
+    )
 
 
 def require_role(*allowed: str) -> type[BasePermission]:
@@ -63,9 +87,7 @@ def require_role(*allowed: str) -> type[BasePermission]:
             user = request.user
             if not user or not user.is_authenticated:
                 return False
-            if user.is_superuser:
-                return True
-            return user.groups.filter(name__in=allowed).exists()
+            return is_super_admin(user) or user.groups.filter(name__in=allowed).exists()
 
     HasRole.__name__ = f"HasRole_{'_'.join(a.replace(' ', '') for a in allowed)}"
     return HasRole

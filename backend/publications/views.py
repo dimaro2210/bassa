@@ -22,6 +22,7 @@ from . import services
 from .models import PublicPublication
 from .serializers import PublicationManageSerializer, PublicationUploadSerializer, PublicPublicationSerializer
 from .social import social_context
+from .tagging import posts_by
 
 
 DEFAULT_LIMIT = 15
@@ -34,7 +35,8 @@ def list_publications(request):
     The feed, newest first with pinned posts on top.
 
     ?type= a publisher type or OFFICIAL, ?q= search, ?limit= how many so far,
-    ?view=saved or mine (signed in), ?view=hidden (content managers).
+    ?view=saved or mine (signed in), ?view=hidden (content managers),
+    ?tag= a hashtag, ?by= an @name.
     """
     params = request.query_params
     user = request.user
@@ -50,10 +52,16 @@ def list_publications(request):
         items = items.filter(uploaded_by=user)
     elif view == "hidden":
         items = (
-            PublicPublication.objects.filter(is_published=False).select_related("uploaded_by__profile")
+            PublicPublication.objects.filter(is_published=False)
+            .select_related("uploaded_by__profile")
+            .prefetch_related(services.post_mentions())
             if services.is_content_manager(user)
             else items.none()
         )
+    if params.get("tag"):
+        items = items.filter(tags__name=params["tag"].lower())
+    if params.get("by"):
+        items = posts_by(items, params["by"])
     try:
         limit = min(MAX_LIMIT, max(1, int(params.get("limit", DEFAULT_LIMIT))))
     except ValueError:

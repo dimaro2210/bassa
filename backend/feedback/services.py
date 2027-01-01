@@ -8,13 +8,14 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.files.base import ContentFile
-from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
+from django.utils.timesince import timesince
 from django.utils.text import slugify
 
-from accounts.roles import MODERATOR
+from accounts.roles import ALERT_ADMIN, active_admins
 from audit.models import record
+from mailer.service import send
 from blog.models import BlogCategory, BlogPost
 from content.workflow import ContentStatus
 
@@ -169,8 +170,7 @@ def notify_overdue(now=None) -> int:
     have not been reported yet, email moderators and super admins once, and
     return how many were found.
     """
-    from django.contrib.auth import get_user_model
-
+    
     now = now or timezone.now()
     overdue = list(
         FeedbackSubmission.objects.filter(
@@ -180,19 +180,16 @@ def notify_overdue(now=None) -> int:
     if not overdue:
         return 0
 
-    User = get_user_model()
     recipients = sorted({
-        u.email for u in User.objects.filter(is_active=True).exclude(email="")
-        if u.is_superuser or u.groups.filter(name=MODERATOR).exists()
+        u.email for u in active_admins(ALERT_ADMIN).exclude(email="")
     })
-    lines = [f"- {s.tracking_id} ({s.get_category_display()}), due {s.response_due_by:%d %b %Y %H:%M}" for s in overdue]
-    if recipients:
-        send_mail(
-            subject=f"Bassa: {len(overdue)} Student Voice submission(s) overdue",
-            message="These submissions are past their response target:\n\n" + "\n".join(lines)
-            + "\n\nOpen the feedback queue in the admin to respond.",
-            from_email=None,
-            recipient_list=recipients,
-        )
+    send(
+        "overdue",
+        *recipients,
+        items=[
+            {"late": timesince(s.response_due_by, now, depth=1), "code": s.tracking_id, "kind": s.get_category_display()}
+            for s in overdue
+        ],
+    )
     FeedbackSubmission.objects.filter(pk__in=[s.pk for s in overdue]).update(overdue_notified_at=now)
     return len(overdue)

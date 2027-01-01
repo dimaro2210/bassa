@@ -1,6 +1,4 @@
 import {
-  Activity,
-  Award,
   BadgeCheck,
   Building2,
   Calendar,
@@ -504,33 +502,29 @@ export default function Account() {
 
           {/* Right Column: Tabbed Workspace */}
           <div className="space-y-6">
-            <div role="tablist" aria-label="Profile sections" className="flex flex-wrap gap-2 rounded-2xl border border-line bg-card p-2 shadow-card">
+            <div role="tablist" aria-label="Profile sections" className="flex border-b border-line">
               {(
                 [
-                  { id: 'overview', label: 'Overview', icon: Award },
-                  { id: 'posts', label: 'My Posts & Voice', icon: Megaphone },
-                  { id: 'edit', label: 'Edit Profile', icon: UserPen },
-                  { id: 'activity', label: 'My Activity', icon: Activity },
-                  { id: 'security', label: 'Security', icon: KeyRound },
+                  ['overview', 'Overview'],
+                  ['posts', 'Posts'],
+                  ['activity', 'Activity'],
+                  ['edit', 'Edit'],
+                  ['security', 'Security'],
                 ] as const
-              ).map((item) => {
-                const active = tab === item.id
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setTab(item.id)}
-                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-colors sm:text-sm ${
-                      active ? 'bg-brand-strong text-white' : 'text-fg-muted hover:bg-canvas hover:text-fg'
-                    }`}
-                  >
-                    <item.icon size={15} aria-hidden />
-                    {item.label}
-                  </button>
-                )
-              })}
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={`-mb-px min-h-12 flex-auto border-b-2 px-1 text-[13px] font-semibold transition-colors sm:text-base ${
+                    tab === id ? 'border-link text-heading' : 'border-transparent text-fg-muted hover:text-fg'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             {tab === 'overview' && (

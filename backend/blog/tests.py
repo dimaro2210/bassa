@@ -4,8 +4,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management import call_command
 from django.test import TestCase
-from rest_framework.test import APIClient
 
+from accounts.testing import member_client
 from audit.models import AuditLog
 from content.workflow import ContentStatus, WorkflowError
 
@@ -51,7 +51,7 @@ class BlogApiTests(TestCase):
         BlogPost.objects.create(title="Hidden Draft", excerpt="x", body=LONG, category=BlogCategory.objects.get(name="News"))
 
     def setUp(self):
-        self.client = APIClient()
+        self.client = member_client()
 
     def test_list_shows_published_newest_first(self):
         data = self.client.get("/api/blog/").json()

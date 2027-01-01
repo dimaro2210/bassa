@@ -9,10 +9,12 @@ access logs. Every attempt counts toward the limit, including wrong IDs.
 """
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, parser_classes, throttle_classes
+from rest_framework.decorators import api_view, parser_classes, permission_classes, throttle_classes
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
+
+from accounts.access import Public
 
 from . import services
 from .serializers import StatusRequestSerializer, StatusSerializer, SubmitSerializer
@@ -42,6 +44,7 @@ class StatusThrottle(_PerIpThrottle):
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @parser_classes([MultiPartParser, FormParser, JSONParser])
 @throttle_classes([SubmitThrottle])
 def submit(request):
@@ -77,6 +80,7 @@ def submit(request):
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @throttle_classes([StatusThrottle])
 def check_status(request):
     serializer = StatusRequestSerializer(data=request.data)

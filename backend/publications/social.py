@@ -15,6 +15,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
+from accounts.access import Public
 from accounts.models import UserProfile
 from audit.models import record
 
@@ -170,6 +171,7 @@ class NewCommentSerializer(serializers.Serializer):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def list_comments(request, slug: str):
     """Newest first. ?before=<id> gives the next older page."""
     comments = _published(slug).comments.select_related("author__profile").prefetch_related("mentions__user__profile")

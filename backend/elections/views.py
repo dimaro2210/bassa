@@ -20,6 +20,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
+from accounts.access import Public
 from accounts.models import StudentProfile, StudentRecord
 from accounts.roster import NO_MATCH, find_record
 from config.uploads import validate_uploaded_file
@@ -403,6 +404,7 @@ def verify_paystack(request):
 
 @csrf_exempt
 @api_view(["POST"])
+@permission_classes([Public])
 def paystack_webhook(request):
     """HMAC-SHA512 verified Paystack webhook confirming nomination form payments."""
     secret_key = getattr(settings, "PAYSTACK_SECRET_KEY", "")

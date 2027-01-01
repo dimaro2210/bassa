@@ -4,6 +4,8 @@ const PHRASES: Record<string, string> = {
   ADMIN_ACCOUNT_CREATED: 'created an admin account',
   ADMIN_ACCOUNT_UPDATED: 'changed an admin account',
   ADMIN_ACCOUNT_REVOKED: 'removed an admin',
+  ADMIN_SIGNED_IN: 'signed in',
+  LOGIN_LOCKED: 'locked an account after too many wrong passwords',
   ANONYMOUS_REPORT_OPENED: 'opened an anonymous safety report',
   STUDENT_SUSPENDED: 'suspended a student',
   STUDENT_REINSTATED: 'let a student back in',

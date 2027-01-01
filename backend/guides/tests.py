@@ -9,8 +9,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
-from rest_framework.test import APIClient
 
+from accounts.testing import member_client
 from audit.models import AuditLog
 
 from . import services
@@ -97,7 +97,7 @@ class GuidesApiTests(TestCase):
 
     def setUp(self):
         cache.clear()
-        self.client = APIClient()
+        self.client = member_client()
 
     def test_list_shows_only_published_with_stale_flag(self):
         guides = self.client.get("/api/guides/").json()["guides"]

@@ -8,9 +8,11 @@ Public guides API.
 from django.http import Http404
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, throttle_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
+
+from accounts.access import Public
 
 from . import services
 from .models import GuideCategory
@@ -27,6 +29,7 @@ class VoteThrottle(SimpleRateThrottle):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def guide_list(request):
     category = request.query_params.get("category", "")
     if category and category not in GuideCategory.values:
@@ -41,6 +44,7 @@ def guide_list(request):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def guide_detail(request, slug: str):
     guide = services.get_published_guide(slug)
     if guide is None:
@@ -52,6 +56,7 @@ def guide_detail(request, slug: str):
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @throttle_classes([VoteThrottle])
 def vote(request, slug: str):
     SessionAuthentication().enforce_csrf(request)

@@ -6,8 +6,8 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase
-from rest_framework.test import APIClient
 
+from accounts.testing import member_client
 from audit.models import AuditLog
 
 from . import services
@@ -85,7 +85,7 @@ class LeadershipApiTests(TestCase):
         call_command("seed_leaders", stdout=StringIO())
 
     def setUp(self):
-        self.client = APIClient()
+        self.client = member_client()
 
     def test_current_lists_every_office_with_holder_or_vacant(self):
         data = self.client.get("/api/leadership/current/").json()

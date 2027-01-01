@@ -1,9 +1,11 @@
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, throttle_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
+
+from accounts.access import Public
 
 from . import services
 from .serializers import (
@@ -45,6 +47,7 @@ class AlertStatusThrottle(_PerIpThrottle):
 
 @ensure_csrf_cookie
 @api_view(["GET"])
+@permission_classes([Public])
 def scam_awareness(request):
     """Official fee schedule, channels, and red flags for the Safety Alert page."""
     schedule = services.current_fee_schedule()
@@ -58,6 +61,7 @@ def scam_awareness(request):
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @throttle_classes([AlertSubmitThrottle])
 def submit_safety_report(request):
     """Submit a confidential safety, bullying, extortion, or harassment complaint."""
@@ -91,6 +95,7 @@ def submit_safety_report(request):
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @throttle_classes([AlertStatusThrottle])
 def check_safety_report_status(request):
     """Look up a safety report status by tracking ID using POST so IDs stay out of URLs."""

@@ -637,10 +637,8 @@ export interface ElectionSummary {
 export interface BallotCandidate {
   id: number
   full_name: string
-  matric_number: string
   department_name: string | null
   student_class: string
-  cgpa: string
   office_status: 'NONE' | 'PAST' | 'CURRENT'
   prior_office_details: string
   reasons_to_apply: string

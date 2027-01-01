@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
+from accounts.testing import member_client
 from .models import Announcement, ConstitutionVersion, Department, StaffMember
 
 
@@ -16,7 +17,7 @@ class SeededApiTests(TestCase):
         call_command("seed", stdout=StringIO())
 
     def setUp(self):
-        self.client = APIClient()
+        self.client = member_client()
 
     def test_department_list_includes_hod(self):
         response = self.client.get("/api/departments/")
@@ -63,12 +64,12 @@ class PhotoConsentTests(TestCase):
         member = StaffMember.objects.create(
             full_name="No Consent", position="Lecturer", department=department, photo=image
         )
-        data = APIClient().get(f"/api/staff/{member.pk}/").json()
+        data = member_client().get(f"/api/staff/{member.pk}/").json()
         self.assertIsNone(data["photo_url"])
 
         member.photo_consent = True
         member.save()
-        data = APIClient().get(f"/api/staff/{member.pk}/").json()
+        data = member_client().get(f"/api/staff/{member.pk}/").json()
         self.assertTrue(data["photo_url"].endswith(".gif"))
 
     @classmethod
@@ -243,7 +244,7 @@ class NoInventedContentTests(TestCase):
     def test_fresh_site_loads_only_real_content(self):
         call_command("bootstrap_production", stdout=StringIO())
         self.assertIn("No sample content found", self.clean())
-        client = APIClient()
+        client = member_client()
         self.assertEqual(client.get("/api/publications/notifications/").json()["items"], [])
         self.assertEqual(client.get("/api/announcements/").json(), [])
         self.assertEqual(client.get("/api/staff/").json(), [])

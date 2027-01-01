@@ -873,18 +873,15 @@ export default function Voting() {
                                                   name={cand.full_name}
                                                   photoUrl={cand.photo_url}
                                                   zoomable
-                                                  subtitle={[cand.department_name || 'Faculty Candidate', cand.student_class, `CGPA ${cand.cgpa}`].join(' · ')}
+                                                  subtitle={[cand.department_name || 'Faculty Candidate', cand.student_class].join(' · ')}
                                                 />
                                                 <div>
                                                   <h4 className="font-bold text-fg">{cand.full_name}</h4>
                                                   <p className="text-xs text-fg-muted">
-                                                    {cand.department_name || 'Faculty Candidate'} · {cand.student_class} · CGPA {cand.cgpa}
+                                                    {cand.department_name || 'Faculty Candidate'} · {cand.student_class}
                                                   </p>
                                                 </div>
                                               </div>
-                                              <span className="ui-notice-chip shrink-0">
-                                                {cand.matric_number}
-                                              </span>
                                             </div>
 
                                             {cand.office_status !== 'NONE' && cand.prior_office_details && (

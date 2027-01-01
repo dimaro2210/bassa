@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
+from accounts.access import Public
 from accounts.handles import ASSOCIATION
 from accounts.models import UserProfile
 
@@ -88,6 +89,7 @@ def suggest_people(request):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 @throttle_classes([SuggestionThrottle])
 def suggest_tags(request):
     """Tags already in use, most used first."""

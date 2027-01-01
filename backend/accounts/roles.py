@@ -61,6 +61,12 @@ def admin_branches_for(user) -> list[str]:
     return [branch for group, branch in _BRANCHES if group in names]
 
 
+def admin_ready(user) -> bool:
+    """False while an admin still has the temporary password somebody else chose."""
+    meta = getattr(user, "admin_meta", None)
+    return meta is None or not meta.must_change_password
+
+
 def admin_accounts():
     """Everyone with an admin role, suspended ones included."""
     return get_user_model().objects.filter(

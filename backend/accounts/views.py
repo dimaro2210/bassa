@@ -43,6 +43,7 @@ from mailer.service import notify, send
 from showcase.models import CreativeProfile, StudentProject
 
 from .models import AccountOTP, AdminAccountMeta, StudentProfile, StudentRecord, UserProfile
+from .access import Public
 from .activity import mark_seen
 from .handles import ensure_handle, handle_problem
 from .roles import STUDENT, admin_branches_for, roles_for
@@ -86,8 +87,11 @@ def _hash_otp(raw_code: str) -> str:
     return hashlib.sha256(f"{settings.SECRET_KEY}:{raw_code.strip()}".encode("utf-8")).hexdigest()
 
 
-def _issue_otp_email(user, purpose: str) -> bool:
-    """Create a 6-digit OTP and deliver it via email; invalidate prior unused codes."""
+def _issue_otp_email(user, purpose: str, wait: bool = True) -> bool:
+    """
+    Email a new 6-digit code and cancel the unused ones before it. With wait=False
+    the reply does not wait for the email, so its speed cannot reveal an account.
+    """
     if not user.email or _otp_limit_reached(user, purpose):
         return False
     code = f"{secrets.randbelow(900000) + 100000}"
@@ -100,6 +104,9 @@ def _issue_otp_email(user, purpose: str) -> bool:
         expires_at=now + timedelta(minutes=OTP_TTL_MINUTES),
     )
     kind = "verify_email" if purpose == "VERIFY_EMAIL" else "reset_password"
+    if not wait:
+        notify(kind, user.email, name=user.first_name or "there", code=code, minutes=OTP_TTL_MINUTES)
+        return True
     try:
         send(kind, user.email, name=user.first_name or "there", code=code, minutes=OTP_TTL_MINUTES)
         return True
@@ -218,12 +225,14 @@ def me_payload(user, request=None) -> dict:
 
 @ensure_csrf_cookie
 @api_view(["GET"])
+@permission_classes([Public])
 def me(request):
     mark_seen(request.user)
     return Response(me_payload(request.user, request))
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @throttle_classes([LoginRateThrottle])
 def login_view(request):
     # DRF skips CSRF for anonymous users, but a login form must be protected
@@ -262,6 +271,7 @@ def login_view(request):
     attempt = _count_login_attempt(attempts_key)
     if attempt > LOGIN_MAX_FAILURES:
         if attempt == LOGIN_MAX_FAILURES + 1 and account is not None:
+            record(None, "LOGIN_LOCKED", account)
             too_many_failed_logins(account)
         return Response({"detail": LOGIN_LOCKED}, status=status.HTTP_429_TOO_MANY_REQUESTS)
 
@@ -276,12 +286,15 @@ def login_view(request):
 
     cache.delete(attempts_key)
     login(request, user)
+    if admin_branches_for(user):
+        record(user, "ADMIN_SIGNED_IN", user)
     response = Response(me_payload(user, request))
     remember_admin_device(request, response, user)
     return response
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @throttle_classes([LoginRateThrottle])
 def register_student_view(request):
     SessionAuthentication().enforce_csrf(request)
@@ -425,6 +438,7 @@ def resend_verification_view(request):
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @throttle_classes([LoginRateThrottle])
 def forgot_password_view(request):
     SessionAuthentication().enforce_csrf(request)
@@ -434,7 +448,7 @@ def forgot_password_view(request):
 
     account = _resolve_active_account(identifier)
     if account is not None and account.email:
-        _issue_otp_email(account, "PASSWORD_RESET")
+        _issue_otp_email(account, "PASSWORD_RESET", wait=False)
 
     return Response(
         {
@@ -447,6 +461,7 @@ def forgot_password_view(request):
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @throttle_classes([LoginRateThrottle])
 def reset_password_view(request):
     SessionAuthentication().enforce_csrf(request)

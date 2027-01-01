@@ -16,6 +16,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
+from accounts.access import Public
 from audit.models import record
 
 from . import services
@@ -30,6 +31,7 @@ MAX_LIMIT = 300
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def list_publications(request):
     """
     The feed, newest first with pinned posts on top.
@@ -79,6 +81,7 @@ def list_publications(request):
 
 
 @api_view(["GET", "PATCH", "DELETE"])
+@permission_classes([Public])
 def publication_detail(request, slug: str):
     """
     GET: one post and up to three others for its page.
@@ -125,6 +128,7 @@ def _manage_publication(request, slug: str) -> Response:
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def publication_notifications(request):
     """Return latest publications or those newer than since_id for the header notification bell."""
     try:

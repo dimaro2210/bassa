@@ -1,7 +1,9 @@
 """Public, read-only leadership API. Changes happen only in the admin (D8)."""
 from django.http import Http404
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
+
+from accounts.access import Public
 
 from . import services
 from .serializers import (
@@ -18,6 +20,7 @@ def ctx(request):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def current_leaders(request):
     """S9 "Current": every active office with its current holder (or null if vacant)."""
     offices = services.offices_with_current_holder()

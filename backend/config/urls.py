@@ -9,7 +9,7 @@ from django.shortcuts import redirect
 from django.urls import include, path, re_path
 from django.views.static import serve
 
-from accounts.roles import admin_branches_for, is_super_admin
+from accounts.roles import admin_branches_for, admin_ready, is_super_admin
 from elections.models import CandidateApplication
 from feedback.models import FeedbackSubmission
 
@@ -40,6 +40,8 @@ PRIVATE_FEEDBACK_PREFIX = "feedback/"
 
 def _can_access_private_media(user, clean_path: str) -> bool:
     if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if not admin_ready(user):
         return False
     if is_super_admin(user):
         return True

@@ -1,9 +1,11 @@
 """POST /api/privacy/requests/ : ask BASSA to remove or correct personal data (S21)."""
 from rest_framework import serializers, status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, throttle_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
+
+from accounts.access import Public
 
 from . import services
 from .models import Relationship
@@ -30,6 +32,7 @@ class RemovalRequestSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+@permission_classes([Public])
 @throttle_classes([RequestThrottle])
 def create_request(request):
     SessionAuthentication().enforce_csrf(request)

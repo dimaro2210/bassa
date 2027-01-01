@@ -29,10 +29,8 @@ class BallotCandidateSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "full_name",
-            "matric_number",
             "department_name",
             "student_class",
-            "cgpa",
             "office_status",
             "prior_office_details",
             "reasons_to_apply",

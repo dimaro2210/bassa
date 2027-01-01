@@ -9,7 +9,7 @@ from django.db.models import Prefetch, Q, QuerySet
 from django.utils import timezone
 from PIL import Image, ImageOps
 
-from accounts.roles import admin_branches_for
+from accounts.roles import admin_branches_for, admin_ready
 from audit.models import record
 
 from .models import OFFICIAL_TYPES, MediaKind, Mention, PublicPublication
@@ -37,7 +37,7 @@ def wait_for_publication_event(timeout: float = 2.0) -> None:
 
 def is_content_manager(user) -> bool:
     """Creative Admins and Super admins."""
-    return "creative" in admin_branches_for(user)
+    return "creative" in admin_branches_for(user) and admin_ready(user)
 
 
 def display_name(user) -> str:

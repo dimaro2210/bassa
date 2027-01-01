@@ -2,10 +2,12 @@
 Public, read-only API for the faculty hub. Writes happen only in /django-admin/.
 """
 from django.http import Http404
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from leadership.models import Tenure
+
+from accounts.access import Public
 
 from . import services
 from .models import SiteContact
@@ -28,6 +30,7 @@ def ctx(request):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def faculty_profile(request):
     profile = services.get_profile()
     if profile is None:
@@ -41,6 +44,7 @@ def faculty_profile(request):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def department_list(request):
     data = DepartmentListSerializer(services.list_departments(), many=True, context=ctx(request))
     return Response(data.data)
@@ -55,6 +59,7 @@ def department_detail(request, slug: str):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def site_contact(request):
     """Official links, plus whoever holds the welfare office now."""
     contact = SiteContact.get_solo()
@@ -88,6 +93,7 @@ def staff_detail(request, pk: int):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def announcement_list(request):
     try:
         limit = max(1, min(int(request.query_params.get("limit", 3)), 20))
@@ -106,6 +112,7 @@ def constitution(request):
 
 
 @api_view(["GET"])
+@permission_classes([Public])
 def stats(request):
     return Response(services.hub_stats())
 

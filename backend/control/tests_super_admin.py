@@ -160,7 +160,7 @@ class StudentNumbersTests(Base):
         for n in range(30):
             self.student(n)
         client = self.as_user(self.boss)
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             page = client.get("/api/control/students/?page=1").json()
         self.assertEqual((len(page["results"]), page["total"], page["pages"]), (25, 30, 2))
 

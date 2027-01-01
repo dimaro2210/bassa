@@ -26,3 +26,4 @@ backend/test-media*/
 .DS_Store
 Thumbs.db
 email-designs-preview.html
+backend/cloudinary-problem.txt

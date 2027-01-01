@@ -74,6 +74,7 @@ urlpatterns = [
     path("reports/", views_support.reports, name="control-reports"),
     path("reports/<int:pk>/", views_support.decide_report, name="control-report-decide"),
     path("reports/<int:pk>/let-back-in/", views_support.let_back_in, name="control-report-undo"),
+    path("connections/", views_support.connections, name="control-connections"),
     path("help/", views_support.help_messages, name="control-help"),
     path("help/<int:pk>/", views_support.answer_help, name="control-help-answer"),
     path("students/numbers/", views_students.student_numbers, name="control-student-numbers"),

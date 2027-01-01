@@ -18,6 +18,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from config.services import BROKEN, cloudinary_status
 from accounts.matric import fill_department_codes
 from accounts.demo import DEMO_USERNAMES, demo_accounts, real_super_admin_exists
 from elections.models import CandidateApplication, Election
@@ -422,9 +423,20 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
 
     def _connect_services(self):
-        """Bundled photos go to Cloudinary too, and the log says what is connected. Never stops the site."""
+        """
+        Bundled photos go to Cloudinary too, and the log says what is connected.
+        A key that does not work is noted for settings.py, so pictures keep
+        coming from this server's disk. Never stops the site.
+        """
+        problem_file = settings.CLOUDINARY_PROBLEM_FILE
         try:
-            call_command("move_media_to_cloud", stdout=self.stdout)
+            problem_file.unlink(missing_ok=True)
+            if settings.CLOUDINARY_URL:
+                state, text = cloudinary_status()
+                if state == BROKEN:
+                    problem_file.write_text(text, encoding="utf-8")
+                else:
+                    call_command("move_media_to_cloud", stdout=self.stdout)
             call_command("check_services", stdout=self.stdout)
         except Exception as error:  # noqa: BLE001
             self.stderr.write(f"Photo storage is not ready: {type(error).__name__}")

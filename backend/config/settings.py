@@ -177,6 +177,14 @@ def env_address(name: str) -> str:
 # LIVE_ is for checking the online one from a laptop; the laptop's site stays on its own disk.
 LIVE_CLOUDINARY_URL = env_address("LIVE_CLOUDINARY_URL")
 CLOUDINARY_URL = "" if TESTING else env_address("CLOUDINARY_URL")
+# The start-up tries the key, and writes the reason here when it does not work
+# (bootstrap_production). The site then keeps files on its own disk, because a
+# wrong key would otherwise break every picture.
+CLOUDINARY_PROBLEM_FILE = BASE_DIR / "cloudinary-problem.txt"
+CLOUDINARY_PROBLEM = ""
+if CLOUDINARY_URL and Path(sys.argv[0]).name != "manage.py" and CLOUDINARY_PROBLEM_FILE.exists():
+    CLOUDINARY_PROBLEM = CLOUDINARY_PROBLEM_FILE.read_text(encoding="utf-8").strip() or "The key was refused."
+    CLOUDINARY_URL = ""
 
 # Or durable object storage (Cloudflare R2 / AWS S3 / compatible) when configured.
 AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME", "").strip()

@@ -1,0 +1,104 @@
+"""Whether photo storage, the cache and email really work, in plain words."""
+import secrets
+from io import BytesIO
+
+from django.conf import settings
+from django.core.cache import cache
+from django.core.files.base import ContentFile
+from django.core.mail import get_connection
+from PIL import Image
+
+OK, OFF, BROKEN = "ok", "off", "broken"
+
+
+def _safe(error: Exception) -> str:
+    """The reason, without any password or key that is part of an address."""
+    text = f"{type(error).__name__}: {error}"
+    for address in (settings.CLOUDINARY_URL, settings.REDIS_URL, f"x:{settings.EMAIL_HOST_PASSWORD}"):
+        for part in address.replace("://", ":").replace("@", ":").split(":")[1:]:
+            if len(part) > 5:
+                text = text.replace(part, "***")
+    return text[:300]
+
+
+def _cloudinary_reason(error: Exception) -> str:
+    said = str(error).lower()
+    if "invalid signature" in said and "api" not in said.split("invalid signature")[0]:
+        return "The API secret is wrong. Copy the real secret, not the stars or the placeholder."
+    if "api_key" in said or "api key" in said:
+        return "The API key, the number before the colon, is wrong."
+    if "signature" in said:
+        return "The API secret is wrong. Copy the real secret, not the stars or the placeholder."
+    if "cloud_name" in said or "cloud name" in said:
+        return "The cloud name, after the @, is wrong."
+    return _safe(error)
+
+
+def cloudinary_status() -> tuple[str, str]:
+    if settings.CLOUDINARY_PROBLEM:
+        return BROKEN, f"Cloudinary refused the key, so photos are kept on this server's disk. {settings.CLOUDINARY_PROBLEM}"
+    if not settings.CLOUDINARY_URL:
+        return OFF, "Photos are kept on this server's own disk. CLOUDINARY_URL is not set."
+    from .cloudinary_storage import CloudinaryStorage
+
+    picture = BytesIO()
+    Image.new("RGB", (8, 8), "green").save(picture, "PNG")
+    try:
+        for private, name, data in ((False, "check/photo.png", picture.getvalue()), (True, "check/paper.pdf", b"%PDF-1.4 check")):
+            storage = CloudinaryStorage(private=private)
+            name = storage.get_available_name(name)
+            storage._save(name, ContentFile(data))
+            try:
+                if not storage.exists(name):
+                    raise RuntimeError("a test file was sent but could not be found again")
+                with storage.open(name) as file:
+                    if private and file.read() != data:
+                        raise RuntimeError("a private test file came back changed")
+            finally:
+                storage.delete(name)
+    except Exception as error:  # noqa: BLE001 - reported, and must never stop the site from starting
+        return BROKEN, _cloudinary_reason(error)
+    return OK, "Photos are saved on Cloudinary. Public and private files work."
+
+
+def redis_status() -> tuple[str, str]:
+    if not settings.REDIS_URL:
+        return OFF, "The server keeps its own cache. REDIS_URL is not set."
+    key, value = f"bassa:check:{secrets.token_hex(4)}", secrets.token_hex(4)
+    try:
+        store = cache._redis  # past the safety net, which would hide a failure
+        store.set(key, value, 30)
+        if store.get(key) != value:
+            raise RuntimeError("a test value was lost")
+        store.delete(key)
+    except Exception as error:  # noqa: BLE001
+        return BROKEN, f"Redis is not answering. {_safe(error)}"
+    return OK, "Redis is connected."
+
+
+def email_status() -> tuple[str, str]:
+    if settings.EMAIL_BACKEND == "config.no_email.EmailNotSetUp":
+        return BROKEN, "Email is not set up, so nobody can sign up. Set EMAIL_HOST, EMAIL_HOST_USER and EMAIL_HOST_PASSWORD."
+    if not settings.EMAIL_BACKEND.endswith("smtp.EmailBackend"):
+        return OFF, "Emails are not really sent here."
+    try:
+        connection = get_connection()
+        connection.open()  # signs in to the mail server, and sends nothing
+        connection.close()
+    except Exception as error:  # noqa: BLE001
+        kind = type(error).__name__
+        if kind == "SMTPAuthenticationError":
+            return BROKEN, "The mail server refused the address or app password."
+        if isinstance(error, (TimeoutError, OSError)) and not kind.startswith("SMTP"):
+            return BROKEN, "The mail server could not be reached. Free hosting plans often block email."
+        return BROKEN, _safe(error)
+    return OK, "Email works."
+
+
+def all_statuses() -> list[dict]:
+    return [
+        {"name": name, "state": state, "text": text}
+        for name, (state, text) in (
+            ("Photos", cloudinary_status()), ("Email", email_status()), ("Cache", redis_status()),
+        )
+    ]

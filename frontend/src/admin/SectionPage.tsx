@@ -1,6 +1,7 @@
 import { useLocation, useSearchParams } from 'react-router-dom'
 import AdminsCard from '../components/control/AdminsCard'
 import AlertPanel from '../components/control/AlertPanel'
+import ConnectionsCard from '../components/control/ConnectionsCard'
 import CreativePanel from '../components/control/CreativePanel'
 import ElectoralPanel from '../components/control/ElectoralPanel'
 import HelpCard from '../components/control/HelpCard'
@@ -42,6 +43,8 @@ export default function SectionPage({ area, section, others }: { area: Area; sec
       return <RecordsCard />
     case 'super/details':
       return <SiteDetailsCard />
+    case 'super/connections':
+      return <ConnectionsCard />
     case 'super/handover':
       return <SoftwarePanel tab="leadership" />
     case 'super/privacy':

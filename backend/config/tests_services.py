@@ -119,3 +119,40 @@ class RememberedAnswerTests(TestCase):
         self.assertNotIn("08099999999", APIClient().get("/api/leadership/current/").content.decode())
         self.assertEqual(member.get("/api/staff/").status_code, 200)
         self.assertEqual(APIClient().get("/api/staff/").status_code, 403)
+
+
+class WrongKeyTests(TestCase):
+    """A wrong key must not break the site's pictures."""
+
+    def start(self, folder, error=None):
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        note = Path(folder) / "problem.txt"
+        note.write_text("old")
+        with override_settings(CLOUDINARY_URL=URL, CLOUDINARY_PROBLEM_FILE=note, MEDIA_ROOT=folder), mock.patch(
+            "cloudinary.uploader.upload", side_effect=error
+        ), mock.patch("cloudinary.uploader.destroy"), mock.patch("urllib.request.urlopen") as web:
+            web.return_value.__enter__.return_value.read.return_value = b"%PDF-1.4 check"
+            call_command("bootstrap_production", stdout=io.StringIO(), stderr=io.StringIO())
+        return note.read_text(encoding="utf-8") if note.exists() else None
+
+    def test_start_up_notes_a_refused_key_and_forgets_it_once_fixed(self):
+        import tempfile
+
+        from cloudinary.exceptions import AuthorizationRequired
+
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIn("API secret is wrong", self.start(folder, AuthorizationRequired("Invalid Signature abc")))
+            self.assertIsNone(self.start(folder))
+
+    def test_the_super_admin_reads_what_is_connected_without_any_secret(self):
+        boss = get_user_model().objects.create_superuser("boss", "boss@x.ng", "pw-123456!")
+        client = APIClient()
+        client.force_login(boss)
+        self.assertEqual(member_client().get("/api/control/connections/").status_code, 403)
+        with override_settings(CLOUDINARY_URL=URL), mock.patch("cloudinary.uploader.upload", side_effect=OSError("bad s3cret1 at 123456")):
+            body = client.get("/api/control/connections/").content.decode()
+        self.assertIn("Photos", body)
+        self.assertNotIn("123456", body)

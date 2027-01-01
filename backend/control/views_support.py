@@ -13,6 +13,7 @@ from accounts.notices import tell
 from accounts.roles import SUPER_ADMIN, is_super_admin
 from accounts.sessions import revoke_user_sessions
 from audit.models import record
+from config.services import all_statuses
 from mailer.service import notify, send
 from support.models import AccountReport, HelpMessage
 
@@ -118,6 +119,13 @@ def let_back_in(request, pk: int):
 def is_super_admin_role(user) -> bool:
     """is_super_admin(), which says no for a suspended account."""
     return user.is_superuser or user.groups.filter(name=SUPER_ADMIN).exists()
+
+
+@api_view(["GET"])
+@permission_classes([IsSuperAdmin])
+def connections(request):
+    """Tries photo storage, email and the cache now."""
+    return Response({"results": all_statuses()})
 
 
 def _help(message) -> dict:

@@ -987,3 +987,38 @@ export interface MyShowcaseSubmissions {
 
 /** The signed-in person, once we know there is one. */
 export type SignedInMe = Extract<Me, { authenticated: true }>
+
+/** A message I sent from Help and support. */
+export interface MyHelpMessage {
+  id: number
+  topic: string
+  message: string
+  reply: string
+  replied_at: string | null
+  created_at: string
+}
+
+export interface HelpRow extends MyHelpMessage {
+  name: string
+  email: string
+  handle: string | null
+  replied_by: string
+}
+
+export interface ReportRow {
+  id: number
+  person: string
+  person_handle: string | null
+  person_active: boolean
+  reporter: string
+  reporter_handle: string | null
+  reason: string
+  details: string
+  post: { slug: string; title: string } | null
+  status: 'OPEN' | 'SUSPENDED' | 'WARNED' | 'DISMISSED'
+  status_label: string
+  note: string
+  handled_by: string
+  handled_at: string | null
+  created_at: string
+}

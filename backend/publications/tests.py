@@ -111,12 +111,14 @@ class PublicationsApiTests(TestCase):
             self.assertEqual(self.post(self.student, image=photos(2), grid=grid).status_code, 400)
         self.assertEqual(PublicPublication.objects.count(), 0)
 
-    def test_upload_accepts_video_and_rejects_fakes(self):
+    def test_posts_are_words_and_photos_only(self):
         video = SimpleUploadedFile("promo.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4")
-        good = self.post(self.student, video=video)
-        self.assertEqual((good.status_code, good.json()["media_kind"]), (201, MediaKind.VIDEO))
-        fake = SimpleUploadedFile("page.mp4", b"<html><script>", content_type="video/mp4")
-        self.assertEqual(self.post(self.student, video=fake).status_code, 400)
+        for who in (self.student, self.manager):
+            self.assertEqual(self.post(who, summary="Look", video=video).status_code, 400)
+            video.seek(0)
+            self.assertEqual(self.post(who, summary="Look", image=video).status_code, 400)
+            video.seek(0)
+        self.assertEqual(self.post(self.student, summary="Just words").json()["media_kind"], MediaKind.TEXT)
 
     def test_authors_delete_their_own_and_content_managers_manage_all(self):
         slug = self.post(self.student, summary="Mine", image=SimpleUploadedFile("a.png", PNG_1X1)).json()["slug"]

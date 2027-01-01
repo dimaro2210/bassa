@@ -22,4 +22,6 @@ RUN python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py bootstrap_production && gunicorn config.asgi:application -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:${PORT:-8000} --workers 2 --timeout 120"]
+# Two server processes only when Redis connects them. Without it, a change made in
+# one would take up to ten seconds to reach people served by the other.
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py bootstrap_production && gunicorn config.asgi:application -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:${PORT:-8000} --workers $([ -n \"$REDIS_URL\" ] && echo 2 || echo 1) --timeout 120"]

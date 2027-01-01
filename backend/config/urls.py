@@ -137,6 +137,7 @@ urlpatterns = [
     path("api/publications/", include("publications.urls")),
     path("api/realtime/stream/", realtime_stream, name="realtime-stream"),
     path("api/showcase/", include("showcase.urls")),
+    path("api/support/", include("support.urls")),
     # Serve uploaded/seeded media files cleanly across local dev and Render.
     re_path(r"^media/(?P<path>.*)$", serve_media),
 ]

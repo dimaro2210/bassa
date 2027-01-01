@@ -11,6 +11,8 @@ export interface SiteContact {
   /** Whoever holds the Director of Welfare office now. */
   welfare_name: string
   welfare_whatsapp: string
+  /** Whether the voting page is open. Undefined until loaded. */
+  voting_live?: boolean
 }
 
 const EMPTY: SiteContact = {

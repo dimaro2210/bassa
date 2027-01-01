@@ -250,7 +250,6 @@ def upload_publication(request):
         media_kind=data["media_kind"],
         photos=data["image"],
         grid=data["grid"],
-        video=data.get("video"),
         external_link=data["external_link"],
         is_pinned=manager and data["is_pinned"],
         uploaded_by=user,

@@ -43,6 +43,7 @@ class SiteContact(models.Model):
     whatsapp_group_url = models.URLField(blank=True)
     whatsapp_channel_url = models.URLField(blank=True)
     tiktok_url = models.URLField(blank=True)
+    voting_live = models.BooleanField(default=False, help_text="Off: the voting page says Coming soon.")
 
     def __str__(self) -> str:
         return "Site contact links"

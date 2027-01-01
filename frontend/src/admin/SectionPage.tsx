@@ -3,8 +3,10 @@ import AdminsCard from '../components/control/AdminsCard'
 import AlertPanel from '../components/control/AlertPanel'
 import CreativePanel from '../components/control/CreativePanel'
 import ElectoralPanel from '../components/control/ElectoralPanel'
+import HelpCard from '../components/control/HelpCard'
 import MembersCard from '../components/control/MembersCard'
 import RecordsCard from '../components/control/RecordsCard'
+import ReportsCard from '../components/control/ReportsCard'
 import SiteDetailsCard from '../components/control/SiteDetailsCard'
 import SoftwarePanel from '../components/control/SoftwarePanel'
 import StudentListCard from '../components/control/StudentListCard'
@@ -30,6 +32,10 @@ export default function SectionPage({ area, section, others }: { area: Area; sec
   switch (`${area.path}/${section.id}`) {
     case 'super/students':
       return <StudentsCard initialFilter={(params.get('show') ?? '') as StudentFilter} />
+    case 'super/reports':
+      return <ReportsCard />
+    case 'super/help':
+      return <HelpCard />
     case 'super/admins':
       return <AdminsCard startCreating={create} />
     case 'super/records':

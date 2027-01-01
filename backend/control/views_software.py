@@ -121,10 +121,16 @@ def software_site_details(request):
             except DjangoValidationError as exc:
                 field, messages = next(iter(exc.message_dict.items()))
                 return Response({"detail": f"{field.replace('_', ' ').capitalize()}: {messages[0]}"}, status=400)
+        if isinstance(request.data.get("voting_live"), bool):
+            contact.voting_live = request.data["voting_live"]
         profile.save()
         contact.save()
         record(request.user, "SITE_DETAILS_UPDATED", contact, after={"fields": sorted(request.data.keys())})
-    return Response({f: getattr(profile, f) for f in ABOUT_FIELDS} | {f: getattr(contact, f) for f in SITE_CONTACT_FIELDS})
+    return Response(
+        {f: getattr(profile, f) for f in ABOUT_FIELDS}
+        | {f: getattr(contact, f) for f in SITE_CONTACT_FIELDS}
+        | {"voting_live": contact.voting_live}
+    )
 
 
 @api_view(["GET"])

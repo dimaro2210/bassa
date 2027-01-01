@@ -5,6 +5,7 @@ import {
   FileText,
   GraduationCap,
   History,
+  LifeBuoy,
   Home,
   Info,
   LogIn,
@@ -14,6 +15,7 @@ import {
   Palette,
   Search,
   ShieldAlert,
+  ShoppingBag,
   Sparkles,
   UserRound,
   Users,
@@ -33,6 +35,7 @@ export const publicNav: NavItem[] = [
   { to: '/about', label: 'About', icon: Info },
   { to: '/voice', label: 'Student Voice', icon: Megaphone },
   { to: '/alert', label: 'Safety Alert', icon: ShieldAlert },
+  { to: '/help', label: 'Help', icon: LifeBuoy },
 ]
 
 /** Desktop header links when signed in. */
@@ -72,6 +75,7 @@ export const fullNav: NavItem[] = [
   { to: '/departments', label: 'Departments', icon: Building2 },
   { to: '/executives', label: 'Current Executives', icon: UserRound },
   { to: '/voting', label: 'Voting Portal', icon: Vote },
+  { to: '/market', label: 'Market', icon: ShoppingBag },
   { to: '/showcase', label: 'Apps & Creatives', icon: Palette },
   { to: '/alumni', label: 'Alumni', icon: GraduationCap },
   { to: '/leadership/staff', label: 'Staff Directory', icon: Users },
@@ -82,5 +86,6 @@ export const fullNav: NavItem[] = [
   { to: '/alert', label: 'Safety Alert', icon: ShieldAlert },
   { to: '/voice', label: 'Student Voice', icon: Megaphone },
   { to: '/blog', label: 'Blog', icon: Newspaper },
+  { to: '/help', label: 'Help and support', icon: LifeBuoy },
   { to: '/login', label: 'Log In', icon: LogIn },
 ]

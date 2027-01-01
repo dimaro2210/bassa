@@ -1,10 +1,11 @@
-import { BadgeCheck, Bookmark, Ellipsis, Grid3x3, ImagePlus, LogOut, RotateCcw, Settings, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, Bookmark, Ellipsis, Flag, Grid3x3, ImagePlus, LifeBuoy, LogOut, RotateCcw, Settings, ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import FollowButton from '../components/publications/FollowButton'
 import PeopleSheet from '../components/publications/PeopleSheet'
 import PostTile from '../components/publications/PostTile'
+import ReportSheet from '../components/publications/ReportSheet'
 import Sheet from '../components/publications/Sheet'
 import Avatar from '../components/ui/Avatar'
 import MenuItem from '../components/ui/MenuItem'
@@ -36,6 +37,7 @@ export default function PersonProfile() {
   const { me, refreshMe, logout } = useAuth()
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const coverRef = useRef<HTMLInputElement>(null)
   const [cover, setCover] = useState<'saving' | string | null>(null)
   const person = useApi<Person>(`/people/${encodeURIComponent(handle)}/`)
@@ -147,7 +149,7 @@ export default function PersonProfile() {
             </h1>
             <p className="truncate text-fg-muted">@{data.handle}</p>
           </div>
-          {data.is_me && (
+          {!data.is_official && (
             <button
               type="button"
               onClick={() => setMenu(true)}
@@ -230,9 +232,23 @@ export default function PersonProfile() {
       {data.is_me && (
         <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={changeCover} aria-label="New cover picture" className="hidden" />
       )}
+      {reporting && <ReportSheet handle={data.handle} name={data.name} onClose={() => setReporting(false)} />}
       {menu && (
         <Sheet side title="Menu" onClose={() => setMenu(false)}>
           <ul className="flex-1 overflow-y-auto p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {!data.is_me && (
+              <MenuItem
+                icon={Flag}
+                onClick={() => {
+                  setMenu(false)
+                  setReporting(true)
+                }}
+              >
+                Report account
+              </MenuItem>
+            )}
+            {data.is_me && (
+              <>
             {me?.authenticated && me.can_open_control && (
               <MenuItem icon={ShieldCheck} href={adminUrl}>
                 Switch to {adminRole(me)}
@@ -240,6 +256,9 @@ export default function PersonProfile() {
             )}
             <MenuItem icon={Settings} to="/settings">
               Settings
+            </MenuItem>
+            <MenuItem icon={LifeBuoy} to="/help">
+              Help and support
             </MenuItem>
             <MenuItem
               icon={ImagePlus}
@@ -266,6 +285,8 @@ export default function PersonProfile() {
             <MenuItem icon={LogOut} onClick={() => void signOut()}>
               Log out
             </MenuItem>
+              </>
+            )}
           </ul>
         </Sheet>
       )}

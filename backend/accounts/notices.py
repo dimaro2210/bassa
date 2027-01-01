@@ -25,6 +25,11 @@ def tell_reviewers(kind: str, text: str, link: str) -> None:
         tell(admin, kind, text, link, in_admin=True)
 
 
+def tell_super_admins(kind: str, text: str, link: str) -> None:
+    for admin in _admins(SUPER_ADMIN):
+        tell(admin, kind, text, link, in_admin=True)
+
+
 def describe(notice: Notice) -> dict:
     return {
         "id": notice.pk,

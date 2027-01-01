@@ -18,6 +18,7 @@ const Departments = lazy(() => import('./pages/Departments'))
 const Executives = lazy(() => import('./pages/Executives'))
 const Guide = lazy(() => import('./pages/Guide'))
 const Guides = lazy(() => import('./pages/Guides'))
+const Help = lazy(() => import('./pages/Help'))
 const Invitation = lazy(() => import('./pages/Invitation'))
 const LeaderProfile = lazy(() => import('./pages/LeaderProfile'))
 const Leaders = lazy(() => import('./pages/Leaders'))
@@ -39,7 +40,8 @@ const Terms = lazy(() => import('./pages/Terms'))
 const Voice = lazy(() => import('./pages/Voice'))
 const VoiceStatus = lazy(() => import('./pages/VoiceStatus'))
 const VoiceSubmitted = lazy(() => import('./pages/VoiceSubmitted'))
-const Voting = lazy(() => import('./pages/Voting'))
+const VotingPage = lazy(() => import('./pages/ComingSoon').then((m) => ({ default: m.VotingPage })))
+const MarketPage = lazy(() => import('./pages/ComingSoon').then((m) => ({ default: m.MarketPage })))
 
 /** Fetch the most used pages while the browser is idle, so opening them feels instant. */
 function usePreloadCommonPages() {
@@ -51,7 +53,6 @@ function usePreloadCommonPages() {
         import('./pages/Login'),
         import('./pages/StartHere'),
         import('./pages/Voice'),
-        import('./pages/Voting'),
         import('./pages/Guides'),
       ])
     }, 3000)
@@ -88,6 +89,7 @@ export default function App() {
         <Route path="publications/:slug" element={<PublicationDetail />} />
         <Route path="alert" element={<Scams />} /> {/* S14: Safety Alert */}
         <Route path="scams" element={<Scams />} /> {/* S14 alias */}
+        <Route path="help" element={<Help />} />
         <Route path="privacy" element={<Privacy />} /> {/* S21 */}
         <Route path="terms" element={<Terms />} />
         <Route path="control/*" element={<ToAdmin />} />
@@ -105,7 +107,8 @@ export default function App() {
           <Route path="search" element={<Search />} /> {/* S18 */}
 
           <Route path="executives" element={<Executives />} />
-          <Route path="voting" element={<Voting />} />
+          <Route path="voting" element={<VotingPage />} />
+          <Route path="market" element={<MarketPage />} />
           <Route path="showcase" element={<Showcase />} />
           <Route path="alumni" element={<Alumni />} />
           <Route path="leadership/students" element={<Leaders />} /> {/* S9 */}

@@ -1,0 +1,7 @@
+{% extends "mailer/base.html" %}
+{% block bar %}#1a5490{% endblock %}
+{% block body %}<h1 style="margin:0 0 12px;font-size:26px;line-height:1.25;font-weight:700;">Our reply, {{ name }}</h1>
+<p style="margin:0;">{{ reply|linebreaksbr }}</p>
+<p style="margin:24px 0 4px;color:#5b5f58;">You wrote:</p><blockquote style="margin:0;padding:2px 0 2px 16px;border-left:3px solid #d9ddd5;color:#5b5f58;">{{ question|linebreaksbr }}</blockquote>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="background:#1a5490;border-radius:999px;"><a href="{{ site }}/help" style="display:inline-block;padding:13px 26px;color:#ffffff;font-weight:700;text-decoration:none;">Ask something else</a></td></tr></table>{% endblock %}
+{% block why %}You got this because you wrote to BASSA Help and support.{% endblock %}

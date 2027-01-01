@@ -1,4 +1,4 @@
-import { Activity, ArrowLeft, ChevronRight, CircleUser, IdCard, KeyRound, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
+import { Activity, ArrowLeft, ChevronRight, CircleUser, IdCard, KeyRound, LifeBuoy, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -76,6 +76,9 @@ export default function Settings() {
                   My profile
                 </MenuItem>
               )}
+              <MenuItem icon={LifeBuoy} to="/help">
+                Help and support
+              </MenuItem>
               <MenuItem icon={LogOut} onClick={() => void signOut()}>
                 Log out
               </MenuItem>

@@ -13,7 +13,9 @@ import {
   GraduationCap,
   History,
   Home,
+  LifeBuoy,
   LogOut,
+  ShoppingBag,
   Megaphone,
   Moon,
   Newspaper,
@@ -59,6 +61,7 @@ const GROUP_ITEMS: SidebarLinkItem[] = [
   { to: '/departments', label: 'Departments', icon: Building2, dotClass: 'bg-uat-blue text-white' },
   { to: '/executives', label: 'Executives', icon: UserRound, dotClass: 'bg-fg text-card' },
   { to: '/voting', label: 'Voting Portal', icon: Vote, dotClass: 'bg-uat-blue text-white' },
+  { to: '/market', label: 'Market', icon: ShoppingBag, dotClass: 'bg-brand-strong text-white' },
   { to: '/showcase', label: 'Apps & Creatives', icon: Palette, dotClass: 'bg-brand-strong text-white' },
   { to: '/alumni', label: 'Alumni', icon: GraduationCap, dotClass: 'bg-fg-muted text-card' },
   { to: '/leadership/staff', label: 'Staff Directory', icon: Users, dotClass: 'bg-uat-blue text-white' },
@@ -446,6 +449,35 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                     )}
                     <Settings size={18} className="shrink-0" aria-hidden />
                     {!collapsed && <span className="min-w-0 flex-1 truncate">Settings</span>}
+                  </>
+                )}
+              </NavLink>
+            </li>
+            <li>
+              <NavLink
+                to="/help"
+                onMouseEnter={(e) => showTip('Help and support', e.currentTarget)}
+                onMouseLeave={clearTip}
+                className={({ isActive }) =>
+                  `group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                    collapsed ? 'justify-center px-0' : 'gap-3 px-3'
+                  } ${
+                    isActive
+                      ? 'bg-canvas font-semibold text-fg ring-1 ring-line'
+                      : 'text-fg-muted hover:bg-canvas/70 hover:text-fg'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <span
+                        aria-hidden
+                        className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-uat-red"
+                      />
+                    )}
+                    <LifeBuoy size={18} className="shrink-0" aria-hidden />
+                    {!collapsed && <span className="min-w-0 flex-1 truncate">Help and support</span>}
                   </>
                 )}
               </NavLink>

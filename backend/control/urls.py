@@ -12,6 +12,7 @@ from . import (
     views_records,
     views_software,
     views_students,
+    views_support,
 )
 
 urlpatterns = [
@@ -70,6 +71,11 @@ urlpatterns = [
     path("software/offices/<int:pk>/end-tenure/", views_software.software_end_tenure, name="control-software-end-tenure"),
     path("software/privacy/", views_software.software_privacy_requests, name="control-software-privacy"),
     path("software/privacy/<int:pk>/", views_software.software_privacy_request_detail, name="control-software-privacy-detail"),
+    path("reports/", views_support.reports, name="control-reports"),
+    path("reports/<int:pk>/", views_support.decide_report, name="control-report-decide"),
+    path("reports/<int:pk>/let-back-in/", views_support.let_back_in, name="control-report-undo"),
+    path("help/", views_support.help_messages, name="control-help"),
+    path("help/<int:pk>/", views_support.answer_help, name="control-help-answer"),
     path("students/numbers/", views_students.student_numbers, name="control-student-numbers"),
     path("students/", views_students.student_list, name="control-students"),
     path("students/<int:pk>/", views_students.student_detail, name="control-student-detail"),

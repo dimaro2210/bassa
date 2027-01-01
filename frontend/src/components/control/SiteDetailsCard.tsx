@@ -18,7 +18,7 @@ const FIELDS = [
   { name: 'dean_message', label: "Dean's message", type: 'area' },
 ] as const
 
-type Details = Record<(typeof FIELDS)[number]['name'], string>
+type Details = Record<(typeof FIELDS)[number]['name'], string> & { voting_live: boolean }
 
 const inputClass =
   'min-h-11 w-full rounded-xl border-2 border-line bg-card px-4 py-2.5 text-sm text-fg outline-none transition-colors focus:border-link'
@@ -78,6 +78,18 @@ export default function SiteDetailsCard() {
           )
         })}
       </div>
+      <label className="flex min-h-11 items-start gap-3 text-fg">
+        <input
+          type="checkbox"
+          checked={edits.voting_live ?? saved.voting_live}
+          onChange={(e) => setEdits((prev) => ({ ...prev, voting_live: e.target.checked }))}
+          className="mt-1 h-5 w-5 shrink-0 accent-brand-strong"
+        />
+        <span>
+          <span className="block font-semibold">Open the voting page</span>
+          <span className="block text-sm text-fg-muted">While this is off, students see "Coming soon". Electoral admins can still prepare elections.</span>
+        </span>
+      </label>
       {message && (
         <p role={message.error ? 'alert' : 'status'} className={`text-sm font-semibold ${message.error ? 'text-signal' : 'text-success'}`}>
           {message.text}

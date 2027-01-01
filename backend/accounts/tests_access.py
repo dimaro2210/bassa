@@ -22,7 +22,7 @@ PUBLIC = {
     "leadership/current/",
     "guides/", "guides/<slug:slug>/", "guides/<slug:slug>/vote/",
     "scams/", "scams/reports/", "scams/reports/status/",
-    "feedback/", "feedback/status/", "privacy/requests/",
+    "feedback/", "feedback/status/", "privacy/requests/", "support/help/",
     "publications/", "publications/notifications/", "publications/posts/<slug:slug>/",
     "publications/posts/<slug:slug>/comments/", "publications/tags/",
     "elections/paystack/webhook/",  # checked by Paystack's signature instead

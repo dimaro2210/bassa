@@ -34,7 +34,6 @@ export default function PostComposer({
 }) {
   const [kind, setKind] = useState<Kind>('general')
   const [text, setText] = useState('')
-  // Up to ten photos, or one video.
   const [files, setFiles] = useState<File[]>([])
   const [previews, setPreviews] = useState<string[]>([])
   const [grid, setGrid] = useState(4)
@@ -56,8 +55,8 @@ export default function PostComposer({
     const next = [...files, ...(event.target.files ?? [])]
     event.target.value = ''
     setError(null)
-    if (next.length > 1 && next.some((file) => file.type.startsWith('video/'))) {
-      setError('Add photos, or one video, not both.')
+    if (next.some((file) => !file.type.startsWith('image/'))) {
+      setError('Posts can have words and photos only.')
       return
     }
     if (next.length > MAX_PHOTOS) setError(`A post can have up to ${MAX_PHOTOS} photos. The first ${MAX_PHOTOS} were kept.`)
@@ -65,7 +64,6 @@ export default function PostComposer({
   }
 
   const official = kind === 'official'
-  const isVideo = files[0]?.type.startsWith('video/') ?? false
   const shownInFeed = Math.min(grid, files.length)
   const ready = official ? title.trim().length >= 3 && from.trim().length >= 2 : Boolean(text.trim() || files.length)
 
@@ -89,7 +87,7 @@ export default function PostComposer({
     setSending(true)
     setError(null)
     try {
-      for (const file of files) body.append(isVideo ? 'video' : 'image', isVideo ? file : await shrinkPhoto(file))
+      for (const file of files) body.append('image', await shrinkPhoto(file))
       if (files.length > 1) body.append('grid', String(shownInFeed))
       onPosted(await apiPostForm<PublicPublication>('/publications/upload/', body))
     } catch (err) {
@@ -165,13 +163,7 @@ export default function PostComposer({
             className={`${field} field-sizing-content block min-h-32 resize-none py-3`}
           />
 
-          {previews.length > 0 &&
-            (isVideo ? (
-              <div className="relative overflow-hidden rounded-2xl bg-black">
-                <video src={previews[0]} controls playsInline className="max-h-72 w-full" />
-                <RemoveButton label="Remove video" onClick={() => setFiles([])} />
-              </div>
-            ) : (
+          {previews.length > 0 && (
               <>
                 {previews.length > 1 && (
                   <>
@@ -224,16 +216,16 @@ export default function PostComposer({
                   ))}
                 </ul>
               </>
-            ))}
-          {!isVideo && files.length < MAX_PHOTOS && (
+          )}
+          {files.length < MAX_PHOTOS && (
             <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line font-semibold text-fg-muted transition-colors hover:border-link hover:text-link has-focus-visible:border-link">
               <ImagePlus size={ICON.md} aria-hidden />
-              {files.length > 0 ? 'Add more photos' : 'Add photos or a video'}
+              {files.length > 0 ? 'Add more photos' : 'Add photos'}
               <input
                 type="file"
                 multiple
                 className="sr-only"
-                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 onChange={addFiles}
               />
             </label>

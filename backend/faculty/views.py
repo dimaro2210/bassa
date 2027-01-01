@@ -74,6 +74,7 @@ def site_contact(request):
     return Response(
         {
             **{field: getattr(contact, field) for field in SITE_CONTACT_FIELDS},
+            "voting_live": contact.voting_live,
             "welfare_name": welfare.leader.full_name if welfare else "",
             "welfare_whatsapp": (welfare.leader.whatsapp or welfare.leader.phone) if welfare else "",
         }

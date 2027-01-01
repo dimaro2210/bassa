@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "publications",
     "scams",
     "showcase",
+    "support",
 ]
 
 MIDDLEWARE = [
@@ -310,6 +311,7 @@ REST_FRAMEWORK = {
         "publication_comment": "10/minute",
         "publication_post": "10/hour",
         "suggestions": "120/minute",
+        "support": "10/hour",
     },
 }
 

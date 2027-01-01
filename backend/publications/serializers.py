@@ -7,10 +7,8 @@ from config.uploads import validate_uploaded_file
 from .models import OFFICIAL_TYPES, MediaKind, PublicPublication, PublisherType
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
-MAX_VIDEO_BYTES = 50 * 1024 * 1024  # 50 MB
 MAX_PHOTOS = 10
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-ALLOWED_VIDEO_EXTS = {".mp4", ".webm", ".mov", ".m4v"}
 
 
 class PhotosField(serializers.ListField):
@@ -153,7 +151,6 @@ class PublicationUploadSerializer(serializers.Serializer):
     summary = serializers.CharField(max_length=1500, required=False, allow_blank=True, default="")
     image = PhotosField(required=False, default=list)
     grid = serializers.IntegerField(min_value=2, max_value=6, default=4)
-    video = serializers.FileField(required=False, allow_null=True)
     external_link = serializers.URLField(required=False, allow_blank=True, default="")
     is_pinned = serializers.BooleanField(default=False)
 
@@ -163,29 +160,28 @@ class PublicationUploadSerializer(serializers.Serializer):
         return value
 
     def validate(self, data):
-        photos, video = data["image"], data.get("video")
-        if photos and video:
-            raise serializers.ValidationError({"image": "Add a photo or a video, not both."})
+        photos = data["image"]
+        if "video" in self.initial_data:
+            raise serializers.ValidationError({"image": "Posts can have words and photos only."})
         if len(photos) > MAX_PHOTOS:
             raise serializers.ValidationError({"image": f"Add up to {MAX_PHOTOS} photos."})
         for field, upload, extensions, limit in (
             *(("image", photo, ALLOWED_IMAGE_EXTS, MAX_IMAGE_BYTES) for photo in photos),
-            ("video", video, ALLOWED_VIDEO_EXTS, MAX_VIDEO_BYTES),
         ):
             error = upload and validate_uploaded_file(
                 upload, label=field.title(), allowed_extensions=extensions, max_bytes=limit
             )
             if error:
                 raise serializers.ValidationError({field: error})
-        data["media_kind"] = MediaKind.IMAGE if photos else MediaKind.VIDEO if video else MediaKind.TEXT
+        data["media_kind"] = MediaKind.IMAGE if photos else MediaKind.TEXT
 
         if data["publisher_type"] in OFFICIAL_TYPES:
             if len(data["title"]) < 3:
                 raise serializers.ValidationError({"title": "Official information needs a title."})
             if len(data["publisher_name"]) < 2:
                 raise serializers.ValidationError({"publisher_name": "Say which office or body this comes from."})
-        elif not (data["title"] or data["summary"] or photos or video):
-            raise serializers.ValidationError({"summary": "Write something, or add a photo or video."})
+        elif not (data["title"] or data["summary"] or photos):
+            raise serializers.ValidationError({"summary": "Write something, or add a photo."})
         return data
 
 

@@ -23,10 +23,11 @@ from accounts.matric import fill_department_codes
 from accounts.demo import DEMO_USERNAMES, demo_accounts, real_super_admin_exists
 from elections.models import CandidateApplication, Election
 from faculty.management.commands.seed import DEPARTMENTS as SEEDED_DEPARTMENTS
-from faculty.models import Department, FacultyProfile, Programme
+from faculty.models import ConstitutionVersion, Department, FacultyProfile, Programme
 from leadership import services
 from leadership.models import Alumnus, Leader, Office, Tenure
 
+BUNDLED_CONSTITUTION = "constitution/BASSA_Constitution.pdf"
 RETIRED_SAMPLE_NOTE = "Sample candidate taken off the ballot automatically."
 
 
@@ -410,6 +411,11 @@ class Command(BaseCommand):
         pdf_path = next((p for p in pdf_candidates if p.exists()), None)
         if pdf_path:
             call_command("seed_constitution", pdf=str(pdf_path))
+            # Our own PDF goes back after a host wipes its disk. One an admin uploaded is not ours to replace.
+            target = Path(settings.MEDIA_ROOT) / BUNDLED_CONSTITUTION
+            if ConstitutionVersion.objects.filter(file=BUNDLED_CONSTITUTION).exists() and not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(pdf_path, target)
 
         if env_on("BASSA_LOAD_SAMPLE_ELECTIONS"):
             call_command("seed_elections")

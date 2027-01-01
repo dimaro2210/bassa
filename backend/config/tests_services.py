@@ -156,3 +156,16 @@ class WrongKeyTests(TestCase):
             body = client.get("/api/control/connections/").content.decode()
         self.assertIn("Photos", body)
         self.assertNotIn("123456", body)
+
+    def test_the_constitution_comes_back_after_the_disk_is_wiped(self):
+        import tempfile
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        with tempfile.TemporaryDirectory() as folder, override_settings(MEDIA_ROOT=folder):
+            pdf = Path(folder) / "constitution" / "BASSA_Constitution.pdf"
+            for _ in range(2):
+                call_command("bootstrap_production", stdout=io.StringIO(), stderr=io.StringIO())
+                self.assertTrue(pdf.exists())
+                pdf.unlink()

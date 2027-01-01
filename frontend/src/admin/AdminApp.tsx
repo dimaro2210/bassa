@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
-import { AREAS } from './areas'
+import { AREAS, menuFor } from './areas'
 import SectionPage from './SectionPage'
 import Shell from './Shell'
 import { NotAnAdmin, Setup, SignIn } from './SignIn'
@@ -34,11 +34,14 @@ function Page() {
   const areas = AREAS.filter((a) => branches.includes(a.branch))
   const area = areas.find((a) => a.path === areaPath)
   if (!area) return <Navigate to={`/${areas[0].path}/overview`} replace />
-  const section = area.sections.find((s) => s.id === sectionId)
-  if (!section) return <Navigate to={`/${area.path}/overview`} replace />
+  const menu = menuFor(areas)
+  const section = menu.find((group) => group.area === area)?.sections.find((s) => s.id === sectionId)
+  if (!section) return <Navigate to={`/${areas[0].path}/overview`} replace />
+  // A Super admin's overview covers the other areas too.
+  const others = area.branch === 'software' ? areas.filter((a) => a !== area) : []
   return (
-    <Shell areas={areas} area={area} section={section}>
-      <SectionPage key={`${area.path}/${section.id}`} area={area} section={section} />
+    <Shell menu={menu} area={area} section={section}>
+      <SectionPage key={`${area.path}/${section.id}`} area={area} section={section} others={others} />
     </Shell>
   )
 }

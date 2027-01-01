@@ -6,7 +6,7 @@ import { siteUrl } from '../lib/adminSite'
 import { ICON } from '../lib/icons'
 import { useTheme } from '../lib/storage'
 import { firstName, useAuth } from '../lib/useAuth'
-import type { Area, Section } from './areas'
+import type { Area, MenuGroup, Section } from './areas'
 
 function greeting(): string {
   const hour = new Date().getHours()
@@ -15,17 +15,18 @@ function greeting(): string {
 
 const railButton =
   'flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-xs font-semibold transition-colors'
+const rowButton = 'flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 font-semibold transition-colors'
 const active = 'bg-[var(--ink)] text-[var(--on-ink)]'
 const idle = 'text-fg-muted hover:bg-canvas hover:text-fg'
 
-/** The frame around every admin page: areas along the top, this area's pages down the side. */
+/** The frame around every admin page: every page this admin can open, down the side. */
 export default function Shell({
-  areas,
+  menu,
   area,
   section,
   children,
 }: {
-  areas: Area[]
+  menu: MenuGroup[]
   area: Area
   section: Section
   children: ReactNode
@@ -35,6 +36,8 @@ export default function Shell({
   const [theme, setTheme] = useTheme()
   const dark = theme === 'dark'
   const isOverview = section.id === 'overview'
+  // One area fits a slim strip of icons. Several need names and headings.
+  const grouped = menu.length > 1
 
   useEffect(() => {
     document.title = `${isOverview ? area.label : section.label} | BASSA Admin`
@@ -70,24 +73,6 @@ export default function Shell({
             <span className="font-bold text-heading">BASSA</span>
           </a>
 
-          {areas.length > 1 && (
-            <nav aria-label="Admin areas" className="hidden rounded-full bg-card p-1 md:block">
-              <ul className="flex">
-                {areas.map((a) => (
-                  <li key={a.path}>
-                    <NavLink
-                      to={`/${a.path}/overview`}
-                      aria-current={a.path === area.path ? 'page' : undefined}
-                      className={`flex min-h-10 items-center rounded-full px-4 font-semibold transition-colors lg:px-5 ${a.path === area.path ? active : idle}`}
-                    >
-                      {a.label}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-
           <div className="flex min-w-0 items-center gap-2">
             <div className="flex rounded-full bg-card p-0.5 lg:hidden">
               {themeButton}
@@ -121,57 +106,69 @@ export default function Shell({
           </div>
         </header>
 
-        {/* Phones: choose the area, then swipe along its pages. */}
-        <div className="mt-3 space-y-3 lg:hidden">
-          {areas.length > 1 && (
+        {/* Phones and tablets. */}
+        <div className="mt-3 lg:hidden">
+          {grouped ? (
             <select
-              aria-label="Admin area"
-              value={area.path}
-              onChange={(e) => navigate(`/${e.target.value}/overview`)}
-              className="min-h-12 w-full rounded-full bg-card px-5 font-semibold text-fg md:hidden"
+              aria-label="Page"
+              value={`/${area.path}/${section.id}`}
+              onChange={(e) => navigate(e.target.value)}
+              className="min-h-12 w-full rounded-full bg-card px-5 font-semibold text-fg"
             >
-              {areas.map((a) => (
-                <option key={a.path} value={a.path}>
-                  {a.label}
-                </option>
+              {menu.map((group) => (
+                <optgroup key={group.area.path} label={group.area.label}>
+                  {group.sections.map((s) => (
+                    <option key={s.id} value={`/${group.area.path}/${s.id}`}>
+                      {s.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
-          )}
-          <nav aria-label={`${area.label} pages`} className="no-scrollbar -mx-3 overflow-x-auto px-3 sm:-mx-5 sm:px-5">
-            <ul className="flex w-max gap-1 rounded-full bg-card p-1">
-              {area.sections.map((s) => (
-                <li key={s.id}>
-                  <NavLink
-                    to={`/${area.path}/${s.id}`}
-                    className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ${s.id === section.id ? active : idle}`}
-                  >
-                    <s.icon size={ICON.sm} aria-hidden />
-                    {s.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-
-        <div className="mt-5 flex gap-5">
-          <aside className="sticky top-5 hidden w-[88px] shrink-0 flex-col justify-between gap-5 self-start lg:flex lg:h-[calc(100dvh-8.5rem)]">
-            <nav
-              aria-label={`${area.label} pages`}
-              className="no-scrollbar min-h-0 overflow-y-auto rounded-[28px] bg-card p-1.5"
-            >
-              <ul className="space-y-1">
+          ) : (
+            <nav aria-label="Pages" className="no-scrollbar -mx-3 overflow-x-auto px-3 sm:-mx-5 sm:px-5">
+              <ul className="flex w-max gap-1 rounded-full bg-card p-1">
                 {area.sections.map((s) => (
                   <li key={s.id}>
-                    <NavLink to={`/${area.path}/${s.id}`} className={`${railButton} ${s.id === section.id ? active : idle}`}>
-                      <s.icon size={ICON.md} aria-hidden />
+                    <NavLink
+                      to={`/${area.path}/${s.id}`}
+                      className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ${s.id === section.id ? active : idle}`}
+                    >
+                      <s.icon size={ICON.sm} aria-hidden />
                       {s.label}
                     </NavLink>
                   </li>
                 ))}
               </ul>
             </nav>
-            <div className="flex shrink-0 flex-col items-center rounded-[28px] bg-card p-1.5">
+          )}
+        </div>
+
+        <div className="mt-5 flex gap-5">
+          <aside
+            className={`sticky top-5 hidden ${grouped ? 'w-56' : 'w-[88px]'} shrink-0 flex-col justify-between gap-5 self-start lg:flex lg:h-[calc(100dvh-8.5rem)]`}
+          >
+            <nav aria-label="Pages" className="no-scrollbar min-h-0 overflow-y-auto rounded-[28px] bg-card p-1.5">
+              {menu.map((group) => (
+                <div key={group.area.path} className={grouped ? 'pb-3' : ''}>
+                  {grouped && <h2 className="px-4 pb-1 pt-3 text-sm font-semibold text-fg-muted">{group.area.label}</h2>}
+                  <ul className="space-y-1">
+                    {group.sections.map((s) => (
+                      <li key={s.id}>
+                        <NavLink
+                          to={`/${group.area.path}/${s.id}`}
+                          className={`${grouped ? rowButton : railButton} ${group.area === area && s.id === section.id ? active : idle}`}
+                        >
+                          <s.icon size={ICON.md} className="shrink-0" aria-hidden />
+                          {s.label}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+            <div className={`flex shrink-0 items-center rounded-[28px] bg-card p-1.5 ${grouped ? 'justify-around' : 'flex-col'}`}>
               {themeButton}
               <a
                 href={siteUrl('/')}

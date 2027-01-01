@@ -9,15 +9,22 @@ import SoftwarePanel from '../components/control/SoftwarePanel'
 import StudentListCard from '../components/control/StudentListCard'
 import StudentsCard from '../components/control/StudentsCard'
 import type { StudentFilter } from '../components/control/StudentsCard'
+import AreaCards from './AreaCards'
 import type { Area, Section } from './areas'
 import Dashboard from './Dashboard'
 import FeedPanel from './FeedPanel'
 
 /** The working part of each admin page. */
-export default function SectionPage({ area, section }: { area: Area; section: Section }) {
+export default function SectionPage({ area, section, others }: { area: Area; section: Section; others: Area[] }) {
   const [params] = useSearchParams()
   const create = (useLocation().state as { create?: boolean } | null)?.create === true
-  if (section.id === 'overview') return <Dashboard area={area} />
+  if (section.id === 'overview') 
+    return (
+      <div className="space-y-4">
+        {others.length > 0 && <AreaCards areas={others} />}
+        <Dashboard area={area} />
+      </div>
+    )
 
   switch (`${area.path}/${section.id}`) {
     case 'super/students':

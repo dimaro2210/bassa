@@ -112,7 +112,25 @@ export const AREAS: Area[] = [
       { id: 'elections', label: 'Elections', icon: Vote, about: 'Create elections and open or close each stage.' },
       { id: 'candidates', label: 'Candidates', icon: UserCheck, about: 'Verify payments and approve who goes on the ballot.' },
       { id: 'students', label: 'Voters', icon: ListChecks, about: 'The official student list. Only students on it can vote.' },
-      { id: 'settings', label: 'Account', icon: Landmark, about: 'The bank account for candidate form payments.' },
+      { id: 'settings', label: 'Bank account', icon: Landmark, about: 'The bank account for candidate form payments.' },
     ],
   },
 ]
+
+/** One heading in the menu and the pages under it. */
+export interface MenuGroup {
+  area: Area
+  sections: Section[]
+}
+
+/**
+ * The pages this admin can open, all in one menu. A Super admin has every area
+ * on the same page and a single overview, so there is nothing to switch between.
+ */
+export function menuFor(areas: Area[]): MenuGroup[] {
+  const isSuper = areas.some((a) => a.branch === 'software')
+  return areas.map((area) => ({
+    area,
+    sections: isSuper && area.branch !== 'software' ? area.sections.filter((s) => s.id !== 'overview') : area.sections,
+  }))
+}

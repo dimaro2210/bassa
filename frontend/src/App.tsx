@@ -24,6 +24,7 @@ const LeaderProfile = lazy(() => import('./pages/LeaderProfile'))
 const Leaders = lazy(() => import('./pages/Leaders'))
 const Login = lazy(() => import('./pages/Login'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const Notifications = lazy(() => import('./pages/Notifications'))
 const OfficeHistory = lazy(() => import('./pages/OfficeHistory'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const PersonProfile = lazy(() => import('./pages/PersonProfile'))
@@ -54,8 +55,12 @@ function usePreloadCommonPages() {
         import('./pages/StartHere'),
         import('./pages/Voice'),
         import('./pages/Guides'),
+        import('./pages/Search'),
+        import('./pages/Notifications'),
+        import('./pages/Settings'),
+        import('./pages/PersonProfile'),
       ])
-    }, 3000)
+    }, 1500)
     return () => window.clearTimeout(timer)
   }, [])
 }
@@ -90,6 +95,7 @@ export default function App() {
         <Route path="alert" element={<Scams />} /> {/* S14: Safety Alert */}
         <Route path="scams" element={<Scams />} /> {/* S14 alias */}
         <Route path="help" element={<Help />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="privacy" element={<Privacy />} /> {/* S21 */}
         <Route path="terms" element={<Terms />} />
         <Route path="control/*" element={<ToAdmin />} />

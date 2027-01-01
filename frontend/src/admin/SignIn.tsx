@@ -13,7 +13,7 @@ function Frame({ title, intro, children }: { title: string; intro: string; child
     <main className="flex min-h-dvh items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="rounded-[28px] bg-card p-6 sm:p-9">
-          <img src="/images/bassa-logo.webp?v=xmas" alt="BASSA" width={56} height={56} className="object-contain" />
+          <img src="/images/bassa-logo.webp" alt="BASSA" width={56} height={56} className="object-contain" />
           <h1 className="mt-6 text-3xl font-semibold tracking-tight text-heading">{title}</h1>
           <p className="mt-1 text-fg-muted">{intro}</p>
           <div className="mt-6">{children}</div>

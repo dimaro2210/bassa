@@ -1,6 +1,6 @@
 // Shows a simple page when there is no internet. Nothing else is kept, so nobody
 // sees old news or another person's account.
-const KEEP = 'bassa-offline-v1'
+const KEEP = 'bassa-offline-v2'
 const PAGE = '/offline.html'
 const LOGO = '/images/bassa-logo.webp'
 

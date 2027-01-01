@@ -29,7 +29,7 @@ export default function GreetingPreloader() {
           className="fixed inset-0 z-[11000] flex flex-col items-center justify-center gap-4 bg-canvas px-6 text-center"
         >
           <motion.img
-            src="/images/bassa-logo.webp?v=xmas"
+            src="/images/bassa-logo.webp"
             alt=""
             width={112}
             height={112}

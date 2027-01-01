@@ -25,6 +25,8 @@ import {
 export interface NavItem {
   to: string
   label: string
+  /** For the small tiles of the phone's More panel. */
+  short?: string
   icon: LucideIcon
 }
 
@@ -73,19 +75,19 @@ export const fullNav: NavItem[] = [
   { to: '/publications', label: 'Public Information', icon: Newspaper },
   { to: '/about', label: 'About', icon: Info },
   { to: '/departments', label: 'Departments', icon: Building2 },
-  { to: '/executives', label: 'Current Executives', icon: UserRound },
-  { to: '/voting', label: 'Voting Portal', icon: Vote },
+  { to: '/executives', label: 'Current Executives', short: 'Executives', icon: UserRound },
+  { to: '/voting', label: 'Voting Portal', short: 'Voting', icon: Vote },
   { to: '/market', label: 'Market', icon: ShoppingBag },
-  { to: '/showcase', label: 'Apps & Creatives', icon: Palette },
+  { to: '/showcase', label: 'Apps & Creatives', short: 'Creatives', icon: Palette },
   { to: '/alumni', label: 'Alumni', icon: GraduationCap },
-  { to: '/leadership/staff', label: 'Staff Directory', icon: Users },
-  { to: '/leadership/students?view=past', label: 'Past Executives', icon: History },
-  { to: '/leadership/students', label: 'Leadership Archive', icon: UserRound },
+  { to: '/leadership/staff', label: 'Staff Directory', short: 'Staff', icon: Users },
+  { to: '/leadership/students?view=past', label: 'Past Executives', short: 'Past execs', icon: History },
+  { to: '/leadership/students', label: 'Leadership Archive', short: 'Archive', icon: UserRound },
   { to: '/constitution', label: 'Constitution', icon: FileText },
-  { to: '/tutorials', label: 'Portal Guides', icon: BookOpen },
+  { to: '/tutorials', label: 'Portal Guides', short: 'Guides', icon: BookOpen },
   { to: '/alert', label: 'Safety Alert', icon: ShieldAlert },
   { to: '/voice', label: 'Student Voice', icon: Megaphone },
   { to: '/blog', label: 'Blog', icon: Newspaper },
-  { to: '/help', label: 'Help and support', icon: LifeBuoy },
+  { to: '/help', label: 'Help and support', short: 'Help', icon: LifeBuoy },
   { to: '/login', label: 'Log In', icon: LogIn },
 ]

@@ -168,7 +168,7 @@ export default function HeroSection() {
         <div className="flex flex-col items-start gap-5 text-white md:w-[48%]">
           <div className="flex items-center gap-4">
             <img
-              src="/images/bassa-logo.webp?v=xmas"
+              src="/images/bassa-logo.webp"
               alt="BASSA seal"
               width={72}
               height={72}

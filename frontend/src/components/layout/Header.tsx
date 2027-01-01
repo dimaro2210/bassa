@@ -6,6 +6,7 @@ import { ICON } from '../../lib/icons'
 import { useDataSaver, useTheme } from '../../lib/storage'
 import Logo from '../brand/Logo'
 import { useAppTour } from '../ui/AppTour'
+import GlassPill from '../ui/GlassPill'
 import { WhatsAppIcon } from '../ui/SocialIcons'
 import NotificationBell from './NotificationBell'
 import WhatsAppSupport from './WhatsAppSupport'
@@ -46,14 +47,15 @@ export default function Header({ onOpenMenu }: HeaderProps) {
     >
       <div
         data-tour="top-header"
-        className={`glass pointer-events-auto mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-2 rounded-full px-3 transition-[height] duration-300 sm:gap-3 sm:px-7 ${
+        className={`glass glass-light pointer-events-auto mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-2 rounded-full px-3 transition-[height] duration-300 sm:gap-3 sm:px-7 ${
           scrolled ? 'sm:h-14' : 'sm:h-16'
         }`}
       >
         <Logo markOnly={me?.authenticated} />
 
-        <nav aria-label="Main" className="hidden xl:block">
-          <ul className="flex items-center gap-4 text-sm 2xl:gap-7 2xl:text-base">
+        <nav aria-label="Main" className="relative isolate hidden xl:block">
+            <GlassPill className="rounded-full" />
+          <ul className="flex items-center gap-0 text-sm 2xl:gap-2 2xl:text-base">
             {navItems.map((item) => (
               <li key={item.to}>
                 <NavLink

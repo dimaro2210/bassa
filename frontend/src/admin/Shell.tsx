@@ -69,7 +69,7 @@ export default function Shell({
       <div className="mx-auto min-h-dvh max-w-[1500px] bg-canvas p-3 sm:p-5 lg:min-h-[calc(100dvh-2.5rem)] lg:rounded-[32px]">
         <header className="flex items-center justify-between gap-3">
           <a href={siteUrl('/')} className="flex min-h-12 shrink-0 items-center gap-2.5 rounded-full bg-card py-1 pl-1.5 pr-1.5 sm:pr-4" title="Open the main site">
-            <img src="/images/bassa-logo.webp?v=xmas" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
+            <img src="/images/bassa-logo.webp" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
             <span className="font-bold text-heading max-sm:sr-only">BASSA</span>
           </a>
 

@@ -2,14 +2,11 @@ import {
   Bell,
   BookOpen,
   Building2,
-  CheckCheck,
   ChevronLeft,
   ChevronRight,
   CircleUser,
   Compass,
-  FileImage,
   FileText,
-  Film,
   GraduationCap,
   History,
   Home,
@@ -32,13 +29,12 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { formatDate } from '../../lib/format'
-import { ICON } from '../../lib/icons'
 import { useRealtimeStatus } from '../../lib/realtime'
 import { useTheme } from '../../lib/storage'
 import { useAuth } from '../../lib/useAuth'
+import GlassPill from '../ui/GlassPill'
 import { WhatsAppIcon } from '../ui/SocialIcons'
-import MentionNotices from '../publications/MentionNotices'
+import NotificationList from '../notifications/NotificationList'
 import WhatsAppSupport from './WhatsAppSupport'
 import { usePublicationNotifications } from '../../lib/usePublicationNotifications'
 import { useAppTour } from '../ui/AppTour'
@@ -83,9 +79,8 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
   const [theme, setTheme] = useTheme()
   const { startCurrentPageTour } = useAppTour()
   const realtimeStatus = useRealtimeStatus()
-  const { items: notifItems, unreadCount, lastReadId, markAllRead, openPublication, unreadMentions } =
-    usePublicationNotifications()
-  const totalUnread = unreadCount + unreadMentions
+  const { unreadCount, unreadMentions, unreadPeople } = usePublicationNotifications()
+  const totalUnread = unreadCount + unreadMentions + unreadPeople
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
 
@@ -93,9 +88,6 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
   const [notifOpen, setNotifOpen] = useState(false)
   const [hoveredTip, setHoveredTip] = useState<{ label: string; top: number } | null>(null)
   const [loggingOut, setLoggingOut] = useState(false)
-  const [browserPerm, setBrowserPerm] = useState<NotificationPermission | 'unsupported'>(() =>
-    typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
-  )
 
   const searchInputRef = useRef<HTMLInputElement>(null)
   const notifWrapRef = useRef<HTMLLIElement>(null)
@@ -165,16 +157,6 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
     }
   }
 
-  async function enableBrowserAlerts() {
-    if (typeof Notification === 'undefined') return
-    try {
-      const result = await Notification.requestPermission()
-      setBrowserPerm(result)
-    } catch {
-      // Ignore permission prompt errors.
-    }
-  }
-
   function showTip(label: string, el: HTMLElement) {
     if (!collapsed) return
     const rect = el.getBoundingClientRect()
@@ -221,7 +203,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
           onMouseLeave={clearTip}
         >
           <img
-            src="/images/bassa-logo.webp?v=xmas"
+            src="/images/bassa-logo.webp"
             alt=""
             width={40}
             height={40}
@@ -287,8 +269,10 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
       <nav
         data-tour="desktop-nav"
         aria-label="Primary sidebar"
-        className="no-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-1"
+        className="no-scrollbar relative isolate min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-1"
       >
+        <GlassPill />
+        <div className="space-y-5">
         {/* Menu Section */}
         <div>
           {!collapsed && (
@@ -307,23 +291,17 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                     onMouseEnter={(e) => showTip(item.label, e.currentTarget)}
                     onMouseLeave={clearTip}
                     className={({ isActive }) =>
-                      `group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                      `group relative isolate flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                         collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                       } ${
                         isActive
-                          ? 'bg-canvas font-semibold text-fg ring-1 ring-line'
+                          ? 'font-semibold text-fg'
                           : 'text-fg-muted hover:bg-canvas/70 hover:text-fg'
                       }`
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        {isActive && (
-                          <span
-                            aria-hidden
-                            className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-uat-red"
-                          />
-                        )}
                         <Icon
                           size={18}
                           className={`shrink-0 ${isActive ? 'text-fg' : 'text-fg-muted group-hover:text-fg'}`}
@@ -362,7 +340,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 onMouseLeave={clearTip}
                 aria-expanded={notifOpen}
                 aria-haspopup="dialog"
-                className={`group relative flex min-h-11 w-full items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                className={`group relative isolate flex min-h-11 w-full items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                   collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                 } ${
                   notifOpen
@@ -370,12 +348,6 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                     : 'text-fg-muted hover:bg-canvas/70 hover:text-fg'
                 }`}
               >
-                {notifOpen && (
-                  <span
-                    aria-hidden
-                    className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-uat-red"
-                  />
-                )}
                 <span className="relative flex shrink-0 items-center justify-center">
                   <Bell size={18} aria-hidden />
                   {collapsed && totalUnread > 0 && (
@@ -430,27 +402,17 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 onMouseEnter={(e) => showTip('Settings', e.currentTarget)}
                 onMouseLeave={clearTip}
                 className={({ isActive }) =>
-                  `group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                  `group relative isolate flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                     collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                   } ${
                     isActive
-                      ? 'bg-canvas font-semibold text-fg ring-1 ring-line'
+                      ? 'font-semibold text-fg'
                       : 'text-fg-muted hover:bg-canvas/70 hover:text-fg'
                   }`
                 }
               >
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <span
-                        aria-hidden
-                        className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-uat-red"
-                      />
-                    )}
-                    <Settings size={18} className="shrink-0" aria-hidden />
-                    {!collapsed && <span className="min-w-0 flex-1 truncate">Settings</span>}
-                  </>
-                )}
+                <Settings size={18} className="shrink-0" aria-hidden />
+                {!collapsed && <span className="min-w-0 flex-1 truncate">Settings</span>}
               </NavLink>
             </li>
             <li>
@@ -459,27 +421,17 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 onMouseEnter={(e) => showTip('Help and support', e.currentTarget)}
                 onMouseLeave={clearTip}
                 className={({ isActive }) =>
-                  `group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                  `group relative isolate flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                     collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                   } ${
                     isActive
-                      ? 'bg-canvas font-semibold text-fg ring-1 ring-line'
+                      ? 'font-semibold text-fg'
                       : 'text-fg-muted hover:bg-canvas/70 hover:text-fg'
                   }`
                 }
               >
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <span
-                        aria-hidden
-                        className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-uat-red"
-                      />
-                    )}
-                    <LifeBuoy size={18} className="shrink-0" aria-hidden />
-                    {!collapsed && <span className="min-w-0 flex-1 truncate">Help and support</span>}
-                  </>
-                )}
+                <LifeBuoy size={18} className="shrink-0" aria-hidden />
+                {!collapsed && <span className="min-w-0 flex-1 truncate">Help and support</span>}
               </NavLink>
             </li>
             <li>
@@ -491,7 +443,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 }}
                 onMouseEnter={(e) => showTip('Take Page Tour', e.currentTarget)}
                 onMouseLeave={clearTip}
-                className={`group relative flex min-h-11 w-full items-center rounded-xl text-sm font-medium text-fg-muted transition-colors duration-150 hover:bg-canvas/70 hover:text-fg ${
+                className={`group relative isolate flex min-h-11 w-full items-center rounded-xl text-sm font-medium text-fg-muted transition-colors duration-150 hover:bg-canvas/70 hover:text-fg ${
                   collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                 }`}
               >
@@ -519,22 +471,17 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                 <li key={item.to}>
                   <Link
                     to={item.to}
+                    aria-current={active ? 'page' : undefined}
                     onMouseEnter={(e) => showTip(item.label, e.currentTarget)}
                     onMouseLeave={clearTip}
-                    className={`group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
+                    className={`group relative isolate flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
                       collapsed ? 'justify-center px-0' : 'gap-3 px-3'
                     } ${
                       active
-                        ? 'bg-canvas font-semibold text-fg ring-1 ring-line'
+                        ? 'font-semibold text-fg'
                         : 'text-fg-muted hover:bg-canvas/70 hover:text-fg'
                     }`}
                   >
-                    {active && (
-                      <span
-                        aria-hidden
-                        className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-uat-red"
-                      />
-                    )}
                     <span
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full shadow-xs ${
                         item.dotClass || 'bg-brand-strong text-white'
@@ -557,6 +504,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
               )
             })}
           </ul>
+        </div>
         </div>
       </nav>
 
@@ -686,103 +634,12 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
         <div
           ref={notifDialogRef}
           role="dialog"
-          aria-label="Public information notifications"
-          className={`card fixed top-20 z-[1250] w-[min(360px,calc(100vw-6.5rem))] overflow-hidden border border-line p-0 shadow-float ${
+          aria-label="Notifications"
+          className={`fixed top-6 z-[1250] max-h-[calc(100dvh-3rem)] w-[min(400px,calc(100vw-6.5rem))] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-card shadow-float ${
             collapsed ? 'left-[88px]' : 'left-[276px]'
           }`}
         >
-          <MentionNotices onOpen={() => setNotifOpen(false)} />
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <div>
-              <p className="text-sm font-bold text-heading">Public Information</p>
-              <p className="text-xs text-fg-muted">Live school &amp; campus publications</p>
-            </div>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                className="inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-link hover:bg-link/10"
-              >
-                <CheckCheck size={14} aria-hidden />
-                Mark read
-              </button>
-            )}
-          </div>
-
-          {browserPerm === 'default' && (
-            <div className="flex items-center justify-between gap-2 border-b border-line bg-canvas px-4 py-2 text-xs">
-              <span className="text-fg-muted">Get desktop pop-up alerts?</span>
-              <button
-                type="button"
-                onClick={enableBrowserAlerts}
-                className="font-bold text-link hover:underline"
-              >
-                Enable
-              </button>
-            </div>
-          )}
-
-          <div className="max-h-80 divide-y divide-line overflow-y-auto">
-            {notifItems.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-fg-muted">
-                No public announcements yet.
-              </div>
-            ) : (
-              notifItems.map((pub) => {
-                const unread = pub.id > lastReadId
-                return (
-                  <button
-                    key={pub.id}
-                    type="button"
-                    onClick={() => {
-                      setNotifOpen(false)
-                      openPublication(pub)
-                    }}
-                    className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-canvas ${
-                      unread ? 'bg-brand/5' : ''
-                    }`}
-                  >
-                    {pub.image_url ? (
-                      <img
-                        src={pub.image_url}
-                        alt=""
-                        className="h-11 w-11 shrink-0 rounded-lg object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-success">
-                        {pub.media_kind === 'VIDEO' ? (
-                          <Film size={ICON.md} aria-hidden />
-                        ) : pub.media_kind === 'IMAGE' ? (
-                          <FileImage size={ICON.md} aria-hidden />
-                        ) : (
-                          <Newspaper size={ICON.md} aria-hidden />
-                        )}
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5">
-                        {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-uat-red" />}
-                        <span className="line-clamp-2 text-sm font-bold leading-snug text-fg">{pub.title}</span>
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs text-fg-muted">
-                        {pub.publisher_name} · {formatDate(pub.published_at)}
-                      </span>
-                    </span>
-                  </button>
-                )
-              })
-            )}
-          </div>
-
-          <div className="border-t border-line bg-canvas px-4 py-2.5 text-center">
-            <Link
-              to="/publications"
-              onClick={() => setNotifOpen(false)}
-              className="text-xs font-bold text-link hover:underline"
-            >
-              Open Public Information Board →
-            </Link>
-          </div>
+          <NotificationList as="h2" onOpen={() => setNotifOpen(false)} />
         </div>
       )}
     </aside>

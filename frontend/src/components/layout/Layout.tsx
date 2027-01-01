@@ -101,7 +101,7 @@ export default function Layout() {
         {showFooter && <Footer />}
       </div>
       <PublicationToast desktopLeftClass={floatingLeftClass} />
-      <BottomTabBar onOpenMenu={openMenu} />
+      <BottomTabBar />
     </AppTourProvider>
   )
 }

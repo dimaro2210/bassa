@@ -33,7 +33,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* Without transitions a tap changes the page at once, instead of waiting for its code to arrive. */}
+    <BrowserRouter useTransitions={false}>
       <RealtimeProvider>
         <AuthProvider>
           <SiteContactProvider>

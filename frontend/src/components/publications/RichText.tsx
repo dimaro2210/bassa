@@ -19,7 +19,7 @@ export default function RichText({ text, mentions }: { text: string; mentions: s
     parts.push(
       <Link
         key={`${match.index}-link`}
-        to={tag ? `/publications?tag=${encodeURIComponent(tag.toLowerCase())}` : `/publications?by=${handle}`}
+        to={tag ? `/publications?tag=${encodeURIComponent(tag.toLowerCase())}` : handle === 'bassa' ? '/publications?by=bassa' : `/people/${handle}`}
         className={link}
       >
         {whole}

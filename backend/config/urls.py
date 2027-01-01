@@ -10,6 +10,7 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 
 from accounts.roles import admin_branches_for, admin_ready, is_super_admin
+from accounts.views_people import person
 from elections.models import CandidateApplication
 from feedback.models import FeedbackSubmission
 
@@ -115,6 +116,7 @@ urlpatterns = [
     path("api/", include("scams.urls")),
     path("api/leadership/", include("leadership.urls")),
     path("api/auth/", include("accounts.urls")),
+    path("api/people/<slug:handle>/", person, name="person"),
     path("api/control/", include("control.urls")),
     path("api/elections/", include("elections.urls")),
     path("api/feedback/", include("feedback.urls")),

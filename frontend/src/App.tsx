@@ -24,6 +24,7 @@ const Login = lazy(() => import('./pages/Login'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const OfficeHistory = lazy(() => import('./pages/OfficeHistory'))
 const Privacy = lazy(() => import('./pages/Privacy'))
+const PersonProfile = lazy(() => import('./pages/PersonProfile'))
 const PublicationDetail = lazy(() => import('./pages/PublicationDetail'))
 const Publications = lazy(() => import('./pages/Publications'))
 const Scams = lazy(() => import('./pages/Scams'))
@@ -84,6 +85,7 @@ export default function App() {
 
         {/* Authenticated student & member routes */}
         <Route element={<RequireAuth />}>
+          <Route path="people/:handle" element={<PersonProfile />} />
           <Route path="start" element={<StartHere />} /> {/* S2 */}
           <Route path="departments" element={<Departments />} /> {/* S4 */}
           <Route path="departments/:slug" element={<DepartmentDetail />} /> {/* S5 */}

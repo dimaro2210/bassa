@@ -372,6 +372,11 @@ export default function Account() {
               </div>
 
               <div className="flex flex-wrap gap-2.5 sm:pt-3">
+                {me.handle && (
+                  <Link to={`/people/${me.handle}`} className="btn-outline px-4 py-2 text-xs sm:text-sm">
+                    View public profile
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => setTab('edit')}

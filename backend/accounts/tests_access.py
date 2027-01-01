@@ -114,3 +114,29 @@ class LeakTests(TestCase):
         body = {"identifier": "ada@x.ng", "password": "Str0ng!Pass2026"}
         self.assertEqual(APIClient().post("/api/auth/login/", body, format="json").status_code, 200)
         self.assertTrue(AuditLog.objects.filter(action="ADMIN_SIGNED_IN", actor=self.user).exists())
+
+    def test_members_see_only_the_basics_of_each_other(self):
+        from publications.models import PublicPublication
+
+        from .handles import ensure_handle
+        from .models import StudentProfile, UserProfile
+        from .testing import member_client
+
+        self.user.first_name = "Ada"
+        self.user.save()
+        handle = ensure_handle(self.user)
+        UserProfile.objects.filter(user=self.user).update(phone="08099999999", whatsapp="08088888888", bio="I love physics")
+        StudentProfile.objects.create(user=self.user, matric_number="UAT/SECRET/1", level="200L")
+        for kind in ("STUDENT", "ASSOCIATION"):
+            PublicPublication.objects.create(title=kind, publisher_name="x", publisher_type=kind, uploaded_by=self.user)
+        res = member_client().get(f"/api/people/{handle}/")
+        self.assertEqual(
+            set(res.json()),
+            {"handle", "name", "avatar_url", "cover_url", "bio", "department", "level", "joined", "post_count", "is_me"},
+        )
+        self.assertEqual((res.json()["bio"], res.json()["level"], res.json()["post_count"]), ("I love physics", "200L", 1))
+        for private in ("0809", "0808", "SECRET", "ada@x.ng"):
+            self.assertNotIn(private, res.content.decode())
+        self.user.is_active = False
+        self.user.save()
+        self.assertEqual(member_client().get(f"/api/people/{handle}/").status_code, 404)

@@ -245,6 +245,20 @@ export interface PublicationComment {
   can_delete: boolean
 }
 
+/** GET /people/<handle>/ : only what other members may see. */
+export interface PersonProfile {
+  handle: string
+  name: string
+  avatar_url: string | null
+  cover_url: string | null
+  bio: string
+  department: string
+  level: string
+  joined: string
+  post_count: number
+  is_me: boolean
+}
+
 /** One line in the list that opens after # or @. */
 export interface TagSuggestion {
   value: string

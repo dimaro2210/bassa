@@ -15,7 +15,7 @@ const DATA_MAP = [
     what: 'Student accounts & profiles',
     collected: 'Full name, matriculation number, email address, department, level, when you last had the site open, and optional avatar, cover photo, bio, phone, and WhatsApp.',
     why: 'To authenticate members, verify voter eligibility, and personalize campus profiles.',
-    who: 'Core account records are restricted to Super Admins; avatars/bios on public posts follow your profile activity.',
+    who: 'Core account records are restricted to Super Admins; signed-in members see only your name, @name, photos, bio, department, level, join month and posts. Your email, phone, WhatsApp and matric number stay private.',
     howLong: 'Retained while your student account is active, then deleted or anonymized within 12 months of graduation or deletion request.',
   },
   {

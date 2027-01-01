@@ -122,7 +122,7 @@ export default function Comments({ pub, inputId, fill = false }: { pub: PublicPu
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
                   {comment.author_handle ? (
-                    <Link to={`/publications?by=${comment.author_handle}`} className="font-bold text-fg hover:underline">
+                    <Link to={`/people/${comment.author_handle}`} className="font-bold text-fg hover:underline">
                       {comment.author_name}
                     </Link>
                   ) : (

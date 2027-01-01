@@ -75,7 +75,7 @@ export default function PublicationCard({
         <div className="min-w-0 flex-1 leading-tight">
           <p className="flex items-center gap-1 font-bold text-fg">
             {pub.author_handle ? (
-              <Link to={`/publications?by=${pub.author_handle}`} className="truncate hover:underline">
+              <Link to={`/people/${pub.author_handle}`} className="truncate hover:underline">
                 {pub.publisher_name}
               </Link>
             ) : (

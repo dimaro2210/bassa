@@ -8,7 +8,7 @@ import Logo from '../brand/Logo'
 import { useAppTour } from '../ui/AppTour'
 import { WhatsAppIcon } from '../ui/SocialIcons'
 import NotificationBell from './NotificationBell'
-import BackButton from './BackButton'
+import BackButton, { useHasBack } from './BackButton'
 import WhatsAppSupport from './WhatsAppSupport'
 import { primaryNav, publicNav } from './navigation'
 
@@ -26,6 +26,7 @@ const iconButton =
 export default function Header({ onOpenMenu }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false)
   const { me } = useAuth()
+  const hasBack = useHasBack()
   const navItems = me?.authenticated ? primaryNav : publicNav
   const [theme, setTheme] = useTheme()
   const { startCurrentPageTour } = useAppTour()
@@ -47,13 +48,14 @@ export default function Header({ onOpenMenu }: HeaderProps) {
     >
       <div
         data-tour="top-header"
-        className={`glass pointer-events-auto mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-2 rounded-full px-3 transition-[height] duration-300 sm:gap-3 sm:px-7 ${
+        className={`glass pointer-events-auto relative mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-2 rounded-full px-3 transition-[height] duration-300 sm:gap-3 sm:px-7 ${
           scrolled ? 'sm:h-14' : 'sm:h-16'
         }`}
       >
-        <div className="flex min-w-0 items-center">
-          <BackButton />
-          <Logo markOnly={me?.authenticated} />
+        {hasBack && <BackButton />}
+        {/* On phones the arrow has the left side to itself, and the logo moves to the middle. */}
+        <div className={hasBack ? 'max-md:absolute max-md:left-1/2 max-md:-translate-x-1/2' : 'min-w-0'}>
+          <Logo markOnly={me?.authenticated} markOnPhones={hasBack} />
         </div>
 
         <nav aria-label="Main" className="hidden xl:block">

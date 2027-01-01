@@ -11,13 +11,18 @@ function parentOf(path: string): string {
   return path.slice(0, path.lastIndexOf('/')) || '/'
 }
 
-/** The phone's back arrow. Pages in the bottom bar have none: they are where you start. */
-export default function BackButton() {
+/** Pages in the bottom bar have no Back: they are where you start. */
+export function useHasBack(): boolean {
   const { pathname, search } = useLocation()
-  const navigate = useNavigate()
   const { me } = useAuth()
   const tabs = me?.authenticated ? tabNav : publicTabNav
-  if (tabs.some((tab) => tab.to === pathname) && !/[?&](tag|by)=/.test(search)) return null
+  return !tabs.some((tab) => tab.to === pathname) || /[?&](tag|by)=/.test(search)
+}
+
+/** The phone's back arrow. */
+export default function BackButton() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
 
   function back() {
     const before = (window.history.state as { idx?: number } | null)?.idx ?? 0

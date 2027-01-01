@@ -1,7 +1,8 @@
-import { Activity, ChevronRight, CircleUser, IdCard, KeyRound, LifeBuoy, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
+import { Activity, ChevronRight, CircleUser, Download, IdCard, KeyRound, LifeBuoy, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import InstallApp from '../components/layout/InstallApp'
 import EditProfile from '../components/settings/EditProfile'
 import { MyActivity, MyVoice } from '../components/settings/History'
 import Password from '../components/settings/Password'
@@ -79,6 +80,18 @@ export default function Settings() {
               <MenuItem icon={LifeBuoy} to="/help">
                 Help and support
               </MenuItem>
+              {/* Phones have this in the More menu, which wide screens do not show. */}
+              {wide && (
+                <InstallApp>
+                  {(install) =>
+                    install && (
+                      <MenuItem icon={Download} onClick={install}>
+                        Install app
+                      </MenuItem>
+                    )
+                  }
+                </InstallApp>
+              )}
               <MenuItem icon={LogOut} onClick={() => void signOut()}>
                 Log out
               </MenuItem>

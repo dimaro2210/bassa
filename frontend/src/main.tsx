@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './lib/auth'
+import './lib/installApp'
 import { PublicationNotificationsProvider } from './lib/notifications'
 import { RealtimeProvider } from './lib/realtime'
 import { SiteContactProvider } from './lib/siteContact'
@@ -20,6 +21,15 @@ window.addEventListener('vite:preloadError', () => {
     // Storage is blocked, so a reload could loop. Leave the page as it is.
   }
 })
+
+// The page shown when there is no internet: public/sw.js.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // The site works without it.
+    })
+  })
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

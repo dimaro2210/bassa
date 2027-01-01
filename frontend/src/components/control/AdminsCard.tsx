@@ -1,33 +1,30 @@
-import { Check, Copy, KeyRound, Palette, ShieldAlert, Trash2, UserPlus, Vote } from 'lucide-react'
+import { Check, Copy, KeyRound, Trash2, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { adminUrl } from '../../lib/adminSite'
 import { ApiError, apiDelete, apiPatch, apiPost, useApi } from '../../lib/api'
 import { timeAgo } from '../../lib/format'
 import { ICON } from '../../lib/icons'
-import type { AdminAccountRecord } from '../../lib/types'
+import type { AdminAccountRecord, SentInvitation } from '../../lib/types'
 import { useAuth } from '../../lib/useAuth'
 import Sheet from '../publications/Sheet'
 import { ErrorState, SkeletonCards } from '../ui/States'
+import { CHOICES } from './adminRoles'
+import { InviteAdmin, WaitingInvitations } from './InviteAdmin'
 import { field } from './styles'
-
-type Branch = AdminAccountRecord['branch']
-
-const CHOICES: { value: Branch; label: string; does: string; icon: typeof Palette }[] = [
-  { value: 'CREATIVE_ADMIN', label: 'Creative Admin', does: 'Feed, blog, announcements, guides and showcase', icon: Palette },
-  { value: 'ALERT_ADMIN', label: 'Alert Admin', does: 'Safety reports, Student Voice and scam warnings', icon: ShieldAlert },
-  { value: 'ELECTORAL_ADMIN', label: 'Electoral Admin', does: 'Elections, candidates, payments and the student list', icon: Vote },
-]
 
 function message(error: unknown): string {
   return error instanceof ApiError ? error.message : 'That did not work. Check your connection and try again.'
 }
 
-/** The Super admin's list of admins, with the button that creates one. */
+/** The Super admin's list of admins, with the button that invites one. */
 export default function AdminsCard({ startCreating = false, onChanged }: { startCreating?: boolean; onChanged?: () => void }) {
   const { me } = useAuth()
   const { data, loading, error, retry } = useApi<{ results: AdminAccountRecord[] }>('/control/admins/')
-  const [creating, setCreating] = useState(startCreating)
+  const invitations = useApi<{ results: SentInvitation[] }>('/control/invitations/')
+  const [inviting, setInviting] = useState(startCreating)
+  const [invited, setInvited] = useState<SentInvitation | null>(null)
+  const [creating, setCreating] = useState(false)
   const [issued, setIssued] = useState<AdminAccountRecord | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const technical = me?.authenticated === true && me.is_superuser === true
@@ -46,12 +43,24 @@ export default function AdminsCard({ startCreating = false, onChanged }: { start
 
   return (
     <div className="space-y-5">
-      <div>
-        <button type="button" onClick={() => setCreating(true)} className="btn-maroon">
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => setInviting(true)} className="btn-maroon">
           <UserPlus size={ICON.md} aria-hidden />
-          Create admin
+          Invite admin
         </button>
+        {technical && (
+          <button type="button" onClick={() => setCreating(true)} className="btn-outline">
+            Create Super admin login
+          </button>
+        )}
       </div>
+
+      {invited && (
+        <p role="status" className="rounded-2xl bg-success/10 px-4 py-3 font-semibold text-success">
+          Invitation sent to {invited.name || invited.email}. It is open for 7 days.
+        </p>
+      )}
+      <WaitingInvitations list={invitations.data?.results ?? []} onChanged={invitations.retry} />
 
       {problem && (
         <p role="alert" className="font-semibold text-signal">
@@ -105,16 +114,18 @@ export default function AdminsCard({ startCreating = false, onChanged }: { start
                       ))}
                     </select>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm(`Give ${admin.full_name} a new temporary password? Their old one stops working now.`))
-                        void change(() => apiPatch(`/control/admins/${admin.id}/`, { reset_password: true }))
-                    }}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-link hover:bg-link/10"
-                  >
-                    <KeyRound size={ICON.sm} aria-hidden /> New password
-                  </button>
+                  {!admin.own_account && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`Give ${admin.full_name} a new temporary password? Their old one stops working now.`))
+                          void change(() => apiPatch(`/control/admins/${admin.id}/`, { reset_password: true }))
+                      }}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-link hover:bg-link/10"
+                    >
+                      <KeyRound size={ICON.sm} aria-hidden /> New password
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => void change(() => apiPatch(`/control/admins/${admin.id}/`, { is_active: !admin.is_active }))}
@@ -125,7 +136,7 @@ export default function AdminsCard({ startCreating = false, onChanged }: { start
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm(`Remove ${admin.full_name} as an admin? They will not be able to sign in again.`))
+                      if (window.confirm(`Remove ${admin.full_name} as an admin? They keep their own BASSA account.`))
                         void change(() => apiDelete(`/control/admins/${admin.id}/`))
                     }}
                     aria-label={`Remove ${admin.full_name}`}
@@ -140,9 +151,19 @@ export default function AdminsCard({ startCreating = false, onChanged }: { start
         })}
       </ul>
 
-      {creating && (
-        <CreateAdmin
+      {inviting && (
+        <InviteAdmin
           technical={technical}
+          onClose={() => setInviting(false)}
+          onInvited={(sent) => {
+            setInviting(false)
+            setInvited(sent)
+            invitations.retry()
+          }}
+        />
+      )}
+      {creating && (
+        <CreateSuperAdmin
           onClose={() => setCreating(false)}
           onCreated={(admin) => {
             setCreating(false)
@@ -157,23 +178,18 @@ export default function AdminsCard({ startCreating = false, onChanged }: { start
   )
 }
 
-function CreateAdmin({
-  technical,
+/** For the technical team on a new site, before there is anyone to invite. */
+function CreateSuperAdmin({
   onClose,
   onCreated,
 }: {
-  technical: boolean
   onClose: () => void
   onCreated: (admin: AdminAccountRecord) => void
 }) {
-  const [branch, setBranch] = useState<Branch>('CREATIVE_ADMIN')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const choices = technical
-    ? [...CHOICES, { value: 'SUPER_ADMIN' as const, label: 'Super admin', does: 'Everything, for the technical team to give out', icon: KeyRound }]
-    : CHOICES
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -181,7 +197,7 @@ function CreateAdmin({
     setProblem(null)
     try {
       const admin = await apiPost<AdminAccountRecord>('/control/admins/', {
-        branch,
+        branch: 'SUPER_ADMIN',
         full_name: name.trim(),
         email: email.trim(),
       })
@@ -193,36 +209,9 @@ function CreateAdmin({
   }
 
   return (
-    <Sheet title="Create admin" onClose={onClose}>
+    <Sheet title="Create Super admin login" onClose={onClose}>
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-          <fieldset>
-            <legend className="mb-2 font-semibold text-fg">What will they look after?</legend>
-            <div className="space-y-2">
-              {choices.map((choice) => (
-                <label
-                  key={choice.value}
-                  className={`flex cursor-pointer items-center gap-3 rounded-2xl p-3 ring-1 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-link ${
-                    branch === choice.value ? 'bg-link/10 ring-link' : 'ring-line hover:bg-canvas'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="admin-role"
-                    className="sr-only"
-                    checked={branch === choice.value}
-                    onChange={() => setBranch(choice.value)}
-                  />
-                  <choice.icon size={ICON.lg} className="shrink-0 text-link" aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold text-fg">{choice.label}</span>
-                    <span className="block text-sm text-fg-muted">{choice.does}</span>
-                  </span>
-                  {branch === choice.value && <Check size={ICON.md} className="shrink-0 text-link" aria-hidden />}
-                </label>
-              ))}
-            </div>
-          </fieldset>
           <label className="block">
             <span className="mb-1 block font-semibold text-fg">Full name</span>
             <input required value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" className={field} />
@@ -242,7 +231,7 @@ function CreateAdmin({
             </p>
           )}
           <button type="submit" disabled={saving} className="btn-maroon w-full">
-            {saving ? 'Creating…' : 'Create admin'}
+            {saving ? 'Creating…' : 'Create login'}
           </button>
         </div>
       </form>

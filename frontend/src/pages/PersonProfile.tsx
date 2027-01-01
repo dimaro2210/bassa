@@ -1,4 +1,4 @@
-import { Bookmark, Camera, Grid3x3, Settings } from 'lucide-react'
+import { Bookmark, Camera, Grid3x3, Settings, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -14,6 +14,7 @@ import { useRealtimeRefresh } from '../lib/realtime'
 import { shrinkPhoto } from '../lib/shrinkPhoto'
 import { shareLink } from '../lib/share'
 import type { PersonProfile as Person, PublicationListResponse } from '../lib/types'
+import { adminUrl } from '../lib/adminSite'
 import { useAuth } from '../lib/useAuth'
 import NotFound from './NotFound'
 
@@ -29,7 +30,7 @@ export default function PersonProfile() {
   const [saved, setSaved] = useState(false)
   const [list, setList] = useState<'followers' | 'following' | null>(null)
   const [copied, setCopied] = useState(false)
-  const { refreshMe } = useAuth()
+  const { me, refreshMe } = useAuth()
   const [cover, setCover] = useState<'saving' | string | null>(null)
   const person = useApi<Person>(`/people/${encodeURIComponent(handle)}/`)
   const query = saved ? 'view=saved' : `by=${encodeURIComponent(handle)}`
@@ -165,6 +166,12 @@ export default function PersonProfile() {
             <span role="status">{copied ? 'Link copied' : 'Share profile'}</span>
           </button>
         </div>
+        {data.is_me && me?.authenticated && me.can_open_control && (
+          <a href={adminUrl} className="btn-maroon mt-2 w-full sm:w-auto">
+            <ShieldCheck size={ICON.sm} aria-hidden />
+            Switch to admin
+          </a>
+        )}
       </header>
 
       {data.is_me && (

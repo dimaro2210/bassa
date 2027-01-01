@@ -50,13 +50,13 @@ export const AREAS: Area[] = [
     label: 'Super admin',
     about: 'Everything happening on the site, in one place.',
     actions: [
-      { label: 'Create admin', section: 'admins', create: true },
+      { label: 'Invite admin', section: 'admins', create: true },
       { label: 'View students', section: 'students' },
     ],
     sections: [
       overview,
       { id: 'students', label: 'Students', icon: GraduationCap, about: 'Find an account, see what it posted, and suspend it if needed.' },
-      { id: 'admins', label: 'Admins', icon: ShieldCheck, about: 'Create and manage the other admins.' },
+      { id: 'admins', label: 'Admins', icon: ShieldCheck, about: 'Invite people to help run the site, and manage those who do.' },
       { id: 'records', label: 'Records', icon: Database, about: 'Departments, staff, leaders, alumni and more.' },
       { id: 'details', label: 'Details', icon: Globe, about: 'Contact links and the About page.' },
       { id: 'handover', label: 'Handover', icon: Users, about: 'Change who holds each office.' },

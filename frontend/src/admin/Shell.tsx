@@ -68,9 +68,9 @@ export default function Shell({
       </a>
       <div className="mx-auto min-h-dvh max-w-[1500px] bg-canvas p-3 sm:p-5 lg:min-h-[calc(100dvh-2.5rem)] lg:rounded-[32px]">
         <header className="flex items-center justify-between gap-3">
-          <a href={siteUrl('/')} className="flex min-h-12 shrink-0 items-center gap-2.5 rounded-full bg-card py-1 pl-1.5 pr-4" title="Open the main site">
+          <a href={siteUrl('/')} className="flex min-h-12 shrink-0 items-center gap-2.5 rounded-full bg-card py-1 pl-1.5 pr-1.5 sm:pr-4" title="Open the main site">
             <img src="/images/bassa-logo.webp?v=xmas" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
-            <span className="font-bold text-heading">BASSA</span>
+            <span className="font-bold text-heading max-sm:sr-only">BASSA</span>
           </a>
 
           <div className="flex min-w-0 items-center gap-2">
@@ -86,8 +86,8 @@ export default function Shell({
               </button>
             </div>
             <a
-              href={siteUrl('/account')}
-              title="Your account on the main site"
+              href={siteUrl(me.handle ? `/people/${me.handle}` : '/account')}
+              title="Back to my profile"
               className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-full bg-card p-1.5 transition-colors hover:bg-line sm:pr-4"
             >
               {me.avatar_url ? (
@@ -99,9 +99,9 @@ export default function Shell({
               )}
               <span className="hidden min-w-0 leading-tight sm:block">
                 <span className="block max-w-40 truncate text-sm font-bold text-fg">{me.name}</span>
-                <span className="block max-w-40 truncate text-xs text-fg-muted">My account</span>
+                <span className="block max-w-40 truncate text-xs text-fg-muted">Back to my profile</span>
               </span>
-              <span className="sr-only sm:hidden">My account</span>
+              <span className="whitespace-nowrap pr-2 text-sm font-bold text-fg sm:hidden">My profile</span>
             </a>
           </div>
         </header>

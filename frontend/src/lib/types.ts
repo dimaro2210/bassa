@@ -278,6 +278,7 @@ export interface PeopleListResponse {
 /** GET /auth/notices/ : new followers, and how many people opened my profile (never who). */
 export interface PeopleNotices {
   unread: number
+  invitations: AdminInvitation[]
   visits: { count: number; last_at: string; is_read: boolean } | null
   followers: { id: number; name: string; handle: string | null; is_read: boolean; created_at: string }[]
 }
@@ -429,6 +430,8 @@ export type Me =
       can_open_control?: boolean
       admin_branches?: AdminBranch[]
       must_change_password?: boolean
+      /** This device must give an emailed code before the admin page opens. */
+      admin_code_needed?: boolean
       email_verified?: boolean
       branch_title?: string
       avatar_url?: string | null
@@ -506,6 +509,35 @@ export interface ProfileSummaryResponse {
   }[]
 }
 
+/** An admin role offered to the signed-in person. */
+export interface AdminInvitation {
+  id: number
+  role: string
+  does: string
+  invited_by: string
+  expires_at: string
+  created_at: string
+  is_read: boolean
+}
+
+/** The same offer, as the Super admin who sent it sees it. */
+export interface SentInvitation {
+  id: number
+  name: string
+  email: string
+  role: string
+  has_account: boolean
+  created_at: string
+  expires_at: string
+}
+
+export interface PersonToInvite {
+  id: number
+  name: string
+  email: string
+  avatar_url: string | null
+}
+
 export interface AdminAccountRecord {
   id: number
   username: string
@@ -518,6 +550,8 @@ export interface AdminAccountRecord {
   is_active: boolean
   is_superuser: boolean
   must_change_password: boolean
+  /** Their personal account, so nobody else may set its password. */
+  own_account: boolean
   temp_password_issued_at: string | null
   last_login: string | null
   date_joined: string

@@ -308,9 +308,13 @@ python manage.py create_super_admin
 On a host without a shell, sign in at `/admin` as the superuser set by
 `DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD`, and create one there.
 
-A Super admin creates the other three with **Admins > Create admin**. Each gets a temporary password and must choose their own first. Only the
-technical team can create, change or remove a Super admin, so make a second one
-as a backup.
+A Super admin invites the other three with **Admins > Invite admin**. The role is
+added to the person's own account (`accounts/invitations.py`): they accept in the
+app and give a 6-digit code sent to their email. No password is made or sent, and
+nobody can reset the password of such an account for them. Each new device must
+give a code before the admin page opens (`accounts/admin_codes.py`), so **email
+must work on the host**. Only the technical team can create, change or remove a
+Super admin, so make a second one as a backup.
 
 A Super admin sees election results but never who voted for whom. Opening an
 anonymous safety report is added to the activity list, which nobody can edit.

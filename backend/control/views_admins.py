@@ -1,5 +1,7 @@
 """
-Where a Super admin creates and manages the other admins.
+Where a Super admin manages the other admins. New ones are invited
+(views_invitations.py). Only the first Super admin is made here with a temporary
+password, by the technical team, for a site that has nobody to invite yet.
 
 Only the technical team (a Django superuser) can create a Super admin or change
 one, so a Super admin cannot lock out another or hand out full control.
@@ -21,7 +23,7 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from accounts.models import AdminAccountMeta
+from accounts.models import AdminAccountMeta, AdminInvitation
 from accounts.roles import (
     ADMIN_GROUPS,
     ALERT_ADMIN,
@@ -34,6 +36,7 @@ from accounts.roles import (
 from accounts.sessions import revoke_user_sessions
 from audit.models import record
 from mailer.alerts import admin_changed
+from mailer.models import AdminDevice
 from mailer.service import send
 
 from .permissions import IsSuperAdmin
@@ -76,6 +79,17 @@ def _primary_branch_code(user) -> str:
     return "CREATIVE_ADMIN"
 
 
+def _is_own_account(user) -> bool:
+    """
+    The person's own account, with an admin role added. Nobody else may choose
+    its password or email: that would let them sign in and vote as that person.
+    """
+    return (
+        hasattr(user, "student_profile")
+        or user.admin_invitations.filter(outcome=AdminInvitation.Outcome.ACCEPTED).exists()
+    )
+
+
 def _serialize_admin(user) -> dict:
     try:
         meta = user.admin_meta
@@ -93,6 +107,7 @@ def _serialize_admin(user) -> dict:
         "is_active": user.is_active,
         "is_superuser": user.is_superuser,
         "must_change_password": bool(meta.must_change_password) if meta else False,
+        "own_account": _is_own_account(user),
         "temp_password_issued_at": meta.temp_password_issued_at if meta else None,
         "last_login": user.last_login,
         "date_joined": user.date_joined,
@@ -151,7 +166,9 @@ def manage_admins(request):
         return Response({"detail": "Enter a valid email address."}, status=status.HTTP_400_BAD_REQUEST)
     if branch not in BRANCH_GROUP_MAP:
         return Response({"detail": "Choose a valid admin branch."}, status=status.HTTP_400_BAD_REQUEST)
-    if branch == "SUPER_ADMIN" and not request.user.is_superuser:
+    if branch != "SUPER_ADMIN":
+        return Response({"detail": "Invite them instead, so they use their own account."}, status=status.HTTP_400_BAD_REQUEST)
+    if not request.user.is_superuser:
         return Response({"detail": TECHNICAL_ONLY}, status=status.HTTP_403_FORBIDDEN)
     if User.objects.filter(email__iexact=email).exists():
         return Response({"detail": "An account with this email already exists."}, status=status.HTTP_400_BAD_REQUEST)
@@ -225,14 +242,20 @@ def manage_admin_detail(request, pk: int):
     if request.method == "DELETE":
         if target.pk == request.user.pk:
             return Response({"detail": "You cannot delete your own account."}, status=400)
-        before = {"email": target.email, "branch": _primary_branch_code(target)}
+        unused = AdminAccountMeta.objects.filter(user=target, must_change_password=True).exists()
+        before = {"email": target.email, "branch": _primary_branch_code(target), "unused": unused}
         record(request.user, "ADMIN_ACCOUNT_REVOKED", target, before=before)
         target.is_staff = False
         target.is_superuser = False
-        target.is_active = False
-        target.groups.clear()
+        target.groups.remove(*Group.objects.filter(name__in=ADMIN_GROUPS))
+        # Only the role goes: the person keeps their own account, posts and sign-in.
+        # An account whose temporary password was never changed has no owner yet.
+        if not _is_own_account(target) and before["unused"]:
+            target.is_active = False
+            revoke_user_sessions(target.pk)
         target.save()
-        revoke_user_sessions(target.pk)
+        AdminAccountMeta.objects.filter(user=target).delete()
+        AdminDevice.objects.filter(user=target).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     before = {
@@ -242,6 +265,11 @@ def manage_admin_detail(request, pk: int):
     }
     data = request.data
     temp_password = None
+    if _is_own_account(target) and target.pk != request.user.pk and ({"reset_password", "email", "full_name"} & set(data)):
+        return Response(
+            {"detail": "This is their own account. They can reset their password themselves with Forgot password."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     with transaction.atomic():
         if "full_name" in data:

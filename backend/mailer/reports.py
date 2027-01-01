@@ -8,6 +8,7 @@ from django.db.models import Count
 from django.utils import timezone
 
 from accounts.models import StudentProfile
+from control.views_students import _students
 from accounts.roles import CREATIVE_ADMIN, ELECTORAL_ADMIN, active_admins, admin_accounts
 from audit.models import AuditLog
 from elections.models import CandidateApplication
@@ -64,7 +65,7 @@ def send_report(title: str, first: date, last: date) -> int:
     def n(value, label, change=""):
         return {"value": f"{value:,}", "label": label, "change": change}
 
-    students = StudentProfile.objects.exclude(user__in=admin_accounts())
+    students = StudentProfile.objects.filter(user__in=_students())
     official = within(PublicPublication, "published_at", publisher_type__in=OFFICIAL_TYPES)
     numbers = [
         [n(students.count(), "Student accounts"),

@@ -63,15 +63,14 @@ class ControlCenterRBACTests(TestCase):
         self.assertEqual(self.client.get("/api/control/electoral/overview/").status_code, 200)
         self.assertEqual(self.client.get("/api/control/software/audit/").status_code, 200)
 
-    def test_software_admin_creates_admin_with_temp_login_and_can_modify_later(self):
+    def test_the_technical_team_makes_the_first_super_admin_and_can_change_it_later(self):
         self.client.force_login(self.super_admin)
         create_res = self.client.post(
             "/api/control/admins/",
             {
                 "email": "new.alert@bassa.uat.com",
                 "full_name": "Kemi Welfare",
-                "branch": "ALERT_ADMIN",
-                "branch_title": "Welfare & Ethics Lead",
+                "branch": "SUPER_ADMIN",
             },
             format="json",
         )
@@ -79,7 +78,7 @@ class ControlCenterRBACTests(TestCase):
         payload = create_res.json()
         temp_pw = payload["temporary_password"]
         self.assertTrue(payload["must_change_password"])
-        self.assertEqual(len(mail.outbox), 2)  # the login, and an alert to the Super admin
+        self.assertEqual(len(mail.outbox), 3)  # the login, and an alert to each Super admin
         self.assertIn(temp_pw, self._login_email().body)
         self.assertIn("http://localhost:5173/admin", self._login_email().body)
 
@@ -92,7 +91,7 @@ class ControlCenterRBACTests(TestCase):
         )
         self.assertEqual(login_res.status_code, 200)
         self.assertTrue(login_res.json()["must_change_password"])
-        self.assertEqual(login_res.json()["admin_branches"], ["alert"])
+        self.assertEqual(login_res.json()["admin_branches"], ["software", "creative", "alert", "electoral"])
 
         # New admin sets their own permanent password and username
         setup_res = admin_client.post(
@@ -181,7 +180,7 @@ class ControlCenterRBACTests(TestCase):
                 {
                     "email": "prod.admin@bassa.uat.com",
                     "full_name": "Prod Admin",
-                    "branch": "CREATIVE_ADMIN",
+                    "branch": "SUPER_ADMIN",
                 },
                 format="json",
             )
@@ -189,7 +188,7 @@ class ControlCenterRBACTests(TestCase):
         data = res.json()
         self.assertTrue(data["email_sent"])
         self.assertNotIn("temporary_password", data)
-        self.assertEqual(len(mail.outbox), 2)  # the login, and an alert to the Super admin
+        self.assertEqual(len(mail.outbox), 3)  # the login, and an alert to each Super admin
         self.assertIn("Temporary password", self._login_email().body)
 
     def _login_email(self):

@@ -3,7 +3,7 @@ import { useAuth } from '../lib/useAuth'
 import { AREAS, menuFor } from './areas'
 import SectionPage from './SectionPage'
 import Shell from './Shell'
-import { NotAnAdmin, Setup, SignIn } from './SignIn'
+import { DeviceCode, NotAnAdmin, Setup, SignIn } from './SignIn'
 
 export default function AdminApp() {
   const { me } = useAuth()
@@ -16,6 +16,7 @@ export default function AdminApp() {
     )
   if (!me.authenticated) return <SignIn />
   if (me.must_change_password) return <Setup />
+  if (me.admin_code_needed) return <DeviceCode />
   const areas = AREAS.filter((area) => me.admin_branches?.includes(area.branch))
   if (areas.length === 0) return <NotAnAdmin />
 

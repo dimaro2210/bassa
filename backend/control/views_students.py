@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from accounts.activity import ONLINE_WINDOW
 from accounts.models import StudentProfile
-from accounts.roles import admin_accounts
+from accounts.roles import SUPER_ADMIN, admin_accounts
 from accounts.sessions import revoke_user_sessions
 from audit.models import record
 from faculty.models import Department
@@ -25,8 +25,12 @@ PAGE_SIZE = 25
 
 
 def _students():
-    """Everyone who signed up as a student. Admins are counted on their own page."""
-    return get_user_model().objects.filter(student_profile__isnull=False).exclude(pk__in=admin_accounts().values("pk"))
+    """
+    Everyone who signed up as a student, including those with an admin role on
+    the same account. Not Super admins: only the technical team may suspend one.
+    """
+    supers = admin_accounts().filter(Q(is_superuser=True) | Q(groups__name=SUPER_ADMIN))
+    return get_user_model().objects.filter(student_profile__isnull=False).exclude(pk__in=supers.values("pk"))
 
 
 def student_totals() -> dict:

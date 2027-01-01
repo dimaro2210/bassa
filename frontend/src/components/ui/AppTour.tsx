@@ -159,8 +159,12 @@ export function AppTourProvider({ children }: { children: ReactNode }) {
   }, [authenticated, launchTour])
 
   // Auto-trigger welcome tour for first-time app users, or page tour on first visit to a page
+  // A tour explains one page, so it must not follow the reader onto the next.
+  useEffect(() => () => setActive(null), [pathname])
+
   useEffect(() => {
-    if (me === null) return
+    // Nothing may cover an invitation that is waiting for an answer.
+    if (me === null || pathname === '/invitation') return
 
     let cancelled = false
     let pollTimer: number | undefined

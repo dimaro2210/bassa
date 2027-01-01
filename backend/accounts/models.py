@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class StudentProfile(models.Model):
@@ -91,6 +92,65 @@ class AdminAccountMeta(models.Model):
         return f"AdminMeta({self.user.email or self.user.username})"
 
 
+class InvitationQuerySet(models.QuerySet):
+    def waiting(self):
+        return self.filter(outcome=AdminInvitation.Outcome.WAITING, expires_at__gt=timezone.now())
+
+
+class AdminInvitation(models.Model):
+    """An offer of an admin role. Accepting adds the role to the person's own account."""
+
+    class Role(models.TextChoices):
+        # The labels are the group names in accounts/roles.py.
+        CREATIVE_ADMIN = "CREATIVE_ADMIN", "Creative Admin"
+        ALERT_ADMIN = "ALERT_ADMIN", "Alert Admin"
+        ELECTORAL_ADMIN = "ELECTORAL_ADMIN", "Electoral Admin"
+        SUPER_ADMIN = "SUPER_ADMIN", "Super admin"
+
+    class Outcome(models.TextChoices):
+        WAITING = "WAITING", "Waiting"
+        ACCEPTED = "ACCEPTED", "Accepted"
+        DECLINED = "DECLINED", "Turned down"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    DOES = {
+        "CREATIVE_ADMIN": "the feed, blog, notices, guides and showcase",
+        "ALERT_ADMIN": "safety reports, Student Voice and scam warnings",
+        "ELECTORAL_ADMIN": "elections, candidates, payments and the list of voters",
+        "SUPER_ADMIN": "everything on the site, and the other admins",
+    }
+
+    email = models.EmailField()
+    # Empty until somebody with that address has an account.
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name="admin_invitations"
+    )
+    role = models.CharField(max_length=20, choices=Role.choices)
+    invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    outcome = models.CharField(max_length=10, choices=Outcome.choices, default=Outcome.WAITING)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    objects = InvitationQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [models.Index(fields=["email", "outcome"])]
+
+    def __str__(self) -> str:
+        return f"{self.get_role_display()} invitation ({self.get_outcome_display()})"
+
+    @property
+    def does(self) -> str:
+        return self.DOES[self.role]
+
+    def close(self, outcome: str, user=None) -> None:
+        self.outcome = outcome
+        self.user = user or self.user
+        self.save(update_fields=["outcome", "user"])
+
+
 class UserProfile(models.Model):
     """Universal profile details (avatar, bio, contact) for any BASSA account."""
 
@@ -158,6 +218,7 @@ class AccountOTP(models.Model):
     PURPOSE_CHOICES = [
         ("VERIFY_EMAIL", "Verify email address"),
         ("PASSWORD_RESET", "Reset password"),
+        ("ADMIN_ACCESS", "Open the admin page"),
     ]
 
     user = models.ForeignKey(

@@ -80,14 +80,6 @@ class SendingTests(TestCase):
         self.login(APIClient(), "stu@x.ng")
         self.assertEqual(self.sent(), [])
 
-    def test_new_admin_alerts_the_super_admin(self):
-        self.as_user(self.boss).post(
-            "/api/control/admins/", {"branch": "ALERT_ADMIN", "full_name": "New One", "email": "new@x.ng"}, format="json"
-        )
-        self.assertEqual(
-            self.sent(), [("boss@x.ng", "Security alert: A new admin was created"), ("new@x.ng", "Your BASSA Alert Admin login")]
-        )
-
     def test_many_deletions_alert_once(self):
         creative = self.as_user(self.admin("creative", "Creative Admin"))
         for n in range(12):

@@ -23,7 +23,7 @@ from django.views.decorators.http import require_GET
 
 from accounts.activity import mark_seen
 from accounts.follows import unread_people
-from accounts.models import Follow
+from accounts.models import AdminInvitation, Follow
 from blog.models import BlogPost
 from content.workflow import ContentStatus
 from elections.models import CandidateApplication, Election, ElectoralPosition, Vote
@@ -90,6 +90,7 @@ def ensure_realtime_signals() -> None:
         PublicationLike,
         PublicationComment,
         Follow,
+        AdminInvitation,
         BlogPost,
         FeedbackSubmission,
         SafetyReport,

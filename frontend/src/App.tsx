@@ -18,6 +18,7 @@ const Departments = lazy(() => import('./pages/Departments'))
 const Executives = lazy(() => import('./pages/Executives'))
 const Guide = lazy(() => import('./pages/Guide'))
 const Guides = lazy(() => import('./pages/Guides'))
+const Invitation = lazy(() => import('./pages/Invitation'))
 const LeaderProfile = lazy(() => import('./pages/LeaderProfile'))
 const Leaders = lazy(() => import('./pages/Leaders'))
 const Login = lazy(() => import('./pages/Login'))
@@ -106,6 +107,7 @@ export default function App() {
           <Route path="voice" element={<Voice />} /> {/* S15 */}
           <Route path="voice/submitted" element={<VoiceSubmitted />} /> {/* S16 */}
           <Route path="voice/status" element={<VoiceStatus />} /> {/* S17 */}
+          <Route path="invitation" element={<Invitation />} />
           <Route path="account" element={<Account />} />
 
           <Route path="blog" element={<Blog />} /> {/* S19 */}

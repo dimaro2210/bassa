@@ -7,6 +7,7 @@ from . import (
     views_creative,
     views_dashboards,
     views_electoral,
+    views_invitations,
     views_records,
     views_software,
     views_students,
@@ -20,6 +21,9 @@ urlpatterns = [
     path("dashboard/alert/", views_dashboards.alert_dashboard, name="control-dashboard-alert"),
     path("dashboard/electoral/", views_dashboards.electoral_dashboard, name="control-dashboard-electoral"),
     path("admins/", views_admins.manage_admins, name="control-admins"),
+    path("invitations/", views_invitations.invitations, name="control-invitations"),
+    path("invitations/people/", views_invitations.find_people, name="control-invitation-people"),
+    path("invitations/<int:pk>/", views_invitations.cancel_invitation, name="control-invitation-cancel"),
     path("admins/<int:pk>/", views_admins.manage_admin_detail, name="control-admin-detail"),
     # Creative Admin
     path("creative/blog/", views_creative.creative_blog, name="control-creative-blog"),

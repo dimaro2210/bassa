@@ -3,7 +3,8 @@ import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { field } from '../components/control/styles'
 import { siteUrl } from '../lib/adminSite'
-import { ApiError } from '../lib/api'
+import CodeForm, { problemText } from '../components/control/CodeForm'
+import { ApiError, apiPost } from '../lib/api'
 import { ICON } from '../lib/icons'
 import { useAuth } from '../lib/useAuth'
 
@@ -72,7 +73,7 @@ export function SignIn() {
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
         <p className="text-sm text-fg-muted">
-          Forgot your password? Ask the Super admin for a new one, or{' '}
+          Use the same email and password as your BASSA account. Forgot your password? You can{' '}
           <a href={siteUrl('/login')} className="font-semibold text-link underline">
             reset it on the main site
           </a>
@@ -143,6 +144,57 @@ export function Setup() {
           Sign out
         </button>
       </form>
+    </Frame>
+  )
+}
+
+/** An admin on a browser we have not seen: a code goes to their email first. */
+export function DeviceCode() {
+  const { me, refreshMe } = useAuth()
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const email = me?.authenticated ? me.email : ''
+
+  async function send() {
+    await apiPost('/auth/admin-code/', {})
+  }
+
+  return (
+    <Frame title="New device" intro="To keep the admin page safe, confirm it is you. You only do this once on each device.">
+      {sent ? (
+        <CodeForm
+          email={email}
+          button="Open admin page"
+          onResend={send}
+          onConfirm={async (code) => {
+            await apiPost('/auth/admin-code/', { code })
+            await refreshMe()
+          }}
+        />
+      ) : (
+        <div className="space-y-4">
+          {problem && <Problem>{problem}</Problem>}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              setProblem(null)
+              try {
+                await send()
+                setSent(true)
+              } catch (err) {
+                setProblem(problemText(err))
+              }
+              setBusy(false)
+            }}
+            className="btn-maroon w-full"
+          >
+            {busy ? 'Sending…' : `Send a code to ${email}`}
+          </button>
+        </div>
+      )}
     </Frame>
   )
 }

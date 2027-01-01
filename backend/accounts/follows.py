@@ -123,19 +123,28 @@ def _new_followers(user):
 
 
 def unread_people(user) -> int:
-    """New followers, plus one for any number of new profile visits."""
+    """Invitations and new followers, plus one for any number of new profile visits."""
     if not user or not user.is_authenticated:
         return 0
+    from .invitations import open_invitations
+
     visits = _recent_visits(user).filter(is_read=False).exists()
-    return _new_followers(user).filter(is_read=False).count() + int(visits)
+    return (
+        _new_followers(user).filter(is_read=False).count()
+        + int(visits)
+        + open_invitations(user).filter(is_read=False).count()
+    )
 
 
 @api_view(["GET", "POST"])
 @permission_classes([SignedIn])
 def notices(request):
-    """Who followed me, and how many people opened my profile this week. POST marks them as read."""
+    """Admin invitations, who followed me, and how many people opened my profile this week. POST marks them as read."""
+    from .invitations import describe, open_invitations
+
     user = request.user
     if request.method == "POST":
+        open_invitations(user).update(is_read=True)
         Follow.objects.filter(followed=user, is_read=False).update(is_read=True)
         ProfileView.objects.filter(person=user, is_read=False).update(is_read=True)
     visits = _recent_visits(user)
@@ -144,6 +153,7 @@ def notices(request):
     return Response(
         {
             "unread": unread_people(user),
+            "invitations": [describe(i) for i in open_invitations(user).select_related("invited_by")],
             "visits": latest
             and {
                 "count": visits.count(),

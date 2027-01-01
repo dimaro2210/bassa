@@ -59,18 +59,16 @@ class SuperAdminRoleTests(Base):
         for user in (self.boss, self.creative):
             self.assertEqual(self.as_user(user).get("/django-admin/").status_code, 302)
 
-    def test_super_admin_creates_the_three_admins_but_not_another_super_admin(self):
-        client = self.as_user(self.boss)
+    def test_only_the_technical_team_makes_a_login_and_only_for_a_super_admin(self):
+        client, tech = self.as_user(self.boss), self.as_user(self.tech)
         body = {"full_name": "New Person", "email": "new@x.ng"}
         self.assertEqual(client.post("/api/control/admins/", {**body, "branch": "SUPER_ADMIN"}, format="json").status_code, 403)
-        for branch, area in (("CREATIVE_ADMIN", "creative"), ("ALERT_ADMIN", "alert"), ("ELECTORAL_ADMIN", "electoral")):
-            res = client.post("/api/control/admins/", {**body, "email": f"{area}@new.ng", "branch": branch}, format="json")
-            self.assertEqual((res.status_code, res.json()["branches"]), (201, [area]))
-            user = get_user_model().objects.get(email=f"{area}@new.ng")
-            self.assertFalse(user.is_staff or user.is_superuser)
-        self.assertEqual(client.patch(f"/api/control/admins/{user.pk}/", {"branch": "SUPER_ADMIN"}, format="json").status_code, 403)
-        res = self.as_user(self.tech).post("/api/control/admins/", {**body, "branch": "SUPER_ADMIN"}, format="json")
-        self.assertEqual(res.status_code, 201)
+        for who in (client, tech):
+            self.assertEqual(who.post("/api/control/admins/", {**body, "branch": "ALERT_ADMIN"}, format="json").status_code, 400)
+        self.assertEqual(
+            client.patch(f"/api/control/admins/{self.creative.pk}/", {"branch": "SUPER_ADMIN"}, format="json").status_code, 403
+        )
+        self.assertEqual(tech.post("/api/control/admins/", {**body, "branch": "SUPER_ADMIN"}, format="json").status_code, 201)
         self.assertFalse(get_user_model().objects.get(email="new@x.ng").is_superuser)
 
     def test_super_admins_cannot_touch_each_other_or_the_technical_team(self):

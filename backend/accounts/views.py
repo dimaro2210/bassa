@@ -45,6 +45,7 @@ from showcase.models import CreativeProfile, StudentProject
 from .models import AccountOTP, AdminAccountMeta, StudentProfile, StudentRecord, UserProfile
 from .access import Public
 from .activity import mark_seen
+from .admin_codes import ask_for_code_if_new_device
 from .handles import ensure_handle, handle_problem
 from .roles import STUDENT, admin_branches_for, roles_for
 from .roster import NO_MATCH, find_record, normalise_matric
@@ -53,6 +54,7 @@ from .sessions import revoke_user_sessions
 logger = logging.getLogger(__name__)
 GENERIC_ERROR = "Matric number / email or password is incorrect."
 OTP_TTL_MINUTES = 15
+OTP_EMAILS = {"VERIFY_EMAIL": "verify_email", "PASSWORD_RESET": "reset_password", "ADMIN_ACCESS": "admin_code"}
 OTP_MAX_ATTEMPTS = 5
 OTP_MAX_PER_HOUR = 5
 # Counted per account, not per IP address, because a client can fake its IP
@@ -103,7 +105,7 @@ def _issue_otp_email(user, purpose: str, wait: bool = True) -> bool:
         code_hash=_hash_otp(code),
         expires_at=now + timedelta(minutes=OTP_TTL_MINUTES),
     )
-    kind = "verify_email" if purpose == "VERIFY_EMAIL" else "reset_password"
+    kind = OTP_EMAILS[purpose]
     if not wait:
         notify(kind, user.email, name=user.first_name or "there", code=code, minutes=OTP_TTL_MINUTES)
         return True
@@ -199,6 +201,7 @@ def me_payload(user, request=None) -> dict:
         "can_open_control": bool(branches),
         "admin_branches": branches,
         "must_change_password": bool(meta.must_change_password) if meta else False,
+        "admin_code_needed": bool(getattr(user, "admin_code_needed", False)),
         "branch_title": meta.branch_title if meta else "",
         "avatar_url": avatar_url,
         "cover_url": cover_url,
@@ -286,6 +289,7 @@ def login_view(request):
 
     cache.delete(attempts_key)
     login(request, user)
+    ask_for_code_if_new_device(request, user)
     if admin_branches_for(user):
         record(user, "ADMIN_SIGNED_IN", user)
     response = Response(me_payload(user, request))

@@ -1,4 +1,4 @@
-import { AtSign, Eye, UserPlus } from 'lucide-react'
+import { AtSign, Eye, ShieldCheck, UserPlus } from 'lucide-react'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -19,11 +19,17 @@ export default function MentionNotices({ onOpen }: { onOpen: () => void }) {
   }, [])
 
   const visits = people?.visits
+  const invitations = people?.invitations ?? []
   const followers = people?.followers.slice(0, 5) ?? []
   const myPage = me?.authenticated && me.handle ? `/people/${me.handle}` : '/account'
-  if (mentions.length === 0 && followers.length === 0 && !visits) return null
+  if (mentions.length === 0 && followers.length === 0 && invitations.length === 0 && !visits) return null
   return (
     <ul aria-label="About you" className="max-h-72 divide-y divide-line overflow-y-auto border-b border-line">
+      {invitations.map((invitation) => (
+        <Notice key={`i${invitation.id}`} to="/invitation" onOpen={onOpen} isRead={invitation.is_read} icon={ShieldCheck} at={invitation.created_at}>
+          You are invited to be <strong>{invitation.role}</strong>. Tap to answer
+        </Notice>
+      ))}
       {visits && (
         <Notice to={myPage} onOpen={onOpen} isRead={visits.is_read} icon={Eye} at={visits.last_at}>
           {visits.count === 1 ? 'Somebody viewed your profile' : `${visits.count} people viewed your profile this week`}

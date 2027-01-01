@@ -26,6 +26,8 @@ KINDS = {
     "password_changed": ("Your BASSA password was changed", "If this was not you, act now."),
     "account_status": ("About your BASSA account", "The status of your account has changed."),
     "admin_login": ("Your BASSA {role} login", "Sign in and choose your own password."),
+    "admin_invite": ("You are invited to be BASSA {role}", "Accept it with the account you already have."),
+    "admin_code": ("Your BASSA admin code", "Your 6-digit code is inside."),
     "security_alert": ("Security alert: {title}", "Something on BASSA needs your attention."),
     "report": ("{title}, {period}", "Students, posts and admin activity."),
     "urgent_report": ("Urgent safety report {code}", "Please open it now."),

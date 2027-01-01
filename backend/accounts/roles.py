@@ -62,7 +62,9 @@ def admin_branches_for(user) -> list[str]:
 
 
 def admin_ready(user) -> bool:
-    """False while an admin still has the temporary password somebody else chose."""
+    """False while an admin has a temporary password, or a new device has not given its emailed code."""
+    if getattr(user, "admin_code_needed", False):
+        return False
     meta = getattr(user, "admin_meta", None)
     return meta is None or not meta.must_change_password
 

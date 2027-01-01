@@ -1,0 +1,107 @@
+import { Activity, ArrowLeft, ChevronRight, CircleUser, IdCard, KeyRound, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import EditProfile from '../components/settings/EditProfile'
+import { MyActivity, MyVoice } from '../components/settings/History'
+import Password from '../components/settings/Password'
+import PersonalDetails from '../components/settings/PersonalDetails'
+import MenuItem from '../components/ui/MenuItem'
+import { adminUrl } from '../lib/adminSite'
+import { ICON } from '../lib/icons'
+import { useMediaQuery } from '../lib/usePageScroll'
+import type { SignedInMe } from '../lib/types'
+import { useAuth } from '../lib/useAuth'
+
+const SECTIONS: { id: string; label: string; icon: typeof IdCard; show: (me: SignedInMe) => ReactNode }[] = [
+  { id: 'profile', label: 'Edit profile', icon: UserPen, show: (me) => <EditProfile me={me} /> },
+  { id: 'details', label: 'Personal details', icon: IdCard, show: (me) => <PersonalDetails me={me} /> },
+  { id: 'password', label: 'Password', icon: KeyRound, show: () => <Password /> },
+  { id: 'voice', label: 'Voice and blog posts', icon: Megaphone, show: () => <MyVoice /> },
+  { id: 'activity', label: 'Votes and entries', icon: Activity, show: () => <MyActivity /> },
+]
+
+/** Private settings. What others see is the profile page, /people/<handle>. */
+export default function Settings() {
+  const { me, logout } = useAuth()
+  const navigate = useNavigate()
+  const { section: wanted } = useParams()
+  // Wide screens have the list and a section side by side; phones show one at a time.
+  const wide = useMediaQuery('(min-width: 768px)')
+  const [problem, setProblem] = useState<string | null>(null)
+  if (!me?.authenticated) return null
+
+  const open = SECTIONS.find((s) => s.id === wanted)
+  if (wanted && !open) return <Navigate to="/settings" replace />
+  const section = open ?? (wide ? SECTIONS[0] : undefined)
+
+  async function signOut() {
+    setProblem(null)
+    try {
+      await logout()
+      navigate('/', { replace: true })
+    } catch {
+      setProblem('You are still signed in. Check your connection and try again.')
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-[1000px] px-4 py-4 sm:px-8 sm:py-8">
+      {(wide || !section) && <h1 className="mb-4 px-4 text-3xl font-bold text-heading md:px-0">Settings</h1>}
+      <div className="md:grid md:grid-cols-[260px_1fr] md:items-start md:gap-6">
+        {(wide || !section) && (
+          <nav aria-label="Settings" className="rounded-card bg-card p-2 shadow-card">
+            <ul>
+              {SECTIONS.map((s) => (
+                <MenuItem
+                  key={s.id}
+                  icon={s.icon}
+                  to={`/settings/${s.id}`}
+                  current={section?.id === s.id}
+                  after={<ChevronRight size={ICON.sm} className="shrink-0 text-fg-muted md:hidden" aria-hidden />}
+                >
+                  {s.label}
+                </MenuItem>
+              ))}
+            </ul>
+            <ul className="mt-2 border-t border-line pt-2">
+              {me.can_open_control && (
+                <MenuItem icon={ShieldCheck} href={adminUrl}>
+                  Switch to admin
+                </MenuItem>
+              )}
+              {me.handle && (
+                <MenuItem icon={CircleUser} to={`/people/${me.handle}`}>
+                  My profile
+                </MenuItem>
+              )}
+              <MenuItem icon={LogOut} onClick={() => void signOut()}>
+                Log out
+              </MenuItem>
+            </ul>
+            {problem && (
+              <p role="alert" className="px-4 py-2 font-semibold text-signal">
+                {problem}
+              </p>
+            )}
+          </nav>
+        )}
+        {section && (
+          <section aria-labelledby="settings-section">
+            {!wide && (
+              <Link to="/settings" className="mb-2 inline-flex min-h-11 items-center gap-2 font-semibold text-link">
+                <ArrowLeft size={ICON.md} aria-hidden /> Settings
+              </Link>
+            )}
+            <div className="rounded-card bg-card p-5 shadow-card sm:p-8">
+              <h2 id="settings-section" className="mb-5 text-2xl font-bold text-heading">
+                {section.label}
+              </h2>
+              {section.show(me)}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  )
+}

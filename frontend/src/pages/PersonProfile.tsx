@@ -1,11 +1,13 @@
-import { Bookmark, Camera, Grid3x3, Settings, ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
+import { Bookmark, Ellipsis, Grid3x3, ImagePlus, LogOut, RotateCcw, Settings, ShieldCheck } from 'lucide-react'
+import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import FollowButton from '../components/publications/FollowButton'
 import PeopleSheet from '../components/publications/PeopleSheet'
 import PostTile from '../components/publications/PostTile'
+import Sheet from '../components/publications/Sheet'
 import Avatar from '../components/ui/Avatar'
+import MenuItem from '../components/ui/MenuItem'
 import { ErrorState, SkeletonText } from '../components/ui/States'
 import { ApiError, apiPatchForm, useApi } from '../lib/api'
 import { formatCount } from '../lib/format'
@@ -23,14 +25,17 @@ const DEFAULT_COVER = '/images/campus.webp'
 const quiet =
   'inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-fg/10 px-4 font-bold text-fg transition-colors hover:bg-fg/15 sm:flex-none'
 
-/** Someone's page: photo, numbers, bio and posts. Contact details are never here; your own are on /account. */
+/** Someone's page: photo, numbers, bio and posts. Contact details are never here; your own are in /settings. */
 export default function PersonProfile() {
   const { handle = '' } = useParams()
   const [limit, setLimit] = useState(PAGE)
   const [saved, setSaved] = useState(false)
   const [list, setList] = useState<'followers' | 'following' | null>(null)
   const [copied, setCopied] = useState(false)
-  const { me, refreshMe } = useAuth()
+  const { me, refreshMe, logout } = useAuth()
+  const navigate = useNavigate()
+  const [menu, setMenu] = useState(false)
+  const coverRef = useRef<HTMLInputElement>(null)
   const [cover, setCover] = useState<'saving' | string | null>(null)
   const person = useApi<Person>(`/people/${encodeURIComponent(handle)}/`)
   const query = saved ? 'view=saved' : `by=${encodeURIComponent(handle)}`
@@ -55,16 +60,30 @@ export default function PersonProfile() {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
+    const form = new FormData()
+    form.append('cover_image', await shrinkPhoto(file))
+    await saveCover(form)
+  }
+
+  async function saveCover(form: FormData) {
     setCover('saving')
     try {
-      const form = new FormData()
-      form.append('cover_image', await shrinkPhoto(file))
       await apiPatchForm('/auth/profile/', form)
       person.refreshSilent()
       void refreshMe()
       setCover(null)
     } catch (error) {
       setCover(error instanceof ApiError ? error.message : 'The cover was not saved. Check your connection.')
+    }
+  }
+
+  async function signOut() {
+    setMenu(false)
+    try {
+      await logout()
+      navigate('/', { replace: true })
+    } catch {
+      setCover('You are still signed in. Check your connection and try again.')
     }
   }
 
@@ -92,18 +111,10 @@ export default function PersonProfile() {
       <div className="relative h-60 bg-brand-strong sm:h-72">
         <img src={data.cover_url ?? DEFAULT_COVER} alt="" className="h-full w-full object-cover" />
         <div aria-hidden className="absolute inset-0 bg-linear-to-b from-black/35 via-transparent to-black/25" />
-        {data.is_me && (
-          <label className="absolute bottom-10 right-4 flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-black/60 px-4 text-sm font-semibold text-white hover:bg-black/75 has-focus-visible:ring-2 has-focus-visible:ring-white">
-            <Camera size={ICON.sm} aria-hidden />
-            {cover === 'saving' ? 'Saving…' : 'Change cover'}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              disabled={cover === 'saving'}
-              onChange={changeCover}
-              className="sr-only"
-            />
-          </label>
+        {cover === 'saving' && (
+          <p role="status" className="absolute inset-0 flex items-center justify-center font-semibold text-white">
+            Saving cover…
+          </p>
         )}
       </div>
       <header className="relative -mt-6 rounded-t-3xl bg-canvas px-4 pb-5">
@@ -133,13 +144,15 @@ export default function PersonProfile() {
             <p className="truncate text-fg-muted">@{data.handle}</p>
           </div>
           {data.is_me && (
-            <Link
-              to="/account"
-              aria-label="Account details and settings"
+            <button
+              type="button"
+              onClick={() => setMenu(true)}
+              aria-haspopup="dialog"
+              aria-label="Menu"
               className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-fg/5"
             >
-              <Settings size={ICON.lg} aria-hidden />
-            </Link>
+              <Ellipsis size={ICON.lg} aria-hidden />
+            </button>
           )}
         </div>
 
@@ -148,7 +161,7 @@ export default function PersonProfile() {
 
         <div className="mt-4 flex gap-2">
           {data.is_me ? (
-            <Link to="/account?tab=edit" className={quiet}>
+            <Link to="/settings/profile" className={quiet}>
               Edit profile
             </Link>
           ) : (
@@ -166,12 +179,6 @@ export default function PersonProfile() {
             <span role="status">{copied ? 'Link copied' : 'Share profile'}</span>
           </button>
         </div>
-        {data.is_me && me?.authenticated && me.can_open_control && (
-          <a href={adminUrl} className="btn-maroon mt-2 w-full sm:w-auto">
-            <ShieldCheck size={ICON.sm} aria-hidden />
-            Switch to admin
-          </a>
-        )}
       </header>
 
       {data.is_me && (
@@ -216,6 +223,48 @@ export default function PersonProfile() {
         </button>
       )}
 
+      {data.is_me && (
+        <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={changeCover} aria-label="New cover picture" className="hidden" />
+      )}
+      {menu && (
+        <Sheet side title="Menu" onClose={() => setMenu(false)}>
+          <ul className="flex-1 overflow-y-auto p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {me?.authenticated && me.can_open_control && (
+              <MenuItem icon={ShieldCheck} href={adminUrl}>
+                Switch to admin
+              </MenuItem>
+            )}
+            <MenuItem icon={Settings} to="/settings">
+              Settings
+            </MenuItem>
+            <MenuItem
+              icon={ImagePlus}
+              onClick={() => {
+                coverRef.current?.click()
+                setMenu(false)
+              }}
+            >
+              Change cover
+            </MenuItem>
+            {data.cover_url && (
+              <MenuItem
+                icon={RotateCcw}
+                onClick={() => {
+                  setMenu(false)
+                  const form = new FormData()
+                  form.append('remove_cover', 'true')
+                  void saveCover(form)
+                }}
+              >
+                Use the default cover
+              </MenuItem>
+            )}
+            <MenuItem icon={LogOut} onClick={() => void signOut()}>
+              Log out
+            </MenuItem>
+          </ul>
+        </Sheet>
+      )}
       {list && (
         <PeopleSheet
           handle={data.handle}

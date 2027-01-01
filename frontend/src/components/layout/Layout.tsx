@@ -91,7 +91,7 @@ export default function Layout() {
               </div>
             }
           >
-            <div key={pathname} className="page-enter">
+            <div key={pathname.startsWith('/settings') ? '/settings' : pathname} className="page-enter">
               <Outlet />
             </div>
           </Suspense>

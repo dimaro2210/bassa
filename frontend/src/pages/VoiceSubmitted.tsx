@@ -75,7 +75,7 @@ export default function VoiceSubmitted() {
               <Link to="/voice/status" state={{ tracking_id: receipt.tracking_id }} className={receipt.blog_slug ? 'btn-outline' : 'btn-maroon'}>
                 Check Status
               </Link>
-              <Link to="/account" className="btn-outline">
+              <Link to="/settings/voice" className="btn-outline">
                 My Profile Posts
               </Link>
             </div>

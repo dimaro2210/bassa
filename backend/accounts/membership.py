@@ -100,7 +100,7 @@ def decide(membership: Membership, status: str, *, by, method=Membership.Method.
     tell(
         user, "MEMBERSHIP",
         "You are now a verified BASSA member" if good else "Your BASSA membership could not be verified",
-        "/account",
+        "/settings/details",
     )
     notify(
         "membership", user.email, name=user.first_name or "there", good=good, reason=reason,

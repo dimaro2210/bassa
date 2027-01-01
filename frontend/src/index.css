@@ -168,6 +168,16 @@ html.data-saver {
   --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
   --animate-slide-up: slide-up 0.5s var(--ease-glide) backwards;
   --animate-fade-in: fade-in 0.2s ease-out backwards;
+  --animate-slide-left: slide-left 0.3s var(--ease-glide) backwards;
+
+  @keyframes slide-left {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
 
   @keyframes slide-up {
     from {

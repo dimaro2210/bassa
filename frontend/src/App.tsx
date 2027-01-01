@@ -1,6 +1,7 @@
 import { lazy, useEffect } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
 import { adminUrl } from './lib/adminSite'
+import { useAuth } from './lib/useAuth'
 import RequireAuth from './components/auth/RequireAuth'
 import Layout from './components/layout/Layout'
 import GreetingPreloader from './components/ui/components-preloaders-greetings'
@@ -8,7 +9,6 @@ import Home from './pages/Home'
 
 // Each page is its own download, so opening one does not fetch them all.
 const About = lazy(() => import('./pages/About'))
-const Account = lazy(() => import('./pages/Account'))
 const Alumni = lazy(() => import('./pages/Alumni'))
 const Blog = lazy(() => import('./pages/Blog'))
 const BlogPost = lazy(() => import('./pages/BlogPost'))
@@ -30,6 +30,7 @@ const PublicationDetail = lazy(() => import('./pages/PublicationDetail'))
 const Publications = lazy(() => import('./pages/Publications'))
 const Scams = lazy(() => import('./pages/Scams'))
 const Search = lazy(() => import('./pages/Search'))
+const Settings = lazy(() => import('./pages/Settings'))
 const Showcase = lazy(() => import('./pages/Showcase'))
 const StaffDirectory = lazy(() => import('./pages/StaffDirectory'))
 const StaffProfile = lazy(() => import('./pages/StaffProfile'))
@@ -62,6 +63,14 @@ function usePreloadCommonPages() {
 function ToAdmin() {
   useEffect(() => window.location.replace(adminUrl), [])
   return null
+}
+
+/** /account was profile and settings in one. Old links still work. */
+function OldAccount() {
+  const { me } = useAuth()
+  const [params] = useSearchParams()
+  const profile = me?.authenticated && me.handle ? `/people/${me.handle}` : '/settings'
+  return <Navigate to={params.get('tab') === 'edit' ? '/settings/profile' : profile} replace />
 }
 
 // Routes follow the screen list in the BASSA blueprint (section 2).
@@ -108,7 +117,8 @@ export default function App() {
           <Route path="voice/submitted" element={<VoiceSubmitted />} /> {/* S16 */}
           <Route path="voice/status" element={<VoiceStatus />} /> {/* S17 */}
           <Route path="invitation" element={<Invitation />} />
-          <Route path="account" element={<Account />} />
+          <Route path="settings/:section?" element={<Settings />} />
+          <Route path="account" element={<OldAccount />} />
 
           <Route path="blog" element={<Blog />} /> {/* S19 */}
           <Route path="blog/:slug" element={<BlogPost />} /> {/* S20 */}

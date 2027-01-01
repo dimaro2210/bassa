@@ -23,7 +23,7 @@ export default function MentionNotices({ onOpen }: { onOpen: () => void }) {
   const invitations = people?.invitations ?? []
   const notices = people?.notices ?? []
   const followers = people?.followers.slice(0, 5) ?? []
-  const myPage = me?.authenticated && me.handle ? `/people/${me.handle}` : '/account'
+  const myPage = me?.authenticated && me.handle ? `/people/${me.handle}` : '/settings'
   if (mentions.length === 0 && followers.length === 0 && invitations.length === 0 && notices.length === 0 && !visits) return null
   return (
     <ul aria-label="About you" className="max-h-72 divide-y divide-line overflow-y-auto border-b border-line">

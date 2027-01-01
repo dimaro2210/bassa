@@ -185,7 +185,7 @@ def finish(request):
         "welcome", email, name=first,
         steps=[
             {"title": "Say hello", "text": "Share your first post in Public Information.", "url": f"{site}/publications"},
-            {"title": "Your profile", "text": "Add your photo and a few words about yourself.", "url": f"{site}/account?tab=edit"},
+            {"title": "Your profile", "text": "Add your photo and a few words about yourself.", "url": f"{site}/settings/profile"},
             {"title": "Find help", "text": "Guides for registration, fees and results.", "url": f"{site}/tutorials"},
         ],
     )

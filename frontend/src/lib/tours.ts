@@ -27,7 +27,7 @@ export function tourKeyForPath(pathname: string): string | null {
   if (clean === '/alert' || clean === '/scams') return 'alert'
   if (clean === '/tutorials' || clean.startsWith('/tutorials/')) return 'tutorials'
   if (clean === '/blog' || clean.startsWith('/blog/')) return 'blog'
-  if (clean === '/account') return 'account'
+  if (clean === '/settings') return 'settings'
   if (clean === '/alumni') return 'alumni'
   if (clean === '/leadership/staff' || clean.startsWith('/leadership/staff/')) return 'staff'
   if (clean === '/leadership/students' || clean.startsWith('/leadership/students/')) return 'leaders'
@@ -371,24 +371,15 @@ export const PAGE_TOURS: Record<string, PageTourDefinition> = {
     ],
   },
 
-  account: {
-    key: 'account',
-    label: 'Your Profile Tour',
+  settings: {
+    key: 'settings',
+    label: 'Settings Tour',
     steps: [
       {
-        id: 'acct-header',
-        selector: '[aria-label="Profile header"]',
-        title: 'Cover & Profile Card',
-        description:
-          'Personalize your profile with a custom background cover image, avatar photo, and verify your matric & branch badges.',
-        placement: 'bottom',
-      },
-      {
-        id: 'acct-tabs',
-        selector: '[aria-label="Profile sections"]',
-        title: 'Manage Posts, Details & Security',
-        description:
-          'Open "My Posts & Voice" to see every suggestion and blog post you created, or switch tabs to edit your bio and password.',
+        id: 'settings-list',
+        selector: 'nav[aria-label="Settings"]',
+        title: 'Your Private Settings',
+        description: 'Change your photo, details and password here. Your profile is a separate page, and is what other members see.',
         placement: 'bottom',
       },
     ],

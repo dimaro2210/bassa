@@ -485,8 +485,8 @@ export interface ProfileSummaryResponse {
     voice_count?: number
     blog_posts_count?: number
   }
-  voice_posts?: ProfileVoicePost[]
-  blog_posts?: ProfileBlogPost[]
+  voice_posts: ProfileVoicePost[]
+  blog_posts: ProfileBlogPost[]
   applications: {
     id: number
     position_title: string
@@ -981,3 +981,6 @@ export interface MyShowcaseSubmissions {
   projects: StudentProject[]
   creatives: CreativeProfile[]
 }
+
+/** The signed-in person, once we know there is one. */
+export type SignedInMe = Extract<Me, { authenticated: true }>

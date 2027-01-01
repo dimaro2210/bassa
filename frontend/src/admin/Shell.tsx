@@ -86,7 +86,7 @@ export default function Shell({
               </button>
             </div>
             <a
-              href={siteUrl(me.handle ? `/people/${me.handle}` : '/account')}
+              href={siteUrl(me.handle ? `/people/${me.handle}` : '/settings')}
               title="Back to my profile"
               className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-full bg-card p-1.5 transition-colors hover:bg-line sm:pr-4"
             >

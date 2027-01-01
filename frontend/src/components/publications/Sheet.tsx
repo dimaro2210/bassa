@@ -5,24 +5,31 @@ import { createPortal } from 'react-dom'
 import { ICON } from '../../lib/icons'
 import { useDialog } from '../../lib/useDialog'
 
-/** A panel over the feed: a bottom sheet on phones, centred on wider screens. */
+/**
+ * A panel over the page: a bottom sheet on phones. On wider screens it is centred,
+ * or slides in from the right edge with side.
+ */
 export default function Sheet({
   title,
   onClose,
   children,
   className = '',
+  side = false,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   className?: string
+  side?: boolean
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   useDialog(panelRef, onClose)
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[2100] flex items-end justify-center bg-black/60 sm:items-center sm:p-6"
+      className={`fixed inset-0 z-[2100] flex items-end justify-center bg-black/60 ${
+        side ? 'animate-fade-in overflow-hidden sm:items-stretch sm:justify-end' : 'sm:items-center sm:p-6'
+      }`}
       onClick={onClose}
     >
       <div
@@ -32,7 +39,9 @@ export default function Sheet({
         aria-label={title}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[92dvh] w-full max-w-[470px] flex-col overflow-hidden rounded-t-3xl bg-card shadow-float outline-none sm:rounded-3xl ${className}`}
+        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-card shadow-float outline-none ${
+          side ? 'animate-slide-up sm:max-h-none sm:w-80 sm:animate-slide-left sm:rounded-none sm:rounded-l-3xl' : 'max-w-[470px] sm:rounded-3xl'
+        } ${className}`}
       >
         <div className="flex items-center justify-between border-b border-line py-1.5 pl-4 pr-1.5">
           <h2 className="text-base font-bold text-heading">{title}</h2>

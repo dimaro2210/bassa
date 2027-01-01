@@ -423,8 +423,8 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
           <ul className="space-y-1">
             <li>
               <NavLink
-                to="/account"
-                onMouseEnter={(e) => showTip('Profile & Settings', e.currentTarget)}
+                to="/settings"
+                onMouseEnter={(e) => showTip('Settings', e.currentTarget)}
                 onMouseLeave={clearTip}
                 className={({ isActive }) =>
                   `group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors duration-150 ${
@@ -445,7 +445,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
                       />
                     )}
                     <Settings size={18} className="shrink-0" aria-hidden />
-                    {!collapsed && <span className="min-w-0 flex-1 truncate">Setting</span>}
+                    {!collapsed && <span className="min-w-0 flex-1 truncate">Settings</span>}
                   </>
                 )}
               </NavLink>
@@ -582,7 +582,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
         {collapsed ? (
           <div data-tour="account-link" className="flex flex-col items-center gap-2">
             <Link
-              to={me.handle ? `/people/${me.handle}` : '/account'}
+              to={me.handle ? `/people/${me.handle}` : '/settings'}
               onMouseEnter={(e) => showTip(`${me.name} · Profile`, e.currentTarget)}
               onMouseLeave={clearTip}
               aria-label={`Profile: ${me.name}`}
@@ -609,7 +609,7 @@ export default function DesktopSidebar({ collapsed, onToggleCollapse }: DesktopS
         ) : (
           <div data-tour="account-link" className="flex items-center gap-2 rounded-xl px-1.5 py-1">
             <Link
-              to={me.handle ? `/people/${me.handle}` : '/account'}
+              to={me.handle ? `/people/${me.handle}` : '/settings'}
               className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-canvas"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-canvas font-bold text-link">

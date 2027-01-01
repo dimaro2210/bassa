@@ -195,7 +195,7 @@ export default function Voice() {
               <Newspaper size={15} aria-hidden />
               View Campus Blog
             </Link>
-            <Link to="/account" className="btn-outline px-4 py-2 text-xs sm:text-sm">
+            <Link to="/settings/voice" className="btn-outline px-4 py-2 text-xs sm:text-sm">
               My Posts &amp; Suggestions
             </Link>
           </div>

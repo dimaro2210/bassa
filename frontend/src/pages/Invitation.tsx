@@ -28,8 +28,8 @@ export default function Invitation() {
               ? 'Confirm your email first. Then your invitation shows here.'
               : `It may have been used or cancelled, or it was sent to another email. You are signed in as ${me?.authenticated ? me.email : ''}.`}
           </p>
-          <Link to="/account" className="btn-outline mt-5">
-            My account
+          <Link to="/settings/details" className="btn-outline mt-5">
+            My details
           </Link>
         </section>
       )}

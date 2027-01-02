@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useDataSaver, useStoredState } from '../../lib/storage'
 import { useMediaQuery, usePageScroll } from '../../lib/usePageScroll'
 import { useAuth } from '../../lib/useAuth'
+import CommercialPopup from '../commercials/CommercialPopup'
 import BackButton from './BackButton'
 import BottomTabBar from './BottomTabBar'
 import DesktopSidebar from './DesktopSidebar'
@@ -102,6 +103,7 @@ export default function Layout() {
       </div>
       <PublicationToast desktopLeftClass={floatingLeftClass} />
       <BottomTabBar />
+      <CommercialPopup />
     </AppTourProvider>
   )
 }

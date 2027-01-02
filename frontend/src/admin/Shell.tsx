@@ -25,11 +25,14 @@ export default function Shell({
   menu,
   area,
   section,
+  bare = false,
   children,
 }: {
   menu: MenuGroup[]
   area: Area
   section: Section
+  /** The page brings its own heading. */
+  bare?: boolean
   children: ReactNode
 }) {
   const { me, logout } = useAuth()
@@ -202,10 +205,14 @@ export default function Shell({
           </aside>
 
           <main id="main" className="min-w-0 flex-1 pb-6">
-            <h1 className="text-3xl font-semibold tracking-tight text-heading sm:text-4xl">
-              {isOverview ? `${greeting()}, ${firstName(me)}` : section.label}
-            </h1>
-            <p className="mb-5 mt-1 text-fg-muted">{isOverview ? area.about : section.about}</p>
+            {!bare && (
+              <>
+                <h1 className="text-3xl font-semibold tracking-tight text-heading sm:text-4xl">
+                  {isOverview ? `${greeting()}, ${firstName(me)}` : section.label}
+                </h1>
+                <p className="mb-5 mt-1 text-fg-muted">{isOverview ? area.about : section.about}</p>
+              </>
+            )}
             {children}
           </main>
         </div>

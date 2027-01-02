@@ -18,6 +18,8 @@ interface Row {
   text: ReactNode
   at: string
   unread: boolean
+  /** Shown to the last word, such as a warning. */
+  whole?: boolean
 }
 
 const RED = 'text-[#ff5d73]'
@@ -40,7 +42,7 @@ function useRows(readUpTo: number): Row[] {
     })),
     ...(people?.notices ?? []).map((n) => ({
       key: `n${n.id}`, icon: Bell, colour: GOLD, to: n.in_admin ? `${adminUrl}${n.link}` : n.link, leaves: n.in_admin, at: n.created_at,
-      unread: !n.is_read, text: n.text,
+      unread: !n.is_read, text: n.text, whole: n.kind === 'WARNING' || n.kind === 'MESSAGE',
     })),
     ...(visits
       ? [{
@@ -124,7 +126,7 @@ export default function NotificationList({ onOpen, as: Title = 'h1' }: { onOpen?
                       <row.icon size={24} strokeWidth={2.25} aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1 leading-snug text-fg">
-                      <span className="line-clamp-3">{row.text}</span>
+                      <span className={row.whole ? '[overflow-wrap:anywhere]' : 'line-clamp-3'}>{row.text}</span>
                       <span className="mt-0.5 block text-sm text-fg-muted">{timeAgo(row.at)}</span>
                     </span>
                     {row.unread && (

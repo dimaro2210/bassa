@@ -10,7 +10,7 @@ SHOWN = 20
 
 def tell(user, kind: str, text: str, link: str, in_admin: bool = False) -> None:
     """`link` is a page of the main site, or of the admin panel when in_admin."""
-    Notice.objects.create(user=user, kind=kind, text=text[:200], link=link, in_admin=in_admin)
+    Notice.objects.create(user=user, kind=kind, text=text[:500], link=link, in_admin=in_admin)
 
 
 def _admins(*groups: str):
@@ -33,6 +33,7 @@ def tell_super_admins(kind: str, text: str, link: str) -> None:
 def describe(notice: Notice) -> dict:
     return {
         "id": notice.pk,
+        "kind": notice.kind,
         "text": notice.text,
         "link": notice.link,
         "in_admin": notice.in_admin,

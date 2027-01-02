@@ -1,6 +1,9 @@
 from django.urls import path
 
+from commercials import views as commercials
+
 from . import (
+    views_account,
     views,
     views_admins,
     views_alert,
@@ -79,6 +82,9 @@ urlpatterns = [
     path("help/<int:pk>/", views_support.answer_help, name="control-help-answer"),
     path("students/numbers/", views_students.student_numbers, name="control-student-numbers"),
     path("students/", views_students.student_list, name="control-students"),
+    path("students/<int:pk>/action/", views_account.account_action, name="control-account-action"),
+    path("creative/commercials/", commercials.manage, name="control-commercials"),
+    path("creative/commercials/<int:pk>/", commercials.manage_one, name="control-commercial"),
     path("students/<int:pk>/", views_students.student_detail, name="control-student-detail"),
     path("records/", views_records.record_types, name="control-record-types"),
     path("records/<slug:key>/", views_records.record_list, name="control-records"),

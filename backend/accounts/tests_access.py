@@ -25,6 +25,7 @@ PUBLIC = {
     "feedback/", "feedback/status/", "privacy/requests/", "support/help/",
     "publications/", "publications/notifications/", "publications/posts/<slug:slug>/",
     "publications/posts/<slug:slug>/comments/", "publications/tags/",
+    "commercials/now/", "commercials/<int:pk>/count/",
     "elections/paystack/webhook/",  # checked by Paystack's signature instead
     "auth/me/", "auth/login/", "auth/passkey-login/start/", "auth/passkey-login/finish/", "auth/signup/start/", "auth/signup/verify/", "auth/signup/finish/", "auth/forgot-password/", "auth/reset-password/",
     # Live updates carry public counts, plus the signed-in person's own.

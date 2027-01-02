@@ -110,7 +110,7 @@ class Notice(models.Model):
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notices")
     kind = models.CharField(max_length=30)
-    text = models.CharField(max_length=200)
+    text = models.CharField(max_length=500)
     link = models.CharField(max_length=200)
     in_admin = models.BooleanField(default=False, help_text="The link is a page of the admin panel.")
     is_read = models.BooleanField(default=False)
@@ -317,3 +317,25 @@ class Passkey(models.Model):
 
     def __str__(self) -> str:
         return f"{self.device} (user={self.user_id})"
+
+
+class AccountMark(models.Model):
+    """What an admin did or noted about an account. Only Super admins see these together."""
+
+    class Kind(models.TextChoices):
+        FLAG = "FLAG", "Flagged"
+        WARNING = "WARNING", "Warned"
+        NOTE = "NOTE", "Private note"
+        MESSAGE = "MESSAGE", "Message sent"
+        EMAIL = "EMAIL", "Email sent"
+
+    person = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="marks")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    text = models.TextField(max_length=3200)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    # A flag stays until somebody takes it off.
+    cleared_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]

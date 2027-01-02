@@ -435,6 +435,48 @@ html.data-saver {
     }
   }
 
+  /* A commercial drops in softly, then floats. */
+  .commercial-back {
+    background: rgb(7 15 28 / 0.62);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    animation: fade-in 0.25s ease-out;
+  }
+  html.data-saver .commercial-back {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .commercial-float {
+    animation:
+      commercial-in 0.55s cubic-bezier(0.34, 1.45, 0.5, 1) backwards,
+      commercial-float 5s ease-in-out 0.7s infinite;
+  }
+  .commercial-float:has(:focus-visible, video) {
+    animation-name: commercial-in, none;
+  }
+  @keyframes commercial-in {
+    from {
+      opacity: 0;
+      transform: translateY(-60px) scale(0.86);
+    }
+  }
+  @keyframes commercial-float {
+    50% {
+      transform: translateY(-7px);
+    }
+  }
+  .commercial-rings {
+    animation: commercial-rings 9s ease-in-out infinite alternate;
+  }
+  @keyframes commercial-rings {
+    from {
+      transform: rotate(-8deg);
+    }
+    to {
+      transform: rotate(8deg);
+    }
+  }
+
   /* Cutting a video: two sliders over one strip. Only their handles can be held. */
   .trimmer input {
     position: absolute;

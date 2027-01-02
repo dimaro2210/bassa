@@ -291,7 +291,7 @@ export interface PeopleListResponse {
 /** GET /auth/notices/ : new followers, and how many people opened my profile (never who). */
 export interface PeopleNotices {
   unread: number
-  notices: { id: number; text: string; link: string; in_admin: boolean; is_read: boolean; created_at: string }[]
+  notices: { id: number; kind: string; text: string; link: string; in_admin: boolean; is_read: boolean; created_at: string }[]
   invitations: AdminInvitation[]
   visits: { count: number; last_at: string; is_read: boolean } | null
   followers: { id: number; name: string; handle: string | null; is_read: boolean; created_at: string }[]
@@ -620,6 +620,7 @@ export interface StudentAccount {
   level: string
   email_verified: boolean
   is_active: boolean
+  is_flagged: boolean
   date_joined: string
   last_seen: string | null
   is_online: boolean
@@ -635,9 +636,47 @@ export interface StudentListResponse {
   results: StudentAccount[]
 }
 
+/** One thing that happened, on a person's admin page. */
+export interface AccountEvent {
+  at: string
+  kind: string
+  title: string
+  text: string
+  slug: string
+  by: string
+}
+
 export interface StudentAccountDetail extends StudentAccount {
-  posts: { title: string; slug: string; is_published: boolean; published_at: string }[]
-  comments: { body: string; post_title: string; post_slug: string; created_at: string }[]
+  handle: string | null
+  avatar_url: string | null
+  bio: string
+  phone: string
+  whatsapp: string
+  flag: { text: string; by: string; at: string } | null
+  numbers: Record<string, number>
+  timeline: AccountEvent[]
+}
+
+/** A floating announcement. */
+export interface Commercial {
+  id: number
+  title: string
+  text: string
+  image_url: string | null
+  video_url: string | null
+  button: string
+  link: string
+  often: 'ONCE' | 'DAILY' | 'ALWAYS'
+}
+
+export interface ManagedCommercial extends Commercial {
+  audience: 'EVERYONE' | 'BASSA' | 'NON_BASSA'
+  starts_at: string
+  ends_at: string | null
+  is_on: boolean
+  views: number
+  taps: number
+  created_at: string
 }
 
 /** One box in a Site records form, as the server describes it. */
@@ -1018,6 +1057,7 @@ export interface HelpRow extends MyHelpMessage {
 
 export interface ReportRow {
   id: number
+  person_id: number
   person: string
   person_handle: string | null
   person_active: boolean

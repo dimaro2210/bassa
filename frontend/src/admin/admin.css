@@ -80,3 +80,35 @@ html.admin main :is(input, select, textarea).border-2:focus {
 html.admin body::before {
   content: none;
 }
+/* A saved account report: the page itself, without the menus and buttons. */
+.print-only {
+  display: none;
+}
+@media print {
+  .print-only {
+    display: block;
+  }
+  .no-print,
+  html.admin header,
+  html.admin aside,
+  html.admin select {
+    display: none !important;
+  }
+  html.admin,
+  html.admin.dark {
+    --page: #fff;
+    --canvas: #fff;
+    --card: #fff;
+    --fg: #000;
+    --heading: #000;
+    --fg-muted: #444;
+    --line: #ccc;
+  }
+  html.admin .account-report section {
+    break-inside: auto;
+    border: 1px solid #ccc;
+  }
+  html.admin .account-report li {
+    break-inside: avoid;
+  }
+}

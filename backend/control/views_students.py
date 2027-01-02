@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from accounts.activity import ONLINE_WINDOW
 from accounts.closing import FORMER_VOTER, CannotDelete, delete_account
 from accounts.handles import ASSOCIATION_USERNAME
-from accounts.models import Membership, StudentProfile
+from accounts.models import AccountMark, Membership, StudentProfile
 from accounts.roles import SUPER_ADMIN, admin_accounts
 from accounts.sessions import revoke_user_sessions
 from audit.models import record
@@ -24,6 +24,7 @@ from publications.models import PublicationComment, PublicPublication
 from .permissions import IsSuperAdmin
 
 PAGE_SIZE = 25
+FLAGGED = AccountMark.objects.filter(kind=AccountMark.Kind.FLAG, cleared_at=None)
 
 
 # Said they are BASSA: checked, waiting, or now alumni.
@@ -91,6 +92,7 @@ def _with_counts(students):
         return Coalesce(Subquery(rows.values("n")), 0)
 
     return students.select_related("student_profile__department", "activity", "membership").annotate(
+        is_flagged=Exists(FLAGGED.filter(person=OuterRef("pk"))),
         post_count=count_of(PublicPublication, "uploaded_by"),
         comment_count=count_of(PublicationComment, "author"),
     )
@@ -111,6 +113,7 @@ def _row(user) -> dict:
         # Nobody else gets an account without first confirming their email.
         "email_verified": profile.email_verified if profile else True,
         "is_active": user.is_active,
+        "is_flagged": user.is_flagged,
         "date_joined": user.date_joined,
         "last_seen": seen.last_seen if seen else None,
         "is_online": bool(seen and seen.last_seen >= timezone.now() - ONLINE_WINDOW),
@@ -140,6 +143,7 @@ def student_list(request):
         "new": Q(date_joined__gte=now - timedelta(days=7)),
         "unverified": Q(student_profile__email_verified=False),
         "suspended": Q(is_active=False),
+        "flagged": Q(pk__in=FLAGGED.values("person")),
     }
     if params.get("show") in shows:
         students = students.filter(shows[params["show"]])
@@ -163,7 +167,7 @@ def student_list(request):
 @api_view(["GET", "PATCH", "DELETE"])
 @permission_classes([IsSuperAdmin])
 def student_detail(request, pk: int):
-    """One account with what it posted in public. PATCH is_active suspends it or lets it back in. DELETE removes it."""
+    """One account: see views_account. PATCH is_active suspends it or lets it back in. DELETE removes it."""
     student = get_object_or_404(_with_counts(_students()), pk=pk)
     if request.method == "DELETE":
         SessionAuthentication().enforce_csrf(request)
@@ -187,16 +191,6 @@ def student_detail(request, pk: int):
                 "account_status", student.email, name=student.first_name or "student", active=active,
                 when=timezone.localtime(), reason=str(request.data.get("reason", "")).strip()[:300],
             )
-    return Response(
-        {
-            **_row(student),
-            "posts": [
-                {"title": p.title, "slug": p.slug, "is_published": p.is_published, "published_at": p.published_at}
-                for p in PublicPublication.objects.filter(uploaded_by=student).order_by("-published_at")[:10]
-            ],
-            "comments": [
-                {"body": c.body, "post_title": c.publication.title, "post_slug": c.publication.slug, "created_at": c.created_at}
-                for c in PublicationComment.objects.filter(author=student).select_related("publication")[:10]
-            ],
-        }
-    )
+    from .views_account import account
+
+    return Response(account(request, student))

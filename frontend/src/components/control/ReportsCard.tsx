@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { siteUrl } from '../../lib/adminSite'
 import { apiPost, useApi } from '../../lib/api'
 import { timeAgo } from '../../lib/format'
@@ -85,6 +86,9 @@ export default function ReportsCard() {
                 <button type="button" onClick={() => setDeciding({ report, action: 'warn' })} className="btn-outline !px-5">
                   Warn
                 </button>
+                <Link to={`/super/students/${report.person_id}`} className="btn-outline !px-5">
+                  Open account
+                </Link>
                 <button type="button" onClick={() => void dismiss(report)} className="min-h-11 rounded-full px-4 font-semibold text-fg-muted hover:bg-canvas hover:text-fg">
                   Nothing wrong
                 </button>

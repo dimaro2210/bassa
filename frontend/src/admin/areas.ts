@@ -20,6 +20,7 @@ import {
   Plug,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   UserCheck,
   Users,
   Vote,
@@ -59,7 +60,7 @@ export const AREAS: Area[] = [
     ],
     sections: [
       overview,
-      { id: 'students', label: 'Accounts', icon: GraduationCap, about: 'Everyone who signed up, BASSA and Non-BASSA. Open one to suspend or delete it.' },
+      { id: 'students', label: 'Accounts', icon: GraduationCap, about: 'Everyone who signed up, BASSA and Non-BASSA. Open one to see what they did, warn, email or suspend them.' },
       { id: 'reports', label: 'Reported', icon: Flag, about: 'Accounts people have reported.' },
       { id: 'help', label: 'Help', icon: LifeBuoy, about: 'Messages from Help and support.' },
       { id: 'admins', label: 'Admins', icon: ShieldCheck, about: 'Invite people to help run the site, and manage those who do.' },
@@ -83,6 +84,7 @@ export const AREAS: Area[] = [
     sections: [
       overview,
       { id: 'feed', label: 'Feed', icon: Newspaper, about: 'Every post in Public Information. Pin, hide or delete any of them.' },
+      { id: 'commercials', label: 'Commercials', icon: Sparkles, about: 'Announcements that float up when people open the app.' },
       { id: 'blog', label: 'Blog', icon: PenLine, about: 'Write and publish articles.' },
       { id: 'announcements', label: 'Notices', icon: Megaphone, about: 'Announcements on the home page.' },
       { id: 'guides', label: 'Guides', icon: BookOpen, about: 'Step by step help for students.' },

@@ -32,6 +32,7 @@ def _handle(user) -> str | None:
 def _report(report) -> dict:
     return {
         "id": report.pk,
+        "person_id": report.person_id,
         "person": name_of(report.person),
         "person_handle": _handle(report.person),
         "person_active": report.person.is_active,

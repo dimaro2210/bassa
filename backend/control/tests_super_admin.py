@@ -147,7 +147,7 @@ class StudentNumbersTests(Base):
         found = client.get("/api/control/students/?q=ada+uat/1").json()
         self.assertEqual([(r["id"], r["post_count"], r["comment_count"]) for r in found["results"]], [(student.pk, 1, 0)])
         url = f"/api/control/students/{student.pk}/"
-        self.assertEqual(client.get(url).json()["posts"][0]["title"], "Mine")
+        self.assertEqual(client.get(url).json()["timeline"][0]["title"], "Posted photos")
 
         theirs = self.as_user(student)
         self.assertEqual(client.patch(url, {"is_active": False}, format="json").status_code, 200)
@@ -175,6 +175,40 @@ class StudentNumbersTests(Base):
         self.assertEqual(client.get(f"/api/control/students/{wilson.pk}/").status_code, 200)
         parts = {p["label"]: p["value"] for p in client.get("/api/control/dashboard/software/").json()["main"]["parts"]}
         self.assertEqual((parts["BASSA"], parts["Non-BASSA"]), (1, 1))
+
+    def test_the_account_page_and_what_can_be_done_there(self):
+        wilson = self.guest()
+        PublicPublication.objects.create(title="Mine", publisher_name="W", publisher_type="STUDENT", uploaded_by=wilson)
+        client = self.as_user(self.boss)
+        url = f"/api/control/students/{wilson.pk}/"
+
+        def act(action, **data):
+            return client.post(f"{url}action/", {"action": action, **data}, format="json")
+
+        self.assertEqual(act("flag", text="Watch this one").json()["flag"]["text"], "Watch this one")
+        self.assertEqual(client.get("/api/control/students/?show=flagged").json()["results"][0]["id"], wilson.pk)
+        self.assertEqual(act("note", text="Spoke on the phone").status_code, 200)
+        self.assertEqual(act("warn", text="Stop posting links").json()["numbers"]["Warnings"], 1)
+        act("message", text="Please add your photo")
+        with mock.patch("control.views_account.send") as email:
+            self.assertEqual(act("email", subject="Your post", text="Hello\n\nThere").status_code, 200)
+        self.assertEqual(email.call_args.args, ("from_admin", "Wilson@x.ng"))
+        with mock.patch("control.views_account.send", side_effect=OSError("down")):
+            self.assertEqual(act("email", subject="Your post", text="Hello").status_code, 503)
+        self.assertIsNone(act("unflag").json()["flag"])
+
+        page = client.get(url).json()
+        self.assertEqual([t["kind"] for t in page["timeline"]], ["EMAIL", "MESSAGE", "WARNING", "NOTE", "FLAG", "POST", "JOINED"])
+        self.assertEqual(page["numbers"]["Posts"], 1)
+        # The person is told about the warning and the message, and of nothing else.
+        told = self.as_user(wilson).get("/api/auth/notices/").json()["notices"]
+        self.assertEqual([(n["kind"], n["text"]) for n in told], [("MESSAGE", "BASSA: Please add your photo"), ("WARNING", "A warning from BASSA: Stop posting links")])
+
+        for data in ({"action": "x", "text": "abc"}, {"action": "warn", "text": " "}, {"action": "warn", "text": "a" * 401}, {"action": "email", "text": "Hello"}):
+            self.assertEqual(client.post(f"{url}action/", data, format="json").status_code, 400, data)
+        for user in (self.creative, wilson):
+            self.assertEqual(self.as_user(user).post(f"{url}action/", {"action": "note", "text": "abc"}, format="json").status_code, 403)
+            self.assertEqual(self.as_user(user).get(url).status_code, 403)
 
     def test_delete_an_account_with_its_posts(self):
         wilson = self.guest()

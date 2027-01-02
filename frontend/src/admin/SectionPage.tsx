@@ -1,6 +1,7 @@
 import { useLocation, useSearchParams } from 'react-router-dom'
 import AdminsCard from '../components/control/AdminsCard'
 import AlertPanel from '../components/control/AlertPanel'
+import CommercialsCard from '../components/control/CommercialsCard'
 import ConnectionsCard from '../components/control/ConnectionsCard'
 import CreativePanel from '../components/control/CreativePanel'
 import ElectoralPanel from '../components/control/ElectoralPanel'
@@ -53,6 +54,8 @@ export default function SectionPage({ area, section, others }: { area: Area; sec
       return <SoftwarePanel tab="audit" />
     case 'creative/feed':
       return <FeedPanel startCreating={create} />
+    case 'creative/commercials':
+      return <CommercialsCard />
     case 'creative/blog':
     case 'creative/announcements':
     case 'creative/guides':

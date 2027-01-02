@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/useAuth'
+import AccountPage from './AccountPage'
 import { AREAS, menuFor } from './areas'
 import SectionPage from './SectionPage'
 import Shell from './Shell'
@@ -23,6 +24,7 @@ export default function AdminApp() {
   return (
     <Routes>
       <Route path=":area/:section" element={<Page />} />
+      <Route path="super/students/:account" element={<Page />} />
       <Route path="*" element={<Navigate to={`/${areas[0].path}/overview`} replace />} />
     </Routes>
   )
@@ -30,19 +32,19 @@ export default function AdminApp() {
 
 function Page() {
   const { me } = useAuth()
-  const { area: areaPath, section: sectionId } = useParams()
+  const { area = 'super', section: sectionId = 'students', account } = useParams()
   const branches = me?.authenticated ? (me.admin_branches ?? []) : []
   const areas = AREAS.filter((a) => branches.includes(a.branch))
-  const area = areas.find((a) => a.path === areaPath)
-  if (!area) return <Navigate to={`/${areas[0].path}/overview`} replace />
+  const found = areas.find((a) => a.path === area)
+  if (!found) return <Navigate to={`/${areas[0].path}/overview`} replace />
   const menu = menuFor(areas)
-  const section = menu.find((group) => group.area === area)?.sections.find((s) => s.id === sectionId)
+  const section = menu.find((group) => group.area === found)?.sections.find((s) => s.id === sectionId)
   if (!section) return <Navigate to={`/${areas[0].path}/overview`} replace />
   // A Super admin's overview covers the other areas too.
-  const others = area.branch === 'software' ? areas.filter((a) => a !== area) : []
+  const others = found.branch === 'software' ? areas.filter((a) => a !== found) : []
   return (
-    <Shell menu={menu} area={area} section={section}>
-      <SectionPage key={`${area.path}/${section.id}`} area={area} section={section} others={others} />
+    <Shell menu={menu} area={found} section={section} bare={Boolean(account)}>
+      {account ? <AccountPage key={account} id={account} /> : <SectionPage key={`${found.path}/${section.id}`} area={found} section={section} others={others} />}
     </Shell>
   )
 }

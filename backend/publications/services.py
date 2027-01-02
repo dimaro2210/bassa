@@ -7,13 +7,14 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Prefetch, Q, QuerySet
 from django.utils import timezone
+from django.utils.text import Truncator
 from PIL import Image, ImageOps
 
 from accounts.roles import admin_branches_for, admin_ready
 from audit.models import record
 
 from .models import OFFICIAL_TYPES, MediaKind, Mention, PublicationPhoto, PublicPublication
-from .tagging import save_mentions, save_tags
+from .tagging import save_mentions, save_tags, update_mentions
 
 MAX_IMAGE_SIDE = 1600
 
@@ -88,8 +89,12 @@ def post_mentions():
     )
 
 
-def published_publications(publisher_type: str = "", query: str = "") -> QuerySet[PublicPublication]:
-    qs = PublicPublication.objects.filter(is_published=True).select_related("uploaded_by__profile").prefetch_related(
+def published_publications(publisher_type: str = "", query: str = "", owner=None) -> QuerySet[PublicPublication]:
+    """What everyone can see. With `owner`, also the posts that person hid themself."""
+    visible = Q(is_published=True)
+    if owner is not None and owner.is_authenticated:
+        visible |= Q(hidden_by_author=True, uploaded_by=owner)
+    qs = PublicPublication.objects.filter(visible).select_related("uploaded_by__profile").prefetch_related(
         post_mentions(), "photos"
     )
     if publisher_type == "OFFICIAL":
@@ -112,6 +117,24 @@ def latest_publications_since(since_id: int, limit: int = 12) -> QuerySet[Public
     if since_id > 0:
         return qs.filter(id__gt=since_id).order_by("id")[:limit]
     return qs.order_by("-id")[:limit]
+
+
+@transaction.atomic
+def edit_publication(publication: PublicPublication, text: str) -> None:
+    """New words for a post by its author. Only people named for the first time are told."""
+    publication.summary = text.strip()
+    if publication.auto_title:
+        publication.title = title_from(publication.summary, publication.publisher_name)
+    publication.edited_at = timezone.now()
+    publication.save(update_fields=["summary", "title", "edited_at"])
+    save_tags(publication)
+    update_mentions(f"{publication.title}\n{publication.summary}", publication)
+
+
+def title_from(text: str, name: str) -> str:
+    """A post without a title needs one for its address and for screen readers."""
+    first_line = text.splitlines()[0] if text else ""
+    return Truncator(first_line).chars(80) or f"Post by {name}"[:180]
 
 
 @transaction.atomic

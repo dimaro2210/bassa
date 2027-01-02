@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, Ellipsis, Flag, Grid3x3, ImagePlus, LifeBuoy, LogOut, RotateCcw, Settings, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, Bookmark, Check, Ellipsis, Flag, Grid3x3, ImagePlus, LifeBuoy, LogOut, RotateCcw, Settings, Share2, ShieldCheck, SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -24,6 +24,7 @@ import NotFound from './NotFound'
 
 const PAGE = 30
 const DEFAULT_COVER = '/images/campus.webp'
+const iconButton = 'flex h-11 w-11 items-center justify-center rounded-full text-fg transition-colors hover:bg-fg/5'
 const quiet =
   'inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-fg/10 px-4 font-bold text-fg transition-colors hover:bg-fg/15 sm:flex-none'
 
@@ -149,42 +150,40 @@ export default function PersonProfile() {
             </h1>
             <p className="truncate text-fg-muted">@{data.handle}</p>
           </div>
-          {!data.is_official && (
-            <button
-              type="button"
-              onClick={() => setMenu(true)}
-              aria-haspopup="dialog"
-              aria-label="Menu"
-              className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-fg/5"
-            >
-              <Ellipsis size={ICON.lg} aria-hidden />
+          <div className="-mr-2 flex shrink-0">
+            {data.is_me && (
+              <Link to="/settings/profile" aria-label="Edit profile" title="Edit profile" className={iconButton}>
+                <SquarePen size={ICON.md} aria-hidden />
+              </Link>
+            )}
+            <button type="button" onClick={share} aria-label="Share profile" title="Share profile" className={iconButton}>
+              {copied ? <Check size={ICON.md} aria-hidden className="text-success" /> : <Share2 size={ICON.md} aria-hidden />}
+              <span role="status" className="sr-only">
+                {copied ? 'Link copied' : ''}
+              </span>
             </button>
-          )}
+            {!data.is_official && (
+              <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label="Menu" title="Menu" className={iconButton}>
+                <Ellipsis size={ICON.lg} aria-hidden />
+              </button>
+            )}
+          </div>
         </div>
 
         {about && <p className="mt-2 text-fg">{about}</p>}
         {data.bio && <p className="mt-1 max-w-prose whitespace-pre-line text-fg [overflow-wrap:anywhere]">{data.bio}</p>}
 
-        <div className="mt-4 flex gap-2">
-          {data.is_me ? (
-            <Link to="/settings/profile" className={quiet}>
-              Edit profile
-            </Link>
-          ) : (
-            <FollowButton
-              handle={data.handle}
-              name={data.name}
-              following={data.is_following}
-              followsMe={data.follows_me}
-              source={data}
-              className="flex-1 sm:flex-none sm:px-10"
-              onChanged={person.refreshSilent}
-            />
-          )}
-          <button type="button" onClick={share} className={quiet}>
-            <span role="status">{copied ? 'Link copied' : 'Share profile'}</span>
-          </button>
-        </div>
+        {!data.is_me && (
+          <FollowButton
+            handle={data.handle}
+            name={data.name}
+            following={data.is_following}
+            followsMe={data.follows_me}
+            source={data}
+            className="mt-4 w-full sm:w-auto sm:px-10"
+            onChanged={person.refreshSilent}
+          />
+        )}
       </header>
 
       {data.is_me && (
@@ -218,7 +217,13 @@ export default function PersonProfile() {
         <ul className="grid grid-cols-3 gap-0.5 sm:gap-1">
           {shown.results.map((pub) => (
             <li key={pub.id}>
-              <PostTile pub={pub} />
+              <PostTile
+                pub={pub}
+                onChanged={() => {
+                  posts.refreshSilent()
+                  person.refreshSilent()
+                }}
+              />
             </li>
           ))}
         </ul>

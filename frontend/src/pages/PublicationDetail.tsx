@@ -13,6 +13,7 @@ import SectionHeading from '../components/ui/SectionHeading'
 import { ErrorState, SkeletonText } from '../components/ui/States'
 import { ApiError, useApi } from '../lib/api'
 import { formatDate } from '../lib/format'
+import { useOpened } from '../lib/seenPosts'
 import { ICON } from '../lib/icons'
 import { usePostViewer } from '../lib/postViewer'
 import { useRealtimeRefresh } from '../lib/realtime'
@@ -26,6 +27,7 @@ export default function PublicationDetail() {
   const { data, error, loading, retry, refreshSilent } = useApi<PublicationDetailResponse>(
     `/publications/posts/${encodeURIComponent(slug)}/`,
   )
+  useOpened(data)
   useRealtimeRefresh('publication', refreshSilent)
   const viewer = usePostViewer(data?.id ?? 0)
 

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { timeAgo } from '../../lib/format'
 import { ICON } from '../../lib/icons'
 import { usePostViewer } from '../../lib/postViewer'
+import { useSeen } from '../../lib/seenPosts'
 import { usePublicationSocial } from '../../lib/publicationSocial'
 import type { PublicPublication } from '../../lib/types'
 import CommentsSheet from '../publications/CommentsSheet'
@@ -72,10 +73,11 @@ export default function PublicationCard({
   const [ratio, setRatio] = useState(1)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const viewer = usePostViewer(pub.id)
+  const seenRef = useSeen<HTMLElement>(pub)
   const avatar = <Avatar name={pub.publisher_name} photoUrl={pub.author_avatar_url} size="sm" />
 
   return (
-    <article className="overflow-hidden rounded-[inherit] bg-card shadow-card">
+    <article ref={seenRef} className="rounded-[inherit] bg-card shadow-card">
       <header className="flex items-center gap-3 px-4 py-3">
         {pub.author_handle ? (
           <Link to={`/people/${pub.author_handle}`} tabIndex={-1} aria-hidden className="shrink-0">
@@ -103,6 +105,7 @@ export default function PublicationCard({
               .filter(Boolean)
               .map((part) => `${part} · `)}
             <time dateTime={pub.published_at}>{timeAgo(pub.published_at)}</time>
+            {pub.edited_at && ' · Edited'}
             {pub.is_pinned && (
               <span className="ml-2 inline-flex items-center gap-1 font-semibold">
                 <Pin size={14} aria-hidden />

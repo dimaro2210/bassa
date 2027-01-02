@@ -20,7 +20,7 @@ from accounts.models import UserProfile
 from audit.models import record
 
 from . import services
-from .models import PublicationComment, PublicationLike, PublicationSave, PublicPublication
+from .models import PublicationComment, PublicationLike, PublicationSave, PublicationView, PublicPublication
 from .tagging import save_mentions
 
 COMMENTS_PER_PAGE = 20
@@ -80,17 +80,37 @@ def social_context(publications, request) -> dict:
     """Serializer context holding the numbers for these posts and this person's own marks."""
     ids = [publication.pk for publication in publications]
     user = getattr(request, "user", None)
-    liked, saved = set(), set()
+    liked, saved, views = set(), set(), {}
     if user is not None and user.is_authenticated:
         mine = {"user": user, "publication_id__in": ids}
         liked = set(PublicationLike.objects.filter(**mine).values_list("publication_id", flat=True))
         saved = set(PublicationSave.objects.filter(**mine).values_list("publication_id", flat=True))
+        own = [publication.pk for publication in publications if publication.uploaded_by_id == user.pk]
+        if own:
+            views = dict(
+                PublicationView.objects.filter(publication_id__in=own).values_list("publication_id").annotate(n=Count("id"))
+            )
     social = {pk: {**counts, "liked": pk in liked, "saved": pk in saved} for pk, counts in live_counts(ids).items()}
-    return {"request": request, "social": social}
+    return {"request": request, "social": social, "views": views}
 
 
 def social_state(publication, request) -> dict:
     return social_context([publication], request)["social"][publication.pk]
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def mark_seen_posts(request):
+    """The posts that were on this person's screen. Each counts once for each person."""
+    ids = request.data.get("ids")
+    if not isinstance(ids, list) or len(ids) > 50 or not all(type(pk) is int and 0 < pk < 2**63 for pk in ids):
+        return Response({"detail": "Send up to 50 post ids."}, status=status.HTTP_400_BAD_REQUEST)
+    seen = PublicPublication.objects.filter(pk__in=ids, is_published=True).exclude(uploaded_by=request.user)
+    PublicationView.objects.bulk_create(
+        [PublicationView(publication_id=pk, user=request.user) for pk in seen.values_list("pk", flat=True)],
+        ignore_conflicts=True,
+    )
+    return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def _published(slug: str) -> PublicPublication:

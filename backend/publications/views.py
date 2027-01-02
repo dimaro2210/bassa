@@ -7,7 +7,6 @@ from django.db import close_old_connections
 from django.db.models import Q
 from django.http import Http404, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
-from django.utils.text import Truncator
 from django.views.decorators.http import require_GET
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
@@ -24,7 +23,7 @@ from audit.models import record
 
 from . import services
 from .models import OFFICIAL_TYPES, PublicPublication
-from .serializers import PublicationManageSerializer, PublicationUploadSerializer, PublicPublicationSerializer
+from .serializers import OwnPostSerializer, PublicationManageSerializer, PublicationUploadSerializer, PublicPublicationSerializer
 from .social import social_context
 from .tagging import posts_by
 
@@ -46,8 +45,12 @@ def list_publications(request):
     params = request.query_params
     user = request.user
     view = params.get("view", "")
+    # On your own profile you also see the posts you hid.
+    own_profile = user.is_authenticated and params.get("by", "").lower() == (getattr(user, "profile", None) and user.profile.handle)
     items = services.published_publications(
-        publisher_type=params.get("type", "").strip().upper(), query=params.get("q", "")
+        publisher_type=params.get("type", "").strip().upper(),
+        query=params.get("q", ""),
+        owner=user if own_profile else None,
     )
     if view in ("saved", "mine", "following", "hidden") and not user.is_authenticated:
         items = items.none()
@@ -57,7 +60,7 @@ def list_publications(request):
         items = items.filter(uploaded_by=user)
     elif view == "hidden":
         items = (
-            PublicPublication.objects.filter(is_published=False)
+            PublicPublication.objects.filter(is_published=False, hidden_by_author=False)
             .select_related("uploaded_by__profile")
             .prefetch_related(services.post_mentions(), "photos")
             if services.is_content_manager(user)
@@ -91,11 +94,12 @@ def list_publications(request):
 def publication_detail(request, slug: str):
     """
     GET: one post and up to three others for its page.
-    DELETE: its author, or a content manager. PATCH (pin, hide): content managers.
+    DELETE: its author, or a content manager.
+    PATCH: the words and hiding for its author; pin and hide for content managers.
     """
     if request.method != "GET":
         return _manage_publication(request, slug)
-    publication = services.published_publications().filter(slug=slug).first()
+    publication = services.published_publications(owner=request.user).filter(slug=slug).first()
     if publication is None:
         raise Http404("Publication not found.")
     more = list(services.published_publications().exclude(pk=publication.pk)[:3])
@@ -116,21 +120,50 @@ def _manage_publication(request, slug: str) -> Response:
     publication = get_object_or_404(PublicPublication, slug=slug)
     manager = services.is_content_manager(user)
     own = user.is_authenticated and publication.uploaded_by_id == user.pk
-    if not (manager or (own and request.method == "DELETE")):
-        return Response({"detail": "You can only delete your own posts."}, status=status.HTTP_403_FORBIDDEN)
+    if not (manager or own):
+        return Response({"detail": "You can only change your own posts."}, status=status.HTTP_403_FORBIDDEN)
     if request.method == "DELETE":
         services.delete_publication(publication, user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    if own and ("summary" in request.data or "hidden" in request.data):
+        return _change_own(request, publication, manager)
+    if not manager:
+        return Response({"detail": "Only an admin can do that."}, status=status.HTTP_403_FORBIDDEN)
+
     serializer = PublicationManageSerializer(data=request.data, partial=True)
     serializer.is_valid(raise_exception=True)
     changes = serializer.validated_data
+    if publication.hidden_by_author and "is_published" in changes:
+        if changes["is_published"]:
+            return Response({"detail": "The person who posted this hid it."}, status=status.HTTP_400_BAD_REQUEST)
+        changes["hidden_by_author"] = False  # now it is the admin's decision
     before = {field: getattr(publication, field) for field in changes}
     for field, value in changes.items():
         setattr(publication, field, value)
     publication.save(update_fields=list(changes))
     record(user, "PUBLICATION_UPDATED", publication, before=before, after=dict(changes))
     return Response(PublicPublicationSerializer(publication, context={"request": request}).data)
+
+
+def _change_own(request, publication: PublicPublication, manager: bool) -> Response:
+    """An author's new words, or hiding the post and showing it again."""
+    serializer = OwnPostSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    wanted = serializer.validated_data
+    if "summary" in wanted:
+        if publication.is_official and not manager:
+            return Response({"detail": "Only an admin can edit official posts."}, status=status.HTTP_403_FORBIDDEN)
+        if not wanted["summary"].strip() and not (publication.image or publication.video or not publication.auto_title):
+            return Response({"detail": "A post without photos needs some words."}, status=status.HTTP_400_BAD_REQUEST)
+        services.edit_publication(publication, wanted["summary"])
+    if "hidden" in wanted and wanted["hidden"] != publication.hidden_by_author:
+        if not publication.is_published and not publication.hidden_by_author:
+            return Response({"detail": "An admin has hidden this post."}, status=status.HTTP_400_BAD_REQUEST)
+        publication.hidden_by_author = wanted["hidden"]
+        publication.is_published = not wanted["hidden"]
+        publication.save(update_fields=["hidden_by_author", "is_published"])
+    return Response(PublicPublicationSerializer(publication, context=social_context([publication], request)).data)
 
 
 @api_view(["GET"])
@@ -240,9 +273,8 @@ def upload_publication(request):
     data = serializer.validated_data
     # Nobody else can post under a chosen name, so a post always shows who made it.
     name = (manager and data["publisher_name"]) or services.display_name(user)
-    first_line = data["summary"].splitlines()[0] if data["summary"] else ""
     publication = services.create_publication(
-        title=data["title"] or Truncator(first_line).chars(80) or f"Post by {name}"[:180],
+        title=data["title"] or services.title_from(data["summary"], name),
         auto_title=not data["title"],
         publisher_type=data["publisher_type"],
         publisher_name=name,

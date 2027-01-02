@@ -73,6 +73,9 @@ class PublicPublication(models.Model):
     tags = models.ManyToManyField(Hashtag, blank=True, editable=False, related_name="publications")
     is_pinned = models.BooleanField(default=False)
     is_published = models.BooleanField(default=True)
+    # Hidden by its own author, who may show it again. A post an admin hid has this off.
+    hidden_by_author = models.BooleanField(default=False, editable=False)
+    edited_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_sample = models.BooleanField(default=False)
 
     uploaded_by = models.ForeignKey(
@@ -150,6 +153,15 @@ class PublicationSave(PublicationReaction):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["publication", "user"], name="one_publication_save_each")]
+
+
+class PublicationView(PublicationReaction):
+    """Somebody saw this post. Once each, and never its own author. Only the author is told how many."""
+
+    publication = models.ForeignKey(PublicPublication, on_delete=models.CASCADE, related_name="views")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["publication", "user"], name="one_publication_view_each")]
 
 
 class PublicationComment(models.Model):

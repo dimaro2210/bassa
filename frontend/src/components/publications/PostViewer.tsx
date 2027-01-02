@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { useApi } from '../../lib/api'
 import { timeAgo } from '../../lib/format'
 import { ICON } from '../../lib/icons'
+import { useSeen } from '../../lib/seenPosts'
 import type { PublicationListResponse, PublicPublication } from '../../lib/types'
 import { useDialog } from '../../lib/useDialog'
 import Avatar from '../ui/Avatar'
@@ -74,8 +75,9 @@ function Photos({ pub, start }: { pub: PublicPublication; start: number }) {
 }
 
 function Slide({ pub, start, onComment }: { pub: PublicPublication; start: number; onComment: () => void }) {
+  const seenRef = useSeen<HTMLElement>(pub)
   return (
-    <section aria-label={pub.title} className="flex h-full w-full shrink-0 snap-start snap-always flex-col">
+    <section ref={seenRef} aria-label={pub.title} className="flex h-full w-full shrink-0 snap-start snap-always flex-col">
       {pub.video_url ? (
         <video src={pub.video_url} controls playsInline preload="metadata" aria-label={pub.title} className="min-h-0 w-full flex-1" />
       ) : (

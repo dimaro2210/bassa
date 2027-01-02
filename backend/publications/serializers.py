@@ -42,6 +42,7 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
     author_handle = serializers.SerializerMethodField()
     mentions = serializers.SerializerMethodField()
     is_mine = serializers.SerializerMethodField()
+    views = serializers.SerializerMethodField()
 
     class Meta:
         model = PublicPublication
@@ -70,6 +71,9 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
             "author_followed",
             "mentions",
             "is_mine",
+            "views",
+            "hidden_by_author",
+            "edited_at",
             "published_at",
             "social",
         ]
@@ -113,6 +117,13 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
     def get_is_mine(self, obj: PublicPublication) -> bool:
         user = getattr(self.context.get("request"), "user", None)
         return bool(user and user.is_authenticated and obj.uploaded_by_id == user.pk)
+
+    def get_views(self, obj: PublicPublication) -> int | None:
+        """How many people saw it. For its author only."""
+        if not self.get_is_mine(obj):
+            return None
+        known = self.context.get("views")
+        return obj.views.count() if known is None else known.get(obj.pk, 0)
 
     def get_social(self, obj: PublicPublication) -> dict:
         """Likes and comments. Views listing many posts pass them in with social_context()."""
@@ -183,6 +194,13 @@ class PublicationUploadSerializer(serializers.Serializer):
         elif not (data["title"] or data["summary"] or photos):
             raise serializers.ValidationError({"summary": "Write something, or add a photo."})
         return data
+
+
+class OwnPostSerializer(serializers.Serializer):
+    """What an author may change on their own post."""
+
+    summary = serializers.CharField(max_length=1500, required=False, allow_blank=True)
+    hidden = serializers.BooleanField(required=False)
 
 
 class PublicationManageSerializer(serializers.Serializer):

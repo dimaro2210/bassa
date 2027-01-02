@@ -46,6 +46,20 @@ def save_mentions(text: str, actor, publication: PublicPublication, comment=None
     )
 
 
+def update_mentions(text: str, publication: PublicPublication) -> None:
+    """After an edit: forget the people no longer named, and tell the new ones."""
+    names = find_mentions(text)
+    before = publication.mentions.filter(comment=None).select_related("user__profile")
+    kept = set()
+    for mention in before:
+        handle = getattr(getattr(mention.user, "profile", None), "handle", None)
+        if handle in names:
+            kept.add(handle)
+        else:
+            mention.delete()
+    save_mentions(" ".join(f"@{name}" for name in names if name not in kept), publication.uploaded_by, publication)
+
+
 def unread_mentions(user) -> int:
     if not user or not user.is_authenticated:
         return 0

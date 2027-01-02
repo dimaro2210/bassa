@@ -225,6 +225,11 @@ export interface PublicPublication {
   /** The @names in the text that belong to someone. */
   mentions: string[]
   is_mine: boolean
+  /** How many people saw it. Only on your own posts. */
+  views: number | null
+  /** You hid it yourself, and can show it again. */
+  hidden_by_author: boolean
+  edited_at: string | null
   published_at: string
   social: PublicationSocial
 }

@@ -385,6 +385,56 @@ html.data-saver {
     -webkit-mask-composite: xor;
     mask-composite: exclude;
   }
+  /* A small menu on glass, over anything. Fuller than a bar, because it is all words. */
+  .glass-menu {
+    --glass-fill: rgb(255 255 255 / 0.74);
+    --glass-blur: blur(22px) saturate(190%);
+    --fg: #111827;
+    --signal: #a11212;
+  }
+  html.dark .glass-menu {
+    --glass-fill: rgb(18 23 33 / 0.74);
+    --fg: #f3f4f6;
+    --signal: #fdb4b4;
+  }
+  .animate-menu {
+    animation: menu-in 0.18s var(--ease-glide) backwards;
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+  }
+  /* Something people press and hold: no text selection, and no menu of the phone's own. */
+  .hold-target,
+  .hold-target * {
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .lifted {
+    background: rgb(10 15 25 / 0.45);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  html.data-saver .lifted {
+    background: rgb(10 15 25 / 0.85);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html.data-saver .glass-menu {
+    --glass-fill: var(--card);
+    --glass-blur: none;
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glass-menu,
+    html.dark .glass-menu {
+      --glass-fill: var(--card);
+      --glass-blur: none;
+    }
+  }
+
   /* The lens that glides between links in the sidebar and the wide header. */
   .glass-pill {
     position: absolute;

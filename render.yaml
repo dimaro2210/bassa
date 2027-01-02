@@ -58,6 +58,9 @@ services:
         sync: false
       - key: AWS_S3_CUSTOM_DOMAIN
         sync: false
+      # Email over the web. Free plans block the ports the EMAIL_ settings below need.
+      - key: BREVO_API_KEY
+        sync: false
       - key: EMAIL_HOST
         sync: false
       - key: EMAIL_PORT

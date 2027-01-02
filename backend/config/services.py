@@ -76,9 +76,29 @@ def redis_status() -> tuple[str, str]:
     return OK, "Redis is connected."
 
 
+def _brevo_status() -> tuple[str, str]:
+    from .brevo_email import BrevoError, ask, sender
+
+    try:
+        ask("/account")
+        return OK, f"Email works. Sent from {sender()['email']}."
+    except BrevoError as error:
+        if "ip address" in str(error).lower():
+            return BROKEN, "Brevo blocks this server. In Brevo, open Security, then Authorized IPs, and turn off blocking of unknown addresses."
+        if error.status in (401, 403):
+            return BROKEN, "Brevo refused the key. Check BREVO_API_KEY."
+        if error.status == 0:
+            return BROKEN, "Brevo has no sender yet. Add your email under Senders there, and confirm it."
+        return BROKEN, _safe(error)
+    except OSError:
+        return BROKEN, "Brevo could not be reached."
+
+
 def email_status() -> tuple[str, str]:
     if settings.EMAIL_BACKEND == "config.no_email.EmailNotSetUp":
-        return BROKEN, "Email is not set up, so nobody can sign up. Set EMAIL_HOST, EMAIL_HOST_USER and EMAIL_HOST_PASSWORD."
+        return BROKEN, "Email is not set up, so nobody can sign up. Set BREVO_API_KEY."
+    if settings.EMAIL_BACKEND == "config.brevo_email.BrevoEmail":
+        return _brevo_status()
     if not settings.EMAIL_BACKEND.endswith("smtp.EmailBackend"):
         return OFF, "Emails are not really sent here."
     try:
@@ -90,7 +110,7 @@ def email_status() -> tuple[str, str]:
         if kind == "SMTPAuthenticationError":
             return BROKEN, "The mail server refused the address or app password."
         if isinstance(error, (TimeoutError, OSError)) and not kind.startswith("SMTP"):
-            return BROKEN, "The mail server could not be reached. Free hosting plans often block email."
+            return BROKEN, "The mail server could not be reached. Free hosting plans block it. Use BREVO_API_KEY instead."
         return BROKEN, _safe(error)
     return OK, "Email works."
 

@@ -11,6 +11,7 @@ import json
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from asgiref.sync import sync_to_async
 from django.core.cache import cache
@@ -41,6 +42,33 @@ logger = logging.getLogger(__name__)
 
 REALTIME_SEQ_KEY = "bassa:rt:seq"
 SEQ_LOOK_EVERY = 1.0
+STREAM_SECONDS = 240
+# Without news, look at the database again this often.
+LOOK_AGAIN = 30.0
+SAY_SOMETHING = 20.0  # or servers in between close a quiet stream
+
+# Live pages share these few workers. A page that is only waiting holds neither a
+# worker nor a database connection.
+_workers = ThreadPoolExecutor(max_workers=8, thread_name_prefix="live")
+
+
+async def work(function, *args):
+    """Run something that needs the database, and give its connection straight back."""
+
+    def run():
+        try:
+            return function(*args)
+        finally:
+            close_old_connections()
+
+    return await asyncio.get_running_loop().run_in_executor(_workers, run)
+
+
+async def newest_seq() -> int:
+    """get_realtime_seq, without a worker when someone else has just looked."""
+    seq, seen_at = _seen_seq
+    return seq if time.monotonic() - seen_at < SEQ_LOOK_EVERY else await work(get_realtime_seq)
+
 
 _realtime_condition = threading.Condition()
 _signals_connected = False
@@ -244,68 +272,74 @@ async def realtime_stream(request):
 
     async def event_stream():
         nonlocal since_pub_id
-        try:
-            await sync_to_async(lambda: mark_seen(getattr(request, "user", None)))()
-            yield "retry: 2500\n\n"
-            last_seq = await sync_to_async(get_realtime_seq)()
-            baseline = dict(await sync_to_async(_snapshot_at)(last_seq))
-            if since_pub_id == 0 and not once:
-                since_pub_id = baseline["publication_id"]
-            yield f"event: ready\ndata: {json.dumps({'latest_pub_id': baseline['publication_id']})}\n\n"
+        user = getattr(request, "user", None)
+        await work(mark_seen, user)
+        next_mark = time.monotonic() + 60.0
+        next_ping = time.monotonic() + SAY_SOMETHING
+        yield "retry: 2500\n\n"
+        last_seq = await newest_seq()
+        baseline = dict(await work(_snapshot_at, last_seq))
+        if since_pub_id == 0 and not once:
+            since_pub_id = baseline["publication_id"]
+        yield f"event: ready\ndata: {json.dumps({'latest_pub_id': baseline['publication_id']})}\n\n"
 
-            # All numbers on connecting, so nothing is missed between two connections.
-            social = await sync_to_async(live_counts_at)(last_seq)
-            yield _social_event(list(social.values()))
+        # All numbers on connecting, so nothing is missed between two connections.
+        social = await work(live_counts_at, last_seq)
+        yield _social_event(list(social.values()))
 
-            # Only this person's own counts, on their own connection.
-            def count_unread() -> dict:
-                user = getattr(request, "user", None)
-                return {"unread": unread_mentions(user), "people": unread_people(user)}
+        # Only this person's own counts, on their own connection.
+        def count_unread() -> dict:
+            return {"unread": unread_mentions(user), "people": unread_people(user)}
 
-            my_unread = sync_to_async(count_unread)
-            unread = await my_unread()
-            yield f"event: mentions\ndata: {json.dumps(unread)}\n\n"
+        signed_in = await work(lambda: bool(user and user.is_authenticated))
+        unread = await work(count_unread) if signed_in else {"unread": 0, "people": 0}
+        yield f"event: mentions\ndata: {json.dumps(unread)}\n\n"
 
-            deadline = time.monotonic() + 25.0
-            next_fallback = time.monotonic() + 10.0
-            due = True
-            while True:
-                # Read before the data, so a change made in between is caught next time round.
-                current_seq = await sync_to_async(get_realtime_seq)()
-                now = time.monotonic()
-                due = due or current_seq != last_seq or now >= next_fallback
-                newer_pubs = await sync_to_async(_fetch_newer_publications)(request, since_pub_id) if due else []
-                for pub_id, serialized in newer_pubs:
-                    since_pub_id = pub_id
-                    yield f"id: pub-{pub_id}\nevent: publication\ndata: {serialized}\n\n"
+        deadline = time.monotonic() + STREAM_SECONDS
+        next_fallback = time.monotonic() + LOOK_AGAIN
+        due = True
+        while True:
+            # Read before the data, so a change made in between is caught next time round.
+            current_seq = await newest_seq()
+            now = time.monotonic()
+            due = due or current_seq != last_seq or now >= next_fallback
+            newer_pubs = await work(_fetch_newer_publications, request, since_pub_id) if due else []
+            for pub_id, serialized in newer_pubs:
+                since_pub_id = pub_id
+                yield f"id: pub-{pub_id}\nevent: publication\ndata: {serialized}\n\n"
 
-                if due:
-                    due = False
-                    last_seq = current_seq
-                    next_fallback = now + 10.0
-                    current = await sync_to_async(_snapshot_at)(current_seq)
-                    for topic in ("publication", "blog", "voice", "safety", "announcement", "election", "showcase"):
-                        if current[topic] != baseline[topic]:
-                            baseline[topic] = current[topic]
-                            yield f"event: update\ndata: {json.dumps({'topic': topic, 'ts': int(time.time() * 1000)})}\n\n"
+            if due:
+                due = False
+                last_seq = current_seq
+                next_fallback = now + LOOK_AGAIN
+                current = await work(_snapshot_at, current_seq)
+                for topic in ("publication", "blog", "voice", "safety", "announcement", "election", "showcase"):
+                    if current[topic] != baseline[topic]:
+                        baseline[topic] = current[topic]
+                        yield f"event: update\ndata: {json.dumps({'topic': topic, 'ts': int(time.time() * 1000)})}\n\n"
 
-                    latest_social = await sync_to_async(live_counts_at)(current_seq)
-                    changed = [post for pk, post in latest_social.items() if social.get(pk) != post]
-                    social = latest_social
-                    if changed:
-                        yield _social_event(changed)
+                latest_social = await work(live_counts_at, current_seq)
+                changed = [post for pk, post in latest_social.items() if social.get(pk) != post]
+                social = latest_social
+                if changed:
+                    yield _social_event(changed)
 
-                    latest_unread = await my_unread()
-                    if latest_unread != unread:
-                        unread = latest_unread
-                        yield f"event: mentions\ndata: {json.dumps(unread)}\n\n"
+                latest_unread = await work(count_unread) if signed_in else unread
+                if latest_unread != unread:
+                    unread = latest_unread
+                    yield f"event: mentions\ndata: {json.dumps(unread)}\n\n"
 
-                if once or now >= deadline:
-                    break
+            if now >= next_mark:
+                next_mark = now + 60.0
+                await work(mark_seen, user)
+            if now >= next_ping:
+                next_ping = now + SAY_SOMETHING
+                yield ": still here\n\n"
 
-                await asyncio.sleep(1.2)
-        finally:
-            await sync_to_async(close_old_connections)()
+            if once or now >= deadline:
+                break
+
+            await asyncio.sleep(1.2)
 
     events = event_stream()
     if isinstance(request, WSGIRequest):

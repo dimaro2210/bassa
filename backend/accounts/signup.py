@@ -90,7 +90,7 @@ def start(request):
         logger.exception("Could not send a sign-up code")
         row.delete()
         return Response(
-            {"detail": "We could not send the email. Check the address, or try again in a few minutes."},
+            {"detail": "We cannot send emails right now. The problem is on our side, not your address. Please try again later."},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
     return Response({"detail": f"We sent a 6-digit code to {email}."})

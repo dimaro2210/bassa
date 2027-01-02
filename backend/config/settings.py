@@ -100,7 +100,7 @@ ASGI_APPLICATION = "config.asgi.application"
 # SQLite for local development; PostgreSQL via DATABASE_URL (any host) or DB_ENGINE=postgres.
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 if DATABASE_URL:
-    DATABASES = {"default": database_from_url(DATABASE_URL)}
+    DATABASES = {"default": database_from_url(DATABASE_URL, shared=Path(sys.argv[0]).name != "manage.py")}
 elif os.environ.get("DB_ENGINE") == "postgres":
     DATABASES = {
         "default": {
@@ -356,13 +356,17 @@ if EMAIL_HOST == "smtp.gmail.com":
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "15"))
+# Sends over the web, for hosts that block email ports, such as free Render plans.
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 EMAIL_IN_BACKGROUND = "test" not in sys.argv[1:2]
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",
-    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST and EMAIL_HOST_PASSWORD
+    "config.brevo_email.BrevoEmail" if BREVO_API_KEY
+    else "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST and EMAIL_HOST_PASSWORD
     # Printed in the window while developing. A live site must say that it cannot send.
     else "django.core.mail.backends.console.EmailBackend" if DEBUG else "config.no_email.EmailNotSetUp",
 )
+EMAIL_FROM_CHOSEN = bool(os.environ.get("DEFAULT_FROM_EMAIL", "").strip())
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or (
     f"BASSA <{EMAIL_HOST_USER}>" if "@" in EMAIL_HOST_USER else "BASSA <no-reply@bassa.uat.com>"
 )

@@ -3,7 +3,6 @@ import json
 import time
 
 from asgiref.sync import sync_to_async
-from django.db import close_old_connections
 from django.db.models import Q
 from django.http import Http404, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
@@ -198,7 +197,7 @@ async def publication_stream(request):
     Non-blocking async SSE stream pushing newly uploaded publications in real time.
     Pass ?once=1 for deterministic non-blocking test verification.
     """
-    from config.realtime import get_realtime_seq
+    from config.realtime import newest_seq, work
 
     try:
         since_id = max(0, int(request.GET.get("since_id", "0")))
@@ -222,29 +221,20 @@ async def publication_stream(request):
 
     async def event_stream():
         nonlocal since_id
-        try:
-            yield "retry: 3000\n\n"
-            if since_id == 0:
-                latest = await sync_to_async(_latest_pub_id)()
-                if not once:
-                    since_id = latest
-                    yield f"event: ready\ndata: {json.dumps({'latest_id': latest})}\n\n"
-
-            last_seq = await sync_to_async(get_realtime_seq)()
-            deadline = time.monotonic() + 20.0
-            while True:
-                items = await sync_to_async(_fetch_pub_events)(request, since_id)
-                for pub_id, serialized in items:
+        yield "retry: 3000\n\n"
+        if since_id == 0:
+            since_id = await work(_latest_pub_id)
+            yield f"event: ready\ndata: {json.dumps({'latest_id': since_id})}\n\n"
+        last_seq = None
+        deadline = time.monotonic() + 20.0
+        while time.monotonic() < deadline:
+            seq = await newest_seq()
+            if seq != last_seq:
+                last_seq = seq
+                for pub_id, serialized in await work(_fetch_pub_events, request, since_id):
                     since_id = pub_id
                     yield f"id: {pub_id}\nevent: publication\ndata: {serialized}\n\n"
-                if once or time.monotonic() >= deadline:
-                    break
-                await asyncio.sleep(1.5)
-                current_seq = await sync_to_async(get_realtime_seq)()
-                if current_seq != last_seq:
-                    last_seq = current_seq
-        finally:
-            await sync_to_async(close_old_connections)()
+            await asyncio.sleep(1.5)
 
     response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"

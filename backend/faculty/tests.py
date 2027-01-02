@@ -288,5 +288,5 @@ class DatabaseAddressTests(TestCase):
 
         db = database_from_url("postgresql://bassa:p%40ss@x.example.dev:5433/main?sslmode=require")
         self.assertEqual((db["PASSWORD"], db["HOST"], db["PORT"], db["NAME"]), ("p@ss", "x.example.dev", "5433", "main"))
-        self.assertEqual(db["OPTIONS"], {"sslmode": "require"})
-        self.assertEqual(database_from_url("postgres://u:p@h/db")["OPTIONS"], {})
+        self.assertEqual(db["OPTIONS"]["sslmode"], "require")
+        self.assertNotIn("sslmode", database_from_url("postgres://u:p@h/db")["OPTIONS"])

@@ -186,7 +186,9 @@ Set these environment variables on the server:
 | `DJANGO_ALLOWED_HOSTS` | `bassa.uat.com,api.bassa.uat.com` |
 | `CORS_ALLOWED_ORIGINS` | `https://bassa.uat.com` |
 | `SITE_URL` | The site's full address, used for links in emails, for example `https://bassa.ng` |
-| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Email service. Test it with `python manage.py check_email you@example.com` |
+| `BREVO_API_KEY` | Email through brevo.com. The one to use on a free Render plan, which blocks ordinary email. The sender is the first one confirmed there, or `DEFAULT_FROM_EMAIL` |
+| `DB_POOL_SIZE` | Database connections each server process may share. 20 unless set |
+| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Ordinary email service, on hosts that allow it. Test it with `python manage.py check_email you@example.com` |
 | `DATABASE_URL` | The PostgreSQL address from your host, ending `?sslmode=require`. Use the direct address, not the pooled one: migrations need it |
 | `DB_ENGINE` | `postgres` (then also `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`) |
 | `VITE_API_URL` (frontend build) | `https://api.bassa.uat.com/api` |

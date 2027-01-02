@@ -1,27 +1,13 @@
-import { Check, Share2 } from 'lucide-react'
-import { useState } from 'react'
+import { Share2 } from 'lucide-react'
 import { ICON } from '../../lib/icons'
-import { shareLink } from '../../lib/share'
+import { share } from '../../lib/share'
 
-interface ShareButtonProps {
-  title: string
-  className?: string
-}
-
-/** Uses the phone share sheet when available, otherwise copies the link. */
-export default function ShareButton({ title, className = 'btn-outline' }: ShareButtonProps) {
-  const [copied, setCopied] = useState(false)
-
-  async function share() {
-    if (!(await shareLink(title, window.location.href))) return
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 2000)
-  }
-
+/** Shares the page that is open. */
+export default function ShareButton({ title, className = 'btn-outline' }: { title: string; className?: string }) {
   return (
-    <button type="button" onClick={share} className={className}>
-      {copied ? <Check size={ICON.md} aria-hidden /> : <Share2 size={ICON.md} aria-hidden />}
-      {copied ? 'Link Copied' : 'Share'}
+    <button type="button" onClick={() => void share(title, window.location.href)} className={className}>
+      <Share2 size={ICON.md} aria-hidden />
+      Share
     </button>
   )
 }

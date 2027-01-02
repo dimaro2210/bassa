@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 
+// Open layers, the newest last. Only that one answers the keyboard.
+const layers: object[] = []
+
 /**
  * What every full-screen layer needs: the page behind stays still, Tab stays
  * inside, Escape closes, and focus returns to where it was. Pass active=false
@@ -17,9 +20,11 @@ export function useDialog(panelRef: RefObject<HTMLElement | null>, onClose: () =
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     panelRef.current?.focus()
+    const layer = {}
+    layers.push(layer)
 
     function onKey(event: KeyboardEvent) {
-      if (!activeRef.current) return
+      if (!activeRef.current || layers.at(-1) !== layer) return
       if (event.key === 'Escape') closeRef.current()
       if (event.key !== 'Tab' || !panelRef.current) return
       const stops = panelRef.current.querySelectorAll<HTMLElement>(
@@ -39,6 +44,7 @@ export function useDialog(panelRef: RefObject<HTMLElement | null>, onClose: () =
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
+      layers.splice(layers.indexOf(layer), 1)
       document.body.style.overflow = previousOverflow
       opener?.focus({ preventScroll: true })
     }

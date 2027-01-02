@@ -5,6 +5,7 @@ import '../index.css'
 import './admin.css'
 import { AuthProvider } from '../lib/auth'
 import { RealtimeProvider } from '../lib/realtime'
+import ShareSheet from '../components/ui/ShareSheet'
 import AdminApp from './AdminApp'
 
 // At /admin on the main site, or at the top of the panel's own address.
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root')!).render(
       <RealtimeProvider>
         <AuthProvider>
           <AdminApp />
+          <ShareSheet />
         </AuthProvider>
       </RealtimeProvider>
     </BrowserRouter>

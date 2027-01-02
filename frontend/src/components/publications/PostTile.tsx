@@ -9,7 +9,8 @@ import { photoSize } from '../../lib/photoSize'
 import { usePostViewer } from '../../lib/postViewer'
 import type { PublicPublication } from '../../lib/types'
 import { useDialog } from '../../lib/useDialog'
-import { menuLook, useCloseOutside, usePostOptions } from './PostMenu'
+import FloatingMenu, { menuLook } from '../ui/FloatingMenu'
+import { usePostOptions } from './PostMenu'
 import PostViewer from './PostViewer'
 
 const HOLD = 2500
@@ -91,7 +92,7 @@ function Managed({ pub, onChanged, children }: { pub: PublicPublication; onChang
     setLifted(null)
   }
   const { list, sheets } = usePostOptions({ pub, canManage: false, onChanged: () => onChanged() }, close)
-  const menuRef = useCloseOutside(menu, () => setMenu(false))
+  const buttonRef = useRef<HTMLButtonElement>(null)
 
   const press = useRef<{ x: number; y: number; timer: number } | null>(null)
   const swallowClick = useRef(false)
@@ -147,8 +148,9 @@ function Managed({ pub, onChanged, children }: { pub: PublicPublication; onChang
         }`}
       >
         <Views count={pub.views ?? 0} />
-        <div ref={menuRef} className="pointer-events-auto relative">
+        <div className="pointer-events-auto">
           <button
+            ref={buttonRef}
             type="button"
             onClick={() => setMenu(!menu)}
             aria-expanded={menu}
@@ -158,9 +160,9 @@ function Managed({ pub, onChanged, children }: { pub: PublicPublication; onChang
             <Ellipsis size={ICON.lg} aria-hidden className="drop-shadow-[0_1px_3px_rgb(0_0_0/0.8)]" />
           </button>
           {menu && (
-            <div className="absolute bottom-full right-0 z-20 pb-1">
-              <div className={`${menuLook} origin-bottom-right animate-menu`}>{list}</div>
-            </div>
+            <FloatingMenu button={buttonRef} onClose={() => setMenu(false)}>
+              {list}
+            </FloatingMenu>
           )}
         </div>
       </div>
@@ -175,6 +177,8 @@ function Managed({ pub, onChanged, children }: { pub: PublicPublication; onChang
 function Lifted({ pub, from, menu, onClose }: { pub: PublicPublication; from: DOMRect; menu: ReactNode; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
+  // Letting go of the hold that opened this is not a tap outside the menu.
+  const freshTap = useRef(false)
   useDialog(panelRef, onClose)
 
   useEffect(() => {
@@ -196,20 +200,22 @@ function Lifted({ pub, from, menu, onClose }: { pub: PublicPublication; from: DO
       aria-modal="true"
       aria-label={`Manage post: ${pub.title}`}
       tabIndex={-1}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      onPointerDown={() => (freshTap.current = true)}
+      onClick={(event) => {
+        if (freshTap.current && !(event.target as Element).closest('.glass-menu')) onClose()
+      }}
       onContextMenu={(event) => event.preventDefault()}
-      className="lifted fixed inset-0 z-[2050] flex flex-col items-center justify-center overflow-y-auto p-6 outline-none"
+      className="lifted fixed inset-0 z-[2050] flex overflow-y-auto p-4 outline-none"
     >
-      <div className="w-full max-w-[min(20rem,48dvh)]">
-        <div ref={cardRef} className="relative aspect-square w-full overflow-hidden rounded-[28px] shadow-float">
+      {/* On its side, a phone has room beside the post, not under it. */}
+      <div className="m-auto flex w-full max-w-80 flex-col gap-3 [@media(max-height:520px)]:max-w-lg [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:items-end [@media(max-height:520px)]:justify-center">
+        <div ref={cardRef} className="relative aspect-square w-full overflow-hidden rounded-[28px] shadow-float [@media(max-height:520px)]:w-[min(20rem,80dvh)]">
           <Face pub={pub} size={800} />
           <div className={`${shade} pb-3 pr-3`}>
             <Views count={pub.views ?? 0} />
           </div>
         </div>
-        <div className="mt-3 flex justify-end">
-          <div className={`${menuLook} origin-top-right animate-menu`}>{menu}</div>
-        </div>
+        <div className={`${menuLook} shrink-0 origin-top-right animate-menu self-end`}>{menu}</div>
       </div>
     </div>,
     document.body,

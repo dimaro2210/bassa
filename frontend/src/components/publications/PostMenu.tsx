@@ -1,12 +1,13 @@
-import { Ellipsis, Eye, EyeOff, Flag, Link2, Pin, PinOff, SquarePen, Trash2 } from 'lucide-react'
+import { Ellipsis, Eye, EyeOff, Flag, Pin, PinOff, Share2, SquarePen, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError, apiDelete, apiPatch } from '../../lib/api'
 import { ICON } from '../../lib/icons'
-import { shareLink } from '../../lib/share'
+import { share } from '../../lib/share'
 import type { PublicPublication } from '../../lib/types'
 import { useAuth } from '../../lib/useAuth'
+import FloatingMenu from '../ui/FloatingMenu'
 import EditPost from './EditPost'
 import ReportSheet from './ReportSheet'
 
@@ -41,9 +42,9 @@ export function usePostOptions({ pub, canManage, onChanged }: Options, close: ()
     setBusy(false)
   }
 
-  async function share() {
-    if (await shareLink(pub.title, `${window.location.origin}/publications/${pub.slug}`)) setNote('Link copied')
-    else close()
+  function sharePost() {
+    close()
+    void share(pub.title, `${window.location.origin}/publications/${pub.slug}`)
   }
 
   const open = (name: 'edit' | 'report') => () => {
@@ -54,7 +55,7 @@ export function usePostOptions({ pub, canManage, onChanged }: Options, close: ()
 
   const options: { label: string; icon: LucideIcon; press: () => void; danger?: boolean }[] = []
   if (pub.is_mine) {
-    options.push({ label: 'Share', icon: Link2, press: () => void share() })
+    options.push({ label: 'Share', icon: Share2, press: sharePost })
     options.push({ label: 'Edit', icon: SquarePen, press: open('edit') })
   }
   if (canManage)
@@ -96,7 +97,7 @@ export function usePostOptions({ pub, canManage, onChanged }: Options, close: ()
               type="button"
               disabled={busy}
               onClick={option.press}
-              className={`flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-left font-semibold transition-colors hover:bg-fg/10 active:bg-fg/15 disabled:opacity-60 ${
+              className={`flex min-h-11 w-full items-center gap-2.5 whitespace-nowrap rounded-xl pl-3 pr-5 text-left text-[15px] font-semibold pointer-fine:min-h-9 transition-colors hover:bg-fg/10 active:bg-fg/15 disabled:opacity-60 ${
                 option.danger ? 'text-signal' : 'text-fg'
               }`}
             >
@@ -105,7 +106,7 @@ export function usePostOptions({ pub, canManage, onChanged }: Options, close: ()
             </button>
           ))}
           {note && (
-            <p role="status" className="px-3.5 py-2 text-sm font-semibold text-fg">
+            <p role="status" className="max-w-56 px-3 py-1.5 text-sm font-semibold text-fg">
               {note}
             </p>
           )}
@@ -131,43 +132,19 @@ export function usePostOptions({ pub, canManage, onChanged }: Options, close: ()
   }
 }
 
-/** Closes a menu on a press elsewhere, or Escape. */
-export function useCloseOutside(open: boolean, close: () => void) {
-  const ref = useRef<HTMLDivElement>(null)
-  const closeRef = useRef(close)
-  closeRef.current = close
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) closeRef.current()
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeRef.current()
-    }
-    window.addEventListener('pointerdown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-  return ref
-}
-
-export const menuLook = 'glass glass-menu w-52 rounded-3xl p-1.5 shadow-float'
-
 /** The three dots of a post. */
 export default function PostMenu(props: Options) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
-  const wrapRef = useCloseOutside(open, close)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const { list, sheets } = usePostOptions(props, close)
   if (!list) return null
 
   return (
-    <div ref={wrapRef} className="relative -mr-2 shrink-0">
+    <div className="-mr-2 shrink-0">
       {sheets}
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -177,9 +154,9 @@ export default function PostMenu(props: Options) {
         <Ellipsis size={ICON.md} aria-hidden />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-20">
-          <div className={`${menuLook} origin-top-right animate-menu`}>{list}</div>
-        </div>
+        <FloatingMenu button={buttonRef} onClose={close}>
+          {list}
+        </FloatingMenu>
       )}
     </div>
   )

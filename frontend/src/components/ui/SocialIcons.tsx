@@ -14,3 +14,19 @@ export function TikTokIcon({ size = 18 }: { size?: number }) {
     </svg>
   )
 }
+
+export function FacebookIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M13.5 22v-8h2.7l.4-3.1h-3.1V8.9c0-.9.25-1.5 1.54-1.5h1.66V4.6a22 22 0 0 0-2.4-.12c-2.4 0-4 1.46-4 4.12v2.3H7.6V14h2.7v8z" />
+    </svg>
+  )
+}
+
+export function XIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M17.5 3h3.3l-7.2 8.2L22 21h-6.6l-5.2-6.8L4.3 21H1l7.7-8.8L1 3h6.8l4.7 6.2zm-1.2 16h1.8L6.8 4.9H4.9z" />
+    </svg>
+  )
+}

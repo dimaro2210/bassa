@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, Check, Ellipsis, Flag, Grid3x3, ImagePlus, LifeBuoy, LogOut, RotateCcw, Settings, Share2, ShieldCheck, SquarePen } from 'lucide-react'
+import { BadgeCheck, Bookmark, Ellipsis, Flag, Grid3x3, ImagePlus, LifeBuoy, LogOut, RotateCcw, Settings, Share2, ShieldCheck, SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -15,7 +15,7 @@ import { formatCount } from '../lib/format'
 import { ICON } from '../lib/icons'
 import { useRealtimeRefresh } from '../lib/realtime'
 import { shrinkPhoto } from '../lib/shrinkPhoto'
-import { shareLink } from '../lib/share'
+import { share } from '../lib/share'
 import type { PersonProfile as Person, PublicationListResponse } from '../lib/types'
 import { adminRole } from '../lib/adminRole'
 import { adminUrl } from '../lib/adminSite'
@@ -34,7 +34,6 @@ export default function PersonProfile() {
   const [limit, setLimit] = useState(PAGE)
   const [saved, setSaved] = useState(false)
   const [list, setList] = useState<'followers' | 'following' | null>(null)
-  const [copied, setCopied] = useState(false)
   const { me, refreshMe, logout } = useAuth()
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
@@ -91,16 +90,10 @@ export default function PersonProfile() {
     }
   }
 
-  async function share() {
-    if (!(await shareLink(data!.name, `${window.location.origin}/people/${data!.handle}`))) return
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 2000)
-  }
-
   const number = (count: number, label: string) => (
     <>
       <span className="block text-lg font-bold leading-tight text-fg tabular-nums">{formatCount(count)}</span>
-      <span className="block text-sm text-fg-muted">{label}</span>
+      <span className="block text-sm text-fg-muted max-[374px]:text-xs">{label}</span>
     </>
   )
   const about = [data.department, data.level].filter(Boolean).join(', ')
@@ -156,11 +149,14 @@ export default function PersonProfile() {
                 <SquarePen size={ICON.md} aria-hidden />
               </Link>
             )}
-            <button type="button" onClick={share} aria-label="Share profile" title="Share profile" className={iconButton}>
-              {copied ? <Check size={ICON.md} aria-hidden className="text-success" /> : <Share2 size={ICON.md} aria-hidden />}
-              <span role="status" className="sr-only">
-                {copied ? 'Link copied' : ''}
-              </span>
+            <button
+              type="button"
+              onClick={() => void share(data.name, `${window.location.origin}/people/${data.handle}`)}
+              aria-label="Share profile"
+              title="Share profile"
+              className={iconButton}
+            >
+              <Share2 size={ICON.md} aria-hidden />
             </button>
             {!data.is_official && (
               <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label="Menu" title="Menu" className={iconButton}>

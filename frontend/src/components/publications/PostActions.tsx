@@ -1,11 +1,11 @@
-import { Bookmark, Check, Heart, MessageCircle, Send } from 'lucide-react'
+import { Bookmark, Heart, MessageCircle, Send } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../lib/api'
 import { formatCount } from '../../lib/format'
 import { ICON } from '../../lib/icons'
 import { setMark, usePublicationSocial } from '../../lib/publicationSocial'
-import { shareLink } from '../../lib/share'
+import { share } from '../../lib/share'
 import type { PublicPublication } from '../../lib/types'
 import { useAuth } from '../../lib/useAuth'
 
@@ -19,7 +19,6 @@ export default function PostActions({ pub, onComment }: { pub: PublicPublication
   const location = useLocation()
   const social = usePublicationSocial(pub)
   const [note, setNote] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
   const signedIn = me?.authenticated === true
   const liked = signedIn && social.liked
   const saved = signedIn && social.saved
@@ -40,12 +39,6 @@ export default function PostActions({ pub, onComment }: { pub: PublicPublication
           : 'That did not go through. Check your connection and try again.',
       )
     }
-  }
-
-  async function share() {
-    if (!(await shareLink(pub.title, `${window.location.origin}/publications/${pub.slug}`))) return
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 2000)
   }
 
   return (
@@ -75,9 +68,13 @@ export default function PostActions({ pub, onComment }: { pub: PublicPublication
           <MessageCircle size={ICON.lg} aria-hidden />
           <span className="tabular-nums">{formatCount(social.comment_count)}</span>
         </button>
-        <button type="button" onClick={share} aria-label="Share" className={button}>
-          {copied ? <Check size={ICON.lg} aria-hidden /> : <Send size={ICON.lg} aria-hidden />}
-          <span role="status">{copied ? 'Link copied' : ''}</span>
+        <button
+          type="button"
+          onClick={() => void share(pub.title, `${window.location.origin}/publications/${pub.slug}`)}
+          aria-label="Share"
+          className={button}
+        >
+          <Send size={ICON.lg} aria-hidden />
         </button>
         <button
           type="button"

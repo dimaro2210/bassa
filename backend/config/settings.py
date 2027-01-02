@@ -357,7 +357,7 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "15"))
 # Sends over the web, for hosts that block email ports, such as free Render plans.
-BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip().strip("\"'").strip()
 EMAIL_IN_BACKGROUND = "test" not in sys.argv[1:2]
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",

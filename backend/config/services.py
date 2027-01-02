@@ -80,13 +80,18 @@ def _brevo_status() -> tuple[str, str]:
     from .brevo_email import BrevoError, ask, sender
 
     try:
-        ask("/account")
-        return OK, f"Email works. Sent from {sender()['email']}."
+        account = ask("/account")
+        address = sender()["email"]
+        if account.get("relay", {}).get("enabled") is False:
+            return BROKEN, "Brevo has not switched on sending for this account yet. Look for a message from Brevo, or ask its support to activate transactional email."
+        return OK, f"Email works. Sent from {address}."
     except BrevoError as error:
         if "ip address" in str(error).lower():
             return BROKEN, "Brevo blocks this server. In Brevo, open Security, then Authorized IPs, and turn off blocking of unknown addresses."
         if error.status in (401, 403):
-            return BROKEN, "Brevo refused the key. Check BREVO_API_KEY."
+            said = str(error).replace(settings.BREVO_API_KEY, "***")
+            kind = "an API key" if settings.BREVO_API_KEY.startswith("xkeysib-") else "not an API key, which starts with xkeysib-"
+            return BROKEN, f'Brevo refused the key in BREVO_API_KEY, which is {kind}. Brevo said: "{said}"'
         if error.status == 0:
             return BROKEN, "Brevo has no sender yet. Add your email under Senders there, and confirm it."
         return BROKEN, _safe(error)

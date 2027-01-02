@@ -16,8 +16,8 @@ from . import brevo_email, services
 class Brevo:
     """Stands in for Brevo's server."""
 
-    def __init__(self, senders=({"email": "off@example.com", "active": False}, {"email": "bassa@example.com", "active": True}), refuse=None):
-        self.senders, self.refuse, self.sent = list(senders), refuse, []
+    def __init__(self, senders=({"email": "off@example.com", "active": False}, {"email": "bassa@example.com", "active": True}), refuse=None, relay=True):
+        self.senders, self.refuse, self.relay, self.sent = list(senders), refuse, relay, []
 
     def __call__(self, request, timeout):
         if self.refuse:
@@ -25,7 +25,7 @@ class Brevo:
         assert request.get_header("Api-key") == "key-1"
         if request.full_url.endswith("/smtp/email"):
             self.sent.append(json.loads(request.data))
-        return io.BytesIO(json.dumps({"senders": self.senders}).encode())
+        return io.BytesIO(json.dumps({"senders": self.senders, "relay": {"enabled": self.relay}}).encode())
 
 
 SET = {"EMAIL_BACKEND": "config.brevo_email.BrevoEmail", "BREVO_API_KEY": "key-1", "EMAIL_FROM_CHOSEN": False, "SITE_URL": "https://site.example"}
@@ -63,7 +63,8 @@ class BrevoTests(SimpleTestCase):
         for server, state, words in (
             (Brevo(), "ok", "bassa@example.com"),
             (Brevo(senders=[]), "broken", "confirm"),
-            (Brevo(refuse=(401, "Key not found")), "broken", "BREVO_API_KEY"),
+            (Brevo(refuse=(401, "Key not found")), "broken", 'Brevo said: "Key not found"'),
+            (Brevo(relay=False), "broken", "not switched on"),
             (Brevo(refuse=(401, "unrecognised IP address 1.2.3.4")), "broken", "Authorized IPs"),
         ):
             brevo_email._sender = None

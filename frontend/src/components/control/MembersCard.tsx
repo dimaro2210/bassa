@@ -15,7 +15,7 @@ const SHOWS = [
   { value: 'verified', label: 'Verified' },
   { value: 'alumni', label: 'Alumni' },
   { value: 'refused', label: 'Not verified' },
-  { value: 'guests', label: 'Guests' },
+  { value: 'guests', label: 'Non-BASSA' },
 ] as const
 
 /** What the official list says, and how far it can be trusted. */
@@ -231,7 +231,7 @@ function Refuse({ member, onClose, onDone }: { member: MemberRow; onClose: () =>
             onChange={(e) => setReason(e.target.value)}
             className={`${field} py-3`}
           />
-          <span className="mt-1 block text-sm text-fg-muted">They see this. They keep a guest account and can ask again.</span>
+          <span className="mt-1 block text-sm text-fg-muted">They see this. They keep a Non-BASSA account and can ask again.</span>
         </label>
         {problem && (
           <p role="alert" className="font-semibold text-signal">

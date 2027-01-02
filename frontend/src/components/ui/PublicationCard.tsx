@@ -130,6 +130,7 @@ export default function PublicationCard({
       {pub.media_kind === 'VIDEO' && pub.video_url ? (
         <video
           src={pub.video_url}
+          poster={pub.image_url ?? undefined}
           controls
           playsInline
           preload="metadata"

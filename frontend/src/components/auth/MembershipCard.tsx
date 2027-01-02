@@ -36,7 +36,7 @@ export default function MembershipCard({ membership }: { membership: Membership 
         </p>
       ) : (
         <p className="text-fg">
-          <strong>You have a guest account.</strong> Are you a BASSA member?
+          <strong>You have a Non-BASSA account.</strong> Are you a BASSA member?
         </p>
       )}
       {asking ? (

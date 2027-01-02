@@ -282,8 +282,8 @@ export default function SignUp({ onDone, onLogin }: { onDone: () => void; onLogi
           <Choice icon={GraduationCap} title="Yes, I am a BASSA member" text="We check your matric number next." onClick={() => go('matric')} disabled={busy} />
           <Choice
             icon={UserRound}
-            title="No, I am not a member"
-            text="You get a guest account, and can ask to be checked later."
+            title="Non-BASSA"
+            text="I am not a BASSA member. You can still ask to be checked later."
             onClick={() => void run(() => finish(null))}
             disabled={busy}
           />

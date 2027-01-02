@@ -62,6 +62,7 @@ export default function PublicationDetail() {
                 {data.video_url ? (
                   <video
                     src={data.video_url}
+                    poster={data.image_url ?? undefined}
                     controls
                     playsInline
                     preload="metadata"

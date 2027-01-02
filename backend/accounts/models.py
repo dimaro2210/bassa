@@ -68,7 +68,7 @@ class Membership(models.Model):
     """Whether this account belongs to a BASSA member. Separate from roles: it grants no admin power."""
 
     class Status(models.TextChoices):
-        UNVERIFIED = "UNVERIFIED", "Guest"
+        UNVERIFIED = "UNVERIFIED", "Non-BASSA"
         PENDING = "PENDING_REVIEW", "Waiting to be checked"
         VERIFIED = "VERIFIED_BASSA_MEMBER", "Verified BASSA member"
         REJECTED = "REJECTED", "Not verified"

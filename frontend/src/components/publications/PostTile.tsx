@@ -17,7 +17,7 @@ const HOLD = 2500
 
 /** What a square shows: the first photo, the video, or the words. */
 function Face({ pub, size }: { pub: PublicPublication; size: 400 | 800 }) {
-  if (pub.video_url)
+  if (pub.video_url && !pub.image_url)
     return <video src={`${pub.video_url}#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} className="h-full w-full bg-black object-cover" />
   if (pub.image_url)
     return <img src={photoSize(pub.image_url, size)} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />

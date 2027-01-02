@@ -79,7 +79,7 @@ function Slide({ pub, start, onComment }: { pub: PublicPublication; start: numbe
   return (
     <section ref={seenRef} aria-label={pub.title} className="flex h-full w-full shrink-0 snap-start snap-always flex-col">
       {pub.video_url ? (
-        <video src={pub.video_url} controls playsInline preload="metadata" aria-label={pub.title} className="min-h-0 w-full flex-1" />
+        <video src={pub.video_url} poster={pub.image_url ?? undefined} controls playsInline preload="metadata" aria-label={pub.title} className="min-h-0 w-full flex-1" />
       ) : (
         <Photos pub={pub} start={start} />
       )}

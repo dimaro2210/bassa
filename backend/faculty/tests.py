@@ -252,6 +252,45 @@ class NoInventedContentTests(TestCase):
         self.assertEqual(client.get("/api/scams/").json()["red_flags"][0]["title"][:7], "Someone")
         self.assertEqual(client.get("/api/contact/").json()["welfare_name"], "Comr. Emmanuel Captain")
 
+    def test_a_live_site_is_tidied_once_and_people_are_kept(self):
+        from django.contrib.auth import get_user_model
+
+        from publications.models import PublicPublication
+
+        for command in ("seed", "seed_scams", "seed_leaders", "setup_roles", "seed_guides", "seed_blog",
+                        "seed_alumni", "seed_elections", "seed_publications", "seed_showcase"):
+            call_command(command, stdout=StringIO())
+        User = get_user_model()
+        boss = User.objects.create_superuser("bassa-admin", "boss@example.com", "x")  # has no name yet
+        student = User.objects.create_user("member-1", "real@example.com", "x", first_name="Real", last_name="Person")
+        User.objects.create_user("demo-student", "demo@example.com", "x")
+        PublicPublication.objects.create(title="From a real person", publisher_name="Real Person", publisher_type="STUDENT", uploaded_by=student)
+
+        call_command("bootstrap_production", stdout=StringIO())
+        self.assertEqual(set(User.objects.values_list("username", flat=True)), {"bassa-admin", "member-1", "bassa-official"})
+        posts = member_client().get("/api/publications/").json()["results"]
+        self.assertEqual(
+            [(p["title"], p["publisher_name"], p["is_official"], len(p["images"])) for p in posts],
+            [
+                ("Introducing the BASSA Digital Platform", "BASSA", True, 1),
+                ("From a real person", "Real Person", False, 0),
+                ("Happy New Year 2027", "BASSA", True, 1),
+                ("BASSA Back to School Picnic: We’re Outside 1.0", "BASSA", True, 1),
+            ],
+        )
+        self.assertEqual([p["author_handle"] for p in posts if p["is_official"]], ["bassa"] * 3)
+        self.assertTrue(posts[0]["video_url"].endswith(".mp4"))
+        self.assertIn("anticipate the official launch", posts[0]["summary"])
+        self.assertIn("#BASSADigital", posts[0]["summary"])
+        self.assertEqual(member_client().get("/api/announcements/").json(), [])
+        self.assertEqual(member_client().get("/api/guides/").json()["guides"], [])
+        self.assertEqual(PublicPublication.objects.get(title="Happy New Year 2027").uploaded_by, boss)
+
+        # What an admin does afterwards stays as it is.
+        PublicPublication.objects.filter(title="Happy New Year 2027").delete()
+        call_command("bootstrap_production", stdout=StringIO())
+        self.assertFalse(PublicPublication.objects.filter(title="Happy New Year 2027").exists())
+
     def test_cleanup_keeps_what_people_added(self):
         from blog.models import BlogCategory, BlogPost
         from leadership.models import Leader

@@ -20,14 +20,20 @@ from django.db import transaction
 
 from config.services import BROKEN, cloudinary_status
 from accounts.matric import fill_department_codes
+from accounts.handles import association_account
 from accounts.demo import DEMO_USERNAMES, demo_accounts, real_super_admin_exists
+from audit.models import AuditLog, record
 from elections.models import CandidateApplication, Election
 from faculty.management.commands.seed import DEPARTMENTS as SEEDED_DEPARTMENTS
-from faculty.models import ConstitutionVersion, Department, FacultyProfile, Programme
+from faculty.models import Announcement, ConstitutionVersion, Department, FacultyProfile, Programme
 from leadership import services
 from leadership.models import Alumnus, Leader, Office, Tenure
+from publications.models import PublicPublication
+from publications.starter import publish_first_posts
 
 BUNDLED_CONSTITUTION = "constitution/BASSA_Constitution.pdf"
+TIDIED = "SAMPLES_REMOVED"
+SAMPLE_ELECTION_NEWS = "Faculty-wide executive council election and nomination portal for all Basic & Applied Sciences students."
 RETIRED_SAMPLE_NOTE = "Sample candidate taken off the ballot automatically."
 
 
@@ -425,8 +431,31 @@ class Command(BaseCommand):
             call_command("remove_sample_data", confirm=True)
         self._ensure_env_superuser()
         self._remove_demo_accounts()
+        try:
+            self._tidy_once()
+        except Exception as error:  # noqa: BLE001 - tried again at the next start; the site must open either way
+            self.stderr.write(f"Not tidied yet: {type(error).__name__}: {error}")
         self._connect_services()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
+
+    @transaction.atomic
+    def _tidy_once(self):
+        """
+        Once for each site: take away the invented content earlier versions loaded, and put
+        BASSA's real posts in place of the invented ones. The note in the audit log stops it
+        running again, so a later choice by an admin is never undone.
+        """
+        if AuditLog.objects.filter(action=TIDIED).exists():
+            return
+        had_samples = PublicPublication.objects.filter(is_sample=True).exists()
+        before = {"accounts": get_user_model().objects.count(), "posts": PublicPublication.objects.count()}
+        call_command("remove_sample_data", confirm=True, stdout=self.stdout)
+        Announcement.objects.filter(body__startswith=SAMPLE_ELECTION_NEWS).delete()
+        bassa = association_account()
+        if had_samples:
+            publish_first_posts()
+        after = {"accounts": get_user_model().objects.count(), "posts": PublicPublication.objects.count()}
+        record(None, TIDIED, bassa, before=before, after=after)
 
     def _connect_services(self):
         """

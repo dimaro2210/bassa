@@ -15,6 +15,7 @@ def samples() -> dict[str, dict]:
         "help_reply": {"name": "Ada", "question": "I did not get my code.", "reply": "Please look in your spam folder. If it is not there, ask for another code."},
         "password_changed": {"when": now},
         "passkey_added": {"when": now, "device": "Android phone"},
+        "account_deleted": {"name": "Ada", "when": now},
         "account_status": {"name": "Ada", "active": False, "when": now, "reason": "Posting links to a fake payment page."},
         "admin_login": {"role": "Electoral Admin", "name": "Ada Obi", "email": "ada@example.com", "password": "Sample-Only-000", "is_reset": False},
         "admin_invite": {"name": "Ada", "role": "Creative Admin", "does": "the feed, blog, notices, guides and showcase",

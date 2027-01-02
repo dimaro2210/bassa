@@ -1,9 +1,7 @@
 """Super admin: how many people use the site, and the accounts behind the numbers."""
-import logging
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.db import transaction
 from django.db.models import Count, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
@@ -13,6 +11,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from accounts.activity import ONLINE_WINDOW
+from accounts.closing import FORMER_VOTER, CannotDelete, delete_account
 from accounts.handles import ASSOCIATION_USERNAME
 from accounts.models import Membership, StudentProfile
 from accounts.roles import SUPER_ADMIN, admin_accounts
@@ -20,12 +19,11 @@ from accounts.sessions import revoke_user_sessions
 from audit.models import record
 from faculty.models import Department
 from mailer.service import notify
-from publications.models import OFFICIAL_TYPES, PublicationComment, PublicPublication
+from publications.models import PublicationComment, PublicPublication
 
 from .permissions import IsSuperAdmin
 
 PAGE_SIZE = 25
-logger = logging.getLogger(__name__)
 
 
 # Said they are BASSA: checked, waiting, or now alumni.
@@ -43,6 +41,7 @@ def _students():
     return (
         get_user_model()
         .objects.exclude(username=ASSOCIATION_USERNAME)
+        .exclude(username__startswith=FORMER_VOTER)
         .exclude(pk__in=supers.values("pk"))
         .exclude(pk__in=only_admins.values("pk"))
     )
@@ -161,29 +160,6 @@ def student_list(request):
     )
 
 
-def _delete_account(request, person) -> Response:
-    """For good, with everything they posted. Kept when it would change an election or leave an admin out."""
-    if admin_accounts().filter(pk=person.pk).exists():
-        return Response({"detail": "This person is an admin. Remove their admin role first."}, status=400)
-    if person.election_votes.exists() or person.electoral_applications.exists():
-        return Response({"detail": "This person has voted or stood in an election, so the account must stay. Suspend it instead."}, status=400)
-    profile = getattr(person, "profile", None)
-    files = [f for f in (profile and profile.avatar, profile and profile.cover_image) if f]
-    revoke_user_sessions(person.pk)
-    with transaction.atomic():
-        record(request.user, "ACCOUNT_DELETED", person)
-        for post in PublicPublication.objects.filter(uploaded_by=person).exclude(publisher_type__in=OFFICIAL_TYPES):
-            files += [f for f in (post.image, post.video, *(p.image for p in post.photos.all())) if f]
-            post.delete()
-        person.delete()
-    for file in files:
-        try:
-            file.storage.delete(file.name)
-        except Exception:  # noqa: BLE001 - the account is gone either way
-            logger.exception("Could not delete a file of a deleted account")
-    return Response(status=204)
-
-
 @api_view(["GET", "PATCH", "DELETE"])
 @permission_classes([IsSuperAdmin])
 def student_detail(request, pk: int):
@@ -191,7 +167,11 @@ def student_detail(request, pk: int):
     student = get_object_or_404(_with_counts(_students()), pk=pk)
     if request.method == "DELETE":
         SessionAuthentication().enforce_csrf(request)
-        return _delete_account(request, student)
+        try:
+            delete_account(student, by=request.user)
+        except CannotDelete as error:
+            return Response({"detail": str(error)}, status=400)
+        return Response(status=204)
     if request.method == "PATCH":
         SessionAuthentication().enforce_csrf(request)
         active = request.data.get("is_active")

@@ -1,8 +1,9 @@
-import { Activity, ChevronRight, CircleUser, Download, Fingerprint, IdCard, KeyRound, LifeBuoy, LogOut, Megaphone, ShieldCheck, UserPen } from 'lucide-react'
+import { Activity, ChevronRight, CircleUser, Download, Fingerprint, IdCard, KeyRound, LifeBuoy, LogOut, Megaphone, ShieldCheck, Trash2, UserPen } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import InstallApp from '../components/layout/InstallApp'
+import DeleteAccount from '../components/settings/DeleteAccount'
 import EditProfile from '../components/settings/EditProfile'
 import { MyActivity, MyVoice } from '../components/settings/History'
 import Password from '../components/settings/Password'
@@ -24,6 +25,7 @@ const SECTIONS: { id: string; label: string; icon: typeof IdCard; show: (me: Sig
   { id: 'fingerprint', label: 'Fingerprint and face', icon: Fingerprint, show: () => <Passkeys /> },
   { id: 'voice', label: 'Voice and blog posts', icon: Megaphone, show: () => <MyVoice /> },
   { id: 'activity', label: 'Votes and entries', icon: Activity, show: () => <MyActivity /> },
+  { id: 'delete', label: 'Delete account', icon: Trash2, show: () => <DeleteAccount /> },
 ]
 
 /** Private settings. What others see is the profile page, /people/<handle>. */

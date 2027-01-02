@@ -39,6 +39,7 @@ from audit.models import record
 from mailer.service import notify
 
 from .access import Public, SignedIn
+from .closing import wrong_password
 from .models import Passkey
 
 MOST = 10
@@ -100,17 +101,9 @@ def remove_passkey(request, pk: int):
 @api_view(["POST"])
 @permission_classes([SignedIn])
 def start_adding(request):
-    # Guesses are counted per account, like those on the sign-in page.
-    from .views import LOGIN_LOCKED, LOGIN_MAX_FAILURES, _count_login_attempt, _login_key
-    from django.core.cache import cache
-
+    if refused := wrong_password(request):
+        return refused
     user = request.user
-    key = _login_key(user, user.get_username())
-    if _count_login_attempt(key) > LOGIN_MAX_FAILURES:
-        return Response({"detail": LOGIN_LOCKED}, status=status.HTTP_429_TOO_MANY_REQUESTS)
-    if not user.check_password(str(request.data.get("password", ""))):
-        return Response({"detail": "That password is not right."}, status=status.HTTP_400_BAD_REQUEST)
-    cache.delete(key)
     mine = list(user.passkeys.all())
     if len(mine) >= MOST:
         return Response({"detail": f"You can have {MOST} devices. Remove one first."}, status=status.HTTP_400_BAD_REQUEST)

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import follows, invitations, passkeys, signup, views
+from . import closing, follows, invitations, passkeys, signup, views
 
 urlpatterns = [
     path("me/", views.me, name="auth-me"),
@@ -28,5 +28,6 @@ urlpatterns = [
     path("passkeys/<int:pk>/", passkeys.remove_passkey, name="auth-passkey"),
     path("passkey-login/start/", passkeys.start_login, name="auth-passkey-login"),
     path("passkey-login/finish/", passkeys.finish_login, name="auth-passkey-login-finish"),
+    path("delete-account/", closing.delete_my_account, name="auth-delete-account"),
     path("logout/", views.logout_view, name="auth-logout"),
 ]

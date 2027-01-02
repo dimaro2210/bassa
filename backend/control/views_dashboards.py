@@ -82,13 +82,13 @@ def super_dashboard(request):
     return Response(
         {
             "main": {
-                "label": "Student accounts",
+                "label": "Accounts",
                 "value": totals["total"],
                 "note": f"{totals['new_this_week']} joined in the last 7 days",
                 "parts": [
+                    {"label": "BASSA", "value": totals["bassa"], "section": "students", "filter": "bassa"},
+                    {"label": "Non-BASSA", "value": totals["non_bassa"], "section": "students", "filter": "non_bassa"},
                     {"label": "Online now", "value": totals["online_now"], "section": "students", "filter": "online"},
-                    {"label": "Active today", "value": totals["active_today"], "section": "students"},
-                    {"label": "Suspended", "value": totals["suspended"], "section": "students", "filter": "suspended"},
                 ],
             },
             "tiles": [
@@ -100,8 +100,8 @@ def super_dashboard(request):
                  "note": "Election candidates", "area": "electoral", "section": "candidates"},
             ],
             "chart": _chart(
-                "Students and posts", "New each week, last 8 weeks",
-                ("New students", students, "date_joined"), ("New posts", posts, "published_at"),
+                "Accounts and posts", "New each week, last 8 weeks",
+                ("New accounts", students, "date_joined"), ("New posts", posts, "published_at"),
             ),
             "progress": {
                 "label": "Emails verified",

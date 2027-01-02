@@ -1,7 +1,7 @@
 import { BadgeCheck, Pin } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { timeAgo } from '../../lib/format'
+import { formatDate, timeAgo } from '../../lib/format'
 import { ICON } from '../../lib/icons'
 import { usePostViewer } from '../../lib/postViewer'
 import { useSeen } from '../../lib/seenPosts'
@@ -106,6 +106,8 @@ export default function PublicationCard({
               .map((part) => `${part} · `)}
             <time dateTime={pub.published_at}>{timeAgo(pub.published_at)}</time>
             {pub.edited_at && ' · Edited'}
+            {pub.location && ` · ${pub.location}`}
+            {pub.is_mine && pub.video_until && ` · Until ${formatDate(pub.video_until)}`}
             {pub.is_pinned && (
               <span className="ml-2 inline-flex items-center gap-1 font-semibold">
                 <Pin size={14} aria-hidden />

@@ -69,6 +69,9 @@ class PublicPublication(models.Model):
         blank=True,
         validators=[FileExtensionValidator(allowed_extensions=["mp4", "webm", "mov", "m4v"])],
     )
+    # A student's video goes after this, so storage does not fill up. Official ones have none.
+    video_until = models.DateTimeField(null=True, blank=True, editable=False, db_index=True)
+    location = models.CharField(max_length=80, blank=True, help_text="The name of a place, chosen by the author. Never a position.")
     external_link = models.URLField(blank=True, help_text="Optional official link or registration form.")
     tags = models.ManyToManyField(Hashtag, blank=True, editable=False, related_name="publications")
     is_pinned = models.BooleanField(default=False)

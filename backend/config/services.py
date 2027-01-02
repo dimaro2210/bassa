@@ -34,6 +34,17 @@ def _cloudinary_reason(error: Exception) -> str:
     return _safe(error)
 
 
+def _cloudinary_used() -> str:
+    """How much of the month's free amount is gone. Videos use it fastest."""
+    try:
+        import cloudinary.api
+
+        percent = float(cloudinary.api.usage(timeout=15)["credits"]["used_percent"])
+    except Exception:  # noqa: BLE001 - nice to know, not needed
+        return ""
+    return f" {percent:.0f}% of this month's Cloudinary amount is used." + (" Plan to move videos or upgrade soon." if percent >= 70 else "")
+
+
 def cloudinary_status() -> tuple[str, str]:
     if settings.CLOUDINARY_PROBLEM:
         return BROKEN, f"Cloudinary refused the key, so photos are kept on this server's disk. {settings.CLOUDINARY_PROBLEM}"
@@ -58,7 +69,7 @@ def cloudinary_status() -> tuple[str, str]:
                 storage.delete(name)
     except Exception as error:  # noqa: BLE001 - reported, and must never stop the site from starting
         return BROKEN, _cloudinary_reason(error)
-    return OK, "Photos are saved on Cloudinary. Public and private files work."
+    return OK, f"Photos and videos are saved on Cloudinary. Public and private files work.{_cloudinary_used()}"
 
 
 def redis_status() -> tuple[str, str]:

@@ -110,6 +110,7 @@ export default function PublicationDetail() {
                   <p className="truncate text-sm text-fg-muted">
                     {data.author_handle && `@${data.author_handle} · `}
                     <time dateTime={data.published_at}>{formatDate(data.published_at)}</time>
+                    {data.location && ` · ${data.location}`}
                   </p>
                 </div>
                 {data.author_handle && !data.is_mine && (

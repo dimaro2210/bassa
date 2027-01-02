@@ -48,7 +48,7 @@ const DATA_MAP = [
   },
   {
     what: 'Public posts, likes, comments & saves',
-    collected: 'The posts you publish (words, photo or video), your public username and who mentions you, the comments you write, and which posts you like or save. Location data hidden in photos is removed.',
+    collected: 'The posts you publish (words, photo or video), your public username and who mentions you, the comments you write, and which posts you like or save. Location data hidden in photos and videos is removed. If you add a place to a post, your rough position (about a kilometre) is sent once to OpenStreetMap to find its name. Only the name is kept.',
     why: 'To run the faculty feed and keep your saved list.',
     who: 'Posts and comments appear publicly with your name and profile photo. Others see only the number of likes, not who liked. Saved posts are shown only to you.',
     howLong: 'Until you delete them, unlike or unsave. Content managers can hide or remove any post or comment.',

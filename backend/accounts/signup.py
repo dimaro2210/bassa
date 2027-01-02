@@ -27,6 +27,7 @@ from mailer.service import notify, send
 
 from .access import Public, SignedIn
 from .membership import ClaimError, claim, membership_of
+from .notices import tell_super_admins
 from .handles import handle_problem, tidy_handle
 from .models import EmailCode, UserProfile
 from .roles import STUDENT
@@ -216,6 +217,7 @@ def finish(request):
             status=status.HTTP_409_CONFLICT,
         )
     request.session.pop(SESSION_KEY, None)
+    tell_super_admins("NEW_ACCOUNT", f"{name} joined as {'a BASSA member' if member else 'Non-BASSA'}", "/super/students")
     login(request, user)
     site = settings.SITE_URL
     notify(

@@ -1,13 +1,19 @@
-import { ImagePlus, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
+import { Camera, ImagePlus, MapPin, Video, X } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, ComponentProps, FormEvent } from 'react'
 import { ApiError, apiPostForm } from '../../lib/api'
 import { ICON } from '../../lib/icons'
+import { VideoProblem, prepareVideo } from '../../lib/prepareVideo'
+import type { Cut } from '../../lib/prepareVideo'
+import { useMediaQuery } from '../../lib/usePageScroll'
 import { shrinkPhoto } from '../../lib/shrinkPhoto'
 import type { PublicPublication, PublisherType } from '../../lib/types'
 import PhotoGrid, { GRID_SIZES, GridIcon } from './PhotoGrid'
+import PlaceField from './PlaceField'
 import Sheet from './Sheet'
 import TagTextarea from './TagTextarea'
+import VideoEditor from './VideoEditor'
 
 const field =
   'min-h-11 w-full min-w-0 rounded-xl bg-canvas px-4 text-base text-fg outline-none ring-1 ring-line placeholder:text-fg-muted focus:ring-2 focus:ring-link'
@@ -42,6 +48,14 @@ export default function PostComposer({
   const [from, setFrom] = useState('')
   const [link, setLink] = useState('')
   const [pinned, setPinned] = useState(false)
+  const [clip, setClip] = useState<{ file: File; url: string } | null>(null)
+  const [cut, setCut] = useState<Cut | null>(null)
+  const [cover, setCover] = useState<File | null>(null)
+  const [place, setPlace] = useState<string | null>(null)
+  /** How much of the video is ready, 0 to 1. */
+  const [prepared, setPrepared] = useState<number | null>(null)
+  const stopRef = useRef<AbortController | null>(null)
+  const onPhone = useMediaQuery('(hover: none)')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -51,12 +65,32 @@ export default function PostComposer({
     return () => urls.forEach((url) => URL.revokeObjectURL(url))
   }, [files])
 
+  useEffect(() => () => stopRef.current?.abort(), [])
+  useEffect(() => () => void (clip && URL.revokeObjectURL(clip.url)), [clip])
+
+  function addVideo(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    setError(null)
+    if (!file) return
+    setCut(null)
+    setCover(null)
+    setClip({ file, url: URL.createObjectURL(file) })
+  }
+
+  function removeVideo(problem: string | null = null) {
+    setClip(null)
+    setCut(null)
+    setCover(null)
+    setError(problem)
+  }
+
   function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const next = [...files, ...(event.target.files ?? [])]
     event.target.value = ''
     setError(null)
     if (next.some((file) => !file.type.startsWith('image/'))) {
-      setError('Posts can have words and photos only.')
+      setError('That is not a photo. Use the Video button for videos.')
       return
     }
     if (next.length > MAX_PHOTOS) setError(`A post can have up to ${MAX_PHOTOS} photos. The first ${MAX_PHOTOS} were kept.`)
@@ -65,19 +99,21 @@ export default function PostComposer({
 
   const official = kind === 'official'
   const shownInFeed = Math.min(grid, files.length)
-  const ready = official ? title.trim().length >= 3 && from.trim().length >= 2 : Boolean(text.trim() || files.length)
+  const readyVideo = !clip || cut !== null
+  const ready = official ? title.trim().length >= 3 && from.trim().length >= 2 : Boolean(text.trim() || files.length || clip)
 
   function close() {
-    if ((text.trim() || files.length > 0) && !window.confirm('Discard this post?')) return
+    if ((text.trim() || files.length > 0 || clip) && !window.confirm('Discard this post?')) return
     onClose()
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!ready || sending) return
+    if (!ready || !readyVideo || sending) return
     const body = new FormData()
     body.append('publisher_type', official ? source : kind === 'business' ? 'BRAND' : 'STUDENT')
     body.append('summary', text.trim())
+    if (place?.trim()) body.append('location', place.trim())
     if (link.trim()) body.append('external_link', link.trim())
     if (official) {
       body.append('title', title.trim())
@@ -87,13 +123,26 @@ export default function PostComposer({
     setSending(true)
     setError(null)
     try {
+      if (clip && cut) {
+        stopRef.current = new AbortController()
+        setPrepared(0)
+        body.append('video', await prepareVideo(clip.file, cut, setPrepared, stopRef.current.signal))
+        setPrepared(null)
+        if (cover) body.append('image', cover)
+      }
       for (const file of files) body.append('image', await shrinkPhoto(file))
       if (files.length > 1) body.append('grid', String(shownInFeed))
       onPosted(await apiPostForm<PublicPublication>('/publications/upload/', body))
     } catch (err) {
+      setPrepared(null)
+      const stopped = err instanceof DOMException && err.name === 'AbortError'
       setError(
-        err instanceof ApiError && err.status === 429
-          ? 'You have posted a lot in the last hour. Try again later.'
+        stopped
+          ? null
+          : err instanceof VideoProblem
+          ? err.message
+          : err instanceof ApiError && err.status === 429
+          ? clip && /video/.test(err.message) ? err.message : 'You have posted a lot in the last hour. Try again later.'
           : err instanceof ApiError && Object.keys(err.fields).length > 0
             ? Object.values(err.fields)[0][0]
             : 'Your post was not sent. Check your connection and try again.',
@@ -217,19 +266,35 @@ export default function PostComposer({
                 </ul>
               </>
           )}
-          {files.length < MAX_PHOTOS && (
-            <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line font-semibold text-fg-muted transition-colors hover:border-link hover:text-link has-focus-visible:border-link">
-              <ImagePlus size={ICON.md} aria-hidden />
-              {files.length > 0 ? 'Add more photos' : 'Add photos'}
-              <input
-                type="file"
-                multiple
-                className="sr-only"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={addFiles}
-              />
-            </label>
+          {clip && (
+            <VideoEditor
+              key={clip.url}
+              src={clip.url}
+              cut={cut}
+              cover={cover}
+              disabled={sending}
+              onCut={setCut}
+              onCover={setCover}
+              onRemove={() => removeVideo()}
+              onBroken={() => removeVideo('This browser cannot open that video. Try another one, or use Chrome or Safari.')}
+            />
           )}
+
+          <div className="flex flex-wrap gap-2">
+            {!clip && files.length < MAX_PHOTOS && (
+              <>
+                <Pick icon={ImagePlus} label={files.length > 0 ? 'More photos' : 'Photos'} accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={addFiles} />
+                {onPhone && <Pick icon={Camera} label="Camera" accept="image/*" capture="environment" onChange={addFiles} />}
+              </>
+            )}
+            {!clip && files.length === 0 && <Pick icon={Video} label="Video" accept="video/*" onChange={addVideo} />}
+            {place === null && (
+              <button type="button" onClick={() => setPlace('')} className={chip}>
+                <MapPin size={ICON.sm} aria-hidden /> Location
+              </button>
+            )}
+          </div>
+          {place !== null && <PlaceField value={place} onValue={setPlace} onRemove={() => setPlace(null)} />}
 
           {kind !== 'general' && (
             <input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Link (optional), https://…" aria-label="Link" className={field} />
@@ -250,15 +315,34 @@ export default function PostComposer({
           )}
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm text-fg-muted">
-              {official ? 'Every student gets a notification.' : 'Everyone can see this, with your name.'}
+              {prepared !== null
+                ? 'Making it small, to save your data. Keep this open.'
+                : official
+                  ? 'Every student gets a notification.'
+                  : clip
+                    ? 'Your video stays up for 30 days.'
+                    : 'Everyone can see this, with your name.'}
             </p>
-            <button type="submit" disabled={!ready || sending} className="btn-maroon shrink-0 disabled:opacity-40">
-              {sending ? 'Posting…' : 'Post'}
+            <button type="submit" disabled={!ready || !readyVideo || sending} className="btn-maroon shrink-0 disabled:opacity-40">
+              {prepared !== null ? `Preparing ${Math.round(prepared * 100)}%` : sending ? 'Sending…' : 'Post'}
             </button>
           </div>
         </div>
       </form>
     </Sheet>
+  )
+}
+
+const chip =
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-canvas px-4 font-semibold text-fg-muted ring-1 ring-line transition-colors hover:text-link hover:ring-link has-focus-visible:ring-2 has-focus-visible:ring-link'
+
+/** Opens the phone's own camera, photos or files, which asks for permission the first time. */
+function Pick({ icon: Icon, label, ...input }: { icon: LucideIcon; label: string } & ComponentProps<'input'>) {
+  return (
+    <label className={chip}>
+      <Icon size={ICON.sm} aria-hidden /> {label}
+      <input type="file" className="sr-only" {...input} />
+    </label>
   )
 }
 

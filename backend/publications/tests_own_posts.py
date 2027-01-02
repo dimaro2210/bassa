@@ -96,6 +96,15 @@ class OwnPostTests(TestCase):
         self.as_user(self.ada).patch(self.url, {"summary": "Just words"}, format="json")
         self.assertEqual(Mention.objects.count(), 0)
 
+    def test_an_edit_reaches_open_pages(self):
+        from config.realtime import _snapshot
+
+        client = self.as_user(self.ada)
+        for change in ({"summary": "New words"}, {"location": "Yenagoa"}):
+            before = _snapshot()["publication"]
+            client.patch(self.url, change, format="json")
+            self.assertNotEqual(_snapshot()["publication"], before, change)
+
     def test_what_an_edit_may_not_do(self):
         self.assertEqual(self.as_user(self.ada).patch(self.url, {"summary": "  "}, format="json").status_code, 400)
         self.assertEqual(self.as_user(self.ada).patch(self.url, {"summary": "a" * 1501}, format="json").status_code, 400)

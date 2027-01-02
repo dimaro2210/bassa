@@ -111,11 +111,9 @@ class PublicationsApiTests(TestCase):
             self.assertEqual(self.post(self.student, image=photos(2), grid=grid).status_code, 400)
         self.assertEqual(PublicPublication.objects.count(), 0)
 
-    def test_posts_are_words_and_photos_only(self):
+    def test_a_video_is_not_a_photo(self):
         video = SimpleUploadedFile("promo.mp4", b"\x00\x00\x00\x18ftypmp42", content_type="video/mp4")
         for who in (self.student, self.manager):
-            self.assertEqual(self.post(who, summary="Look", video=video).status_code, 400)
-            video.seek(0)
             self.assertEqual(self.post(who, summary="Look", image=video).status_code, 400)
             video.seek(0)
         self.assertEqual(self.post(self.student, summary="Just words").json()["media_kind"], MediaKind.TEXT)

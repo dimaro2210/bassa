@@ -55,11 +55,11 @@ export const AREAS: Area[] = [
     about: 'Everything happening on the site, in one place.',
     actions: [
       { label: 'Invite admin', section: 'admins', create: true },
-      { label: 'View students', section: 'students' },
+      { label: 'View accounts', section: 'students' },
     ],
     sections: [
       overview,
-      { id: 'students', label: 'Students', icon: GraduationCap, about: 'Find an account, see what it posted, and suspend it if needed.' },
+      { id: 'students', label: 'Accounts', icon: GraduationCap, about: 'Everyone who signed up, BASSA and Non-BASSA. Open one to suspend or delete it.' },
       { id: 'reports', label: 'Reported', icon: Flag, about: 'Accounts people have reported.' },
       { id: 'help', label: 'Help', icon: LifeBuoy, about: 'Messages from Help and support.' },
       { id: 'admins', label: 'Admins', icon: ShieldCheck, about: 'Invite people to help run the site, and manage those who do.' },

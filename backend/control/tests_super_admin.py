@@ -14,9 +14,11 @@ from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
 
-from accounts.models import AccountActivity, StudentProfile
+from accounts.handles import association_account
+from accounts.models import AccountActivity, Membership, StudentProfile
 from accounts.roles import ALERT_ADMIN, CREATIVE_ADMIN, SUPER_ADMIN
 from audit.models import AuditLog
+from elections.models import CandidateApplication, Election, ElectoralPosition
 from faculty.models import ConstitutionVersion, Department, FacultyProfile
 from leadership.models import Leader, Office, Tenure
 from publications.models import PublicPublication
@@ -122,7 +124,7 @@ class SuperAdminRoleTests(Base):
 
 
 class StudentNumbersTests(Base):
-    def test_numbers_count_students_only(self):
+    def test_numbers_leave_admins_out(self):
         physics = Department.objects.create(name="Physics", short_description="p", overview="p")
         online = self.student(1, department=physics)
         old = self.student(2, email_verified=False)
@@ -153,6 +155,53 @@ class StudentNumbersTests(Base):
         self.assertEqual(client.get("/api/control/students/?show=suspended").json()["total"], 1)
         self.assertEqual(client.patch(url, {"is_active": True}, format="json").json()["is_active"], True)
         self.assertEqual(client.get(f"/api/control/students/{self.creative.pk}/").status_code, 404)
+
+    def guest(self, name="Wilson"):
+        user = get_user_model().objects.create_user(name.lower(), f"{name}@x.ng", PASSWORD, first_name=name, last_name="Edi")
+        Membership.objects.create(user=user)
+        return user
+
+    def test_non_bassa_accounts_are_counted_and_listed(self):
+        self.student(1)
+        wilson = self.guest()
+        association_account()
+        client = self.as_user(self.boss)
+        numbers = client.get("/api/control/students/numbers/").json()
+        self.assertEqual([numbers[k] for k in ("total", "bassa", "non_bassa")], [2, 1, 1])
+        found = client.get("/api/control/students/?show=non_bassa").json()["results"]
+        self.assertEqual([(r["id"], r["kind"], r["matric_number"]) for r in found], [(wilson.pk, "Non-BASSA", "")])
+        self.assertEqual(client.get("/api/control/students/?show=bassa").json()["total"], 1)
+        self.assertEqual(client.get("/api/control/students/?q=wilson").json()["total"], 1)
+        self.assertEqual(client.get(f"/api/control/students/{wilson.pk}/").status_code, 200)
+        parts = {p["label"]: p["value"] for p in client.get("/api/control/dashboard/software/").json()["main"]["parts"]}
+        self.assertEqual((parts["BASSA"], parts["Non-BASSA"]), (1, 1))
+
+    def test_delete_an_account_with_its_posts(self):
+        wilson = self.guest()
+        PublicPublication.objects.create(title="His", publisher_name="W", publisher_type="STUDENT", uploaded_by=wilson)
+        kept = PublicPublication.objects.create(title="Official", publisher_name="BASSA", publisher_type="ASSOCIATION", uploaded_by=wilson)
+        theirs = self.as_user(wilson)
+        url = f"/api/control/students/{wilson.pk}/"
+        for user in (self.creative, wilson):
+            self.assertEqual(self.as_user(user).delete(url).status_code, 403)
+        self.assertEqual(self.as_user(self.boss).delete(url).status_code, 204)
+        self.assertFalse(get_user_model().objects.filter(pk=wilson.pk).exists())
+        self.assertFalse(theirs.get("/api/auth/me/").json()["authenticated"])
+        self.assertEqual(list(PublicPublication.objects.values_list("pk", flat=True)), [kept.pk])
+
+    def test_some_accounts_cannot_be_deleted(self):
+        client = self.as_user(self.boss)
+        helper = self.guest("Helper")
+        helper.groups.add(Group.objects.get(name=CREATIVE_ADMIN))
+        self.assertIn("admin role", client.delete(f"/api/control/students/{helper.pk}/").json()["detail"])
+        for hidden in (self.boss, self.tech, association_account()):
+            self.assertEqual(client.delete(f"/api/control/students/{hidden.pk}/").status_code, 404)
+        voter = self.student(1)
+        election = Election.objects.create(title="E", slug="e")
+        position = ElectoralPosition.objects.create(election=election, title="President")
+        CandidateApplication.objects.create(position=position, applicant=voter, full_name="Ada", matric_number="UAT/1", cgpa="4.00")
+        self.assertIn("election", client.delete(f"/api/control/students/{voter.pk}/").json()["detail"])
+        self.assertTrue(get_user_model().objects.filter(pk=voter.pk).exists())
 
     def test_the_list_stays_fast_with_many_students(self):
         for n in range(30):

@@ -210,6 +210,10 @@ export interface PublicPublication {
   /** How many photos show in the feed: 2 to 6. */
   grid: number
   video_url: string | null
+  /** When a student's video goes. */
+  video_until: string | null
+  /** The name of a place, or empty. */
+  location: string
   external_link: string
   is_pinned: boolean
   is_sample: boolean
@@ -609,6 +613,8 @@ export interface StudentAccount {
   id: number
   name: string
   email: string
+  /** BASSA or Non-BASSA, in the words people see. */
+  kind: string
   matric_number: string
   department: string
   level: string

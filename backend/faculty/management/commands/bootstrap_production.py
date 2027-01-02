@@ -29,6 +29,7 @@ from faculty.models import Announcement, ConstitutionVersion, Department, Facult
 from leadership import services
 from leadership.models import Alumnus, Leader, Office, Tenure
 from publications.models import PublicPublication
+from publications.services import remove_old_videos
 from publications.starter import publish_first_posts
 
 BUNDLED_CONSTITUTION = "constitution/BASSA_Constitution.pdf"
@@ -435,6 +436,7 @@ class Command(BaseCommand):
             self._tidy_once()
         except Exception as error:  # noqa: BLE001 - tried again at the next start; the site must open either way
             self.stderr.write(f"Not tidied yet: {type(error).__name__}: {error}")
+        remove_old_videos()
         self._connect_services()
         self.stdout.write(self.style.SUCCESS("Production bootstrap complete."))
 

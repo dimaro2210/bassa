@@ -1,18 +1,21 @@
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { siteUrl } from '../../lib/adminSite'
-import { apiPatch, useApi } from '../../lib/api'
+import { ApiError, apiDelete, apiPatch, useApi } from '../../lib/api'
 import { formatDate, timeAgo } from '../../lib/format'
 import { ICON } from '../../lib/icons'
+import { useRealtimeRefresh } from '../../lib/realtime'
 import type { StudentAccount, StudentAccountDetail, StudentListResponse } from '../../lib/types'
 import Sheet from '../publications/Sheet'
 import { EmptyState, ErrorState, SkeletonText } from '../ui/States'
 import { field } from './styles'
 
-export type StudentFilter = '' | 'online' | 'new' | 'unverified' | 'suspended'
+export type StudentFilter = '' | 'bassa' | 'non_bassa' | 'online' | 'new' | 'unverified' | 'suspended'
 
 const FILTERS: { value: StudentFilter; label: string }[] = [
   { value: '', label: 'Everyone' },
+  { value: 'bassa', label: 'BASSA' },
+  { value: 'non_bassa', label: 'Non-BASSA' },
   { value: 'online', label: 'Online now' },
   { value: 'new', label: 'New this week' },
   { value: 'unverified', label: 'Email not verified' },
@@ -25,7 +28,7 @@ function seen(student: StudentAccount): string {
   return student.last_seen ? `Last seen ${timeAgo(student.last_seen)}` : 'Not seen yet'
 }
 
-/** Search every student account, open one, and suspend it if needed. */
+/** Every account: search, open one, and suspend or delete it if needed. */
 export default function StudentsCard({ initialFilter = '' }: { initialFilter?: StudentFilter }) {
   const [search, setSearch] = useState('')
   const query = useDeferredValue(search.trim())
@@ -40,6 +43,8 @@ export default function StudentsCard({ initialFilter = '' }: { initialFilter?: S
   const [last, setLast] = useState<StudentListResponse | null>(null)
   if (data && data !== last) setLast(data)
   const list = data ?? last
+  // A new account sends the Super admin a notice, which arrives here at once.
+  useRealtimeRefresh('mention', refreshSilent)
 
   return (
     <div className="space-y-5">
@@ -53,7 +58,7 @@ export default function StudentsCard({ initialFilter = '' }: { initialFilter?: S
               setSearch(e.target.value)
               setPage(1)
             }}
-            aria-label="Search students"
+            aria-label="Search accounts"
             placeholder="Name, email or matric number"
             className={`${field} !pl-11`}
           />
@@ -94,13 +99,13 @@ export default function StudentsCard({ initialFilter = '' }: { initialFilter?: S
       {!list && !error && <SkeletonText lines={6} />}
       {error && !list && <ErrorState onRetry={retry} />}
       {list && list.results.length === 0 && (
-        <EmptyState title={query || show || department ? 'No students match.' : 'No students have signed up yet.'} />
+        <EmptyState title={query || show || department ? 'Nobody matches.' : 'Nobody has signed up yet.'} />
       )}
 
       {list && list.results.length > 0 && (
         <>
           <p className="text-fg-muted" role="status">
-            {list.total === 1 ? '1 student' : `${list.total.toLocaleString('en-GB')} students`}
+            {list.total === 1 ? '1 account' : `${list.total.toLocaleString('en-GB')} accounts`}
           </p>
           <ul className="divide-y divide-line overflow-hidden rounded-card bg-card shadow-card">
             {list.results.map((student) => (
@@ -112,10 +117,10 @@ export default function StudentsCard({ initialFilter = '' }: { initialFilter?: S
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-bold text-fg">{student.name}</span>
-                    <span className="block truncate text-sm text-fg-muted">{student.matric_number}</span>
+                    <span className="block truncate text-sm text-fg-muted">{student.matric_number || student.email}</span>
                   </span>
                   <span className="min-w-0 truncate text-sm text-fg-muted">
-                    {[student.department, student.level].filter(Boolean).join(', ')}
+                    {[student.kind, student.department, student.level].filter(Boolean).join(', ')}
                   </span>
                   <span
                     className={`text-sm font-semibold ${
@@ -163,33 +168,57 @@ export default function StudentsCard({ initialFilter = '' }: { initialFilter?: S
 
 function StudentSheet({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
   const { data: student, error, retry } = useApi<StudentAccountDetail>(`/control/students/${id}/`)
-  const [failed, setFailed] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   async function setActive(next: boolean) {
-    if (!next && !window.confirm('Suspend this student? They are signed out now and cannot sign in until you let them back in.')) return
-    setFailed(false)
+    if (!next && !window.confirm('Suspend this account? They are signed out now and cannot sign in until you let them back in.')) return
+    setProblem(null)
     try {
       await apiPatch(`/control/students/${id}/`, { is_active: next })
       retry()
       onChanged()
     } catch {
-      setFailed(true)
+      setProblem('That did not work. Try again.')
+    }
+  }
+
+  async function remove() {
+    if (!student) return
+    const typed = window.prompt(
+      `Delete ${student.name} (${student.email}) for good? Their posts, comments and photos go too, and it cannot be undone.\n\nType DELETE to go on.`,
+    )
+    if (typed?.trim().toUpperCase() !== 'DELETE') return
+    setProblem(null)
+    setDeleting(true)
+    try {
+      await apiDelete(`/control/students/${id}/`)
+      onChanged()
+      onClose()
+    } catch (error) {
+      setProblem(error instanceof ApiError && error.status === 400 ? error.message : 'That did not work. Try again.')
+      setDeleting(false)
     }
   }
 
   const facts: [string, string][] = student
     ? [
-        ['Matric number', student.matric_number],
+        ['Account', student.kind],
+        ...(student.matric_number ? [['Matric number', student.matric_number] as [string, string]] : []),
         ['Email', `${student.email}${student.email_verified ? '' : ' (not verified)'}`],
-        ['Department', student.department || 'Not set'],
-        ['Level', student.level],
+        ...(student.matric_number
+          ? ([
+              ['Department', student.department || 'Not set'],
+              ['Level', student.level],
+            ] as [string, string][])
+          : []),
         ['Joined', formatDate(student.date_joined)],
         ['Activity', seen(student)],
       ]
     : []
 
   return (
-    <Sheet title={student?.name ?? 'Student'} onClose={onClose}>
+    <Sheet title={student?.name ?? 'Account'} onClose={onClose}>
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
         {!student && !error && <SkeletonText lines={6} />}
         {error && !student && <ErrorState onRetry={retry} />}
@@ -239,9 +268,9 @@ function StudentSheet({ id, onClose, onChanged }: { id: number; onClose: () => v
       </div>
       {student && (
         <div className="border-t border-line px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-          {failed && (
+          {problem && (
             <p role="alert" className="mb-2 text-sm font-semibold text-signal">
-              That did not work. Try again.
+              {problem}
             </p>
           )}
           <button
@@ -254,6 +283,14 @@ function StudentSheet({ id, onClose, onChanged }: { id: number; onClose: () => v
             }
           >
             {student.is_active ? 'Suspend account' : 'Let back in'}
+          </button>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={() => void remove()}
+            className="mt-1 min-h-11 w-full rounded-full font-semibold text-fg-muted hover:bg-fg/5 hover:text-signal"
+          >
+            {deleting ? 'Deleting…' : 'Delete account'}
           </button>
         </div>
       )}

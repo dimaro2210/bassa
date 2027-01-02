@@ -435,6 +435,44 @@ html.data-saver {
     }
   }
 
+  /* Cutting a video: two sliders over one strip. Only their handles can be held. */
+  .trimmer input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    background: none;
+    pointer-events: none;
+  }
+  .trimmer input::-webkit-slider-runnable-track {
+    height: 100%;
+    background: none;
+  }
+  .trimmer input::-webkit-slider-thumb {
+    appearance: none;
+    pointer-events: auto;
+    width: 1.75rem;
+    height: 100%;
+    border-radius: 0.5rem;
+    background: linear-gradient(#fff, #fff) center / 3px 40% no-repeat var(--uat-blue-600);
+    cursor: ew-resize;
+  }
+  .trimmer input::-moz-range-thumb {
+    pointer-events: auto;
+    width: 1.75rem;
+    height: 100%;
+    border: 0;
+    border-radius: 0.5rem;
+    background: linear-gradient(#fff, #fff) center / 3px 40% no-repeat var(--uat-blue-600);
+    cursor: ew-resize;
+  }
+  .trimmer input:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+
   /* The lens that glides between links in the sidebar and the wide header. */
   .glass-pill {
     position: absolute;

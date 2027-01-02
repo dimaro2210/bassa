@@ -1,5 +1,7 @@
 """Services and real-time broadcast signalling for Public Information publications."""
+import logging
 import threading
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 
@@ -17,7 +19,10 @@ from .models import OFFICIAL_TYPES, MediaKind, Mention, PublicationPhoto, Public
 from .tagging import save_mentions, save_tags, update_mentions
 
 MAX_IMAGE_SIDE = 1600
+VIDEO_DAYS = 30
+VIDEOS_A_DAY = 3
 
+logger = logging.getLogger(__name__)
 _publication_condition = threading.Condition()
 
 
@@ -80,6 +85,26 @@ def delete_publication(publication: PublicPublication, actor) -> None:
         many_posts_deleted(actor)
 
 
+def remove_old_videos() -> int:
+    """Students' videos past their last day, with their posts. Run at start-up and when a video is posted."""
+    old = PublicPublication.objects.filter(video_until__lte=timezone.now())[:50]
+    for publication in old:
+        files = [publication.image, publication.video]
+        publication.delete()
+        for f in filter(None, files):
+            try:
+                f.storage.delete(f.name)
+            except Exception:  # noqa: BLE001 - the post is gone either way
+                logger.exception("Could not delete an old video file")
+    return len(old)
+
+
+def videos_today(user) -> int:
+    return PublicPublication.objects.filter(
+        uploaded_by=user, media_kind=MediaKind.VIDEO, created_at__gt=timezone.now() - timedelta(days=1)
+    ).count()
+
+
 def post_mentions():
     """The people named in the post itself, not in its comments."""
     return Prefetch(
@@ -94,6 +119,7 @@ def published_publications(publisher_type: str = "", query: str = "", owner=None
     visible = Q(is_published=True)
     if owner is not None and owner.is_authenticated:
         visible |= Q(hidden_by_author=True, uploaded_by=owner)
+    visible &= Q(video_until=None) | Q(video_until__gt=timezone.now())
     qs = PublicPublication.objects.filter(visible).select_related("uploaded_by__profile").prefetch_related(
         post_mentions(), "photos"
     )
@@ -150,6 +176,7 @@ def create_publication(
     grid: int = 4,
     video=None,
     external_link: str = "",
+    location: str = "",
     is_pinned: bool = False,
     auto_title: bool = False,
 ) -> PublicPublication:
@@ -163,6 +190,10 @@ def create_publication(
         image=clean_image(photos[0]) if photos else "",
         grid=grid,
         video=video if media_kind == MediaKind.VIDEO and video is not None else "",
+        video_until=timezone.now() + timedelta(days=VIDEO_DAYS)
+        if media_kind == MediaKind.VIDEO and publisher_type not in OFFICIAL_TYPES
+        else None,
+        location=location.strip(),
         external_link=external_link.strip(),
         is_pinned=is_pinned,
         is_published=True,

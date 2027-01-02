@@ -2,12 +2,15 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from accounts.handles import ASSOCIATION, ASSOCIATION_LOGO
+from config.mp4 import NotAVideo, look_inside
 from config.uploads import validate_uploaded_file
 
 from .models import OFFICIAL_TYPES, MediaKind, PublicPublication, PublisherType
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_PHOTOS = 10
+MAX_VIDEO_BYTES = 25 * 1024 * 1024  # phones send about 8 MB for a minute
+MAX_VIDEO_SECONDS = 60
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
 
@@ -60,6 +63,8 @@ class PublicPublicationSerializer(serializers.ModelSerializer):
             "images",
             "grid",
             "video_url",
+            "video_until",
+            "location",
             "external_link",
             "is_pinned",
             "is_sample",
@@ -161,6 +166,9 @@ class PublicationUploadSerializer(serializers.Serializer):
     publisher_name = serializers.CharField(max_length=140, required=False, allow_blank=True, default="")
     summary = serializers.CharField(max_length=1500, required=False, allow_blank=True, default="")
     image = PhotosField(required=False, default=list)
+    # With a video, the one photo is its cover.
+    video = serializers.FileField(required=False, default=None)
+    location = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
     grid = serializers.IntegerField(min_value=2, max_value=6, default=4)
     external_link = serializers.URLField(required=False, allow_blank=True, default="")
     is_pinned = serializers.BooleanField(default=False)
@@ -170,10 +178,27 @@ class PublicationUploadSerializer(serializers.Serializer):
             raise serializers.ValidationError("Only content managers can post official information.")
         return value
 
+    def _check_video(self, video):
+        problem = validate_uploaded_file(video, label="Video", allowed_extensions={".mp4"}, max_bytes=MAX_VIDEO_BYTES)
+        if problem is None:
+            try:
+                seconds, has_place = look_inside(video)
+            except NotAVideo:
+                problem = "We could not read this video. Try another one."
+            else:
+                if seconds > MAX_VIDEO_SECONDS + 1:
+                    problem = f"Videos can be up to {MAX_VIDEO_SECONDS} seconds."
+                elif has_place:
+                    problem = "This video says where it was filmed, so it was not posted. Choose it again in the app, which removes that."
+        if problem:
+            raise serializers.ValidationError({"video": problem})
+
     def validate(self, data):
         photos = data["image"]
-        if "video" in self.initial_data:
-            raise serializers.ValidationError({"image": "Posts can have words and photos only."})
+        if data["video"] is not None:
+            self._check_video(data["video"])
+            if len(photos) > 1:
+                raise serializers.ValidationError({"image": "A post can have one video or several photos, not both."})
         if len(photos) > MAX_PHOTOS:
             raise serializers.ValidationError({"image": f"Add up to {MAX_PHOTOS} photos."})
         for field, upload, extensions, limit in (
@@ -184,14 +209,14 @@ class PublicationUploadSerializer(serializers.Serializer):
             )
             if error:
                 raise serializers.ValidationError({field: error})
-        data["media_kind"] = MediaKind.IMAGE if photos else MediaKind.TEXT
+        data["media_kind"] = MediaKind.VIDEO if data["video"] is not None else MediaKind.IMAGE if photos else MediaKind.TEXT
 
         if data["publisher_type"] in OFFICIAL_TYPES:
             if len(data["title"]) < 3:
                 raise serializers.ValidationError({"title": "Official information needs a title."})
             if len(data["publisher_name"]) < 2:
                 raise serializers.ValidationError({"publisher_name": "Say which office or body this comes from."})
-        elif not (data["title"] or data["summary"] or photos):
+        elif not (data["title"] or data["summary"] or photos or data["video"]):
             raise serializers.ValidationError({"summary": "Write something, or add a photo."})
         return data
 
@@ -201,6 +226,7 @@ class OwnPostSerializer(serializers.Serializer):
 
     summary = serializers.CharField(max_length=1500, required=False, allow_blank=True)
     hidden = serializers.BooleanField(required=False)
+    location = serializers.CharField(max_length=80, required=False, allow_blank=True)
 
 
 class PublicationManageSerializer(serializers.Serializer):

@@ -6,6 +6,7 @@ from asgiref.sync import sync_to_async
 from django.db.models import Q
 from django.http import Http404, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
@@ -125,7 +126,7 @@ def _manage_publication(request, slug: str) -> Response:
         services.delete_publication(publication, user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    if own and ("summary" in request.data or "hidden" in request.data):
+    if own and {"summary", "hidden", "location"} & set(request.data):
         return _change_own(request, publication, manager)
     if not manager:
         return Response({"detail": "Only an admin can do that."}, status=status.HTTP_403_FORBIDDEN)
@@ -156,6 +157,10 @@ def _change_own(request, publication: PublicPublication, manager: bool) -> Respo
         if not wanted["summary"].strip() and not (publication.image or publication.video or not publication.auto_title):
             return Response({"detail": "A post without photos needs some words."}, status=status.HTTP_400_BAD_REQUEST)
         services.edit_publication(publication, wanted["summary"])
+    if "location" in wanted:
+        publication.location = wanted["location"].strip()
+        publication.edited_at = timezone.now()
+        publication.save(update_fields=["location", "edited_at"])
     if "hidden" in wanted and wanted["hidden"] != publication.hidden_by_author:
         if not publication.is_published and not publication.hidden_by_author:
             return Response({"detail": "An admin has hidden this post."}, status=status.HTTP_400_BAD_REQUEST)
@@ -261,6 +266,13 @@ def upload_publication(request):
     serializer = PublicationUploadSerializer(data=request.data, context={"is_manager": manager})
     serializer.is_valid(raise_exception=True)
     data = serializer.validated_data
+    if data["video"] is not None:
+        if not manager and services.videos_today(user) >= services.VIDEOS_A_DAY:
+            return Response(
+                {"detail": f"You can post {services.VIDEOS_A_DAY} videos a day. Try again tomorrow."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        services.remove_old_videos()
     # Nobody else can post under a chosen name, so a post always shows who made it.
     name = (manager and data["publisher_name"]) or services.display_name(user)
     publication = services.create_publication(
@@ -271,6 +283,8 @@ def upload_publication(request):
         summary=data["summary"],
         media_kind=data["media_kind"],
         photos=data["image"],
+        video=data["video"],
+        location=data["location"],
         grid=data["grid"],
         external_link=data["external_link"],
         is_pinned=manager and data["is_pinned"],

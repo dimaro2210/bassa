@@ -151,8 +151,8 @@ def _snapshot() -> dict:
     pubs = PublicPublication.objects.filter(is_published=True)
     # Only official posts are announced, so only they count as the latest notice.
     pub_id = pub_services.published_publications("OFFICIAL").aggregate(m=Max("id"))["m"] or 0
-    pub_agg = pubs.aggregate(n=Count("id"), m=Max("id"), pinned=Count("id", filter=Q(is_pinned=True)))
-    pub_fp = f"{pub_agg['n']}:{pub_agg['m']}:{pub_agg['pinned']}"
+    pub_agg = pubs.aggregate(n=Count("id"), m=Max("id"), pinned=Count("id", filter=Q(is_pinned=True)), e=Max("edited_at"))
+    pub_fp = f"{pub_agg['n']}:{pub_agg['m']}:{pub_agg['pinned']}:{_ts(pub_agg['e'])}"
     blog_agg = BlogPost.objects.filter(status=ContentStatus.PUBLISHED).aggregate(
         m=Max("updated_at"), p=Max("published_at")
     )
